@@ -585,7 +585,7 @@ body.theme-command::before{background:var(--bg)}
 
   var app = document.getElementById('app');
   var data = {}, stamps = {}, errors = {};
-  var state = { gate: 'loading', tier: 100, refreshing: false, cescOpen: {}, district: null, cameFrom: null, ccUnlocked: false, ccPwError: false, ccOpsDistrict: 'market', ccOpsCat: null, ccOpsTableDist: {}, ccFloorView: 'market' };
+  var state = { gate: 'loading', tier: 100, refreshing: false, cescOpen: {}, district: null, cameFrom: null, ccUnlocked: false, ccPwError: false, ccOpsDistrict: 'market', ccOpsCat: null, ccOpsTableDist: {}, ccFloorView: 'market', ccDaysView: 'market', ccDaysDist: 'cincinnati' };
   var CC_PASSWORD = 'BTIW2027';
   (function(){
     try { if (sessionStorage.getItem('ccUnlocked') === '1') state.ccUnlocked = true; } catch (e) {}
@@ -1409,7 +1409,7 @@ body.theme-command::before{background:var(--bg)}
       .replace(/New Voice/i, 'Voice');
   }
   var CC_NAV = [['overview', 'Overview'], ['rankings', 'Rankings'], ['needs', 'Daily needs'], ['dailyops', 'Daily Ops Review'], ['days-since', 'Days Since'], ['crash-cart', 'Crash Cart'], ['motus', 'Motus'], ['bi', 'BI']];
-  var CC_PLACEHOLDER_TABS = ['days-since', 'motus', 'bi'];
+  var CC_PLACEHOLDER_TABS = ['motus', 'bi'];
   var CC_ICON = {
     overview: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V12M10 20V5M16 20v-8"/><path d="M3 20h18"/></svg>',
     rankings: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v4a4 4 0 01-8 0z"/><path d="M8 5H5a3 3 0 003 3M16 5h3a3 3 0 01-3 3"/><path d="M12 12v4"/><path d="M9 20h6M9 20l.5-3h5l.5 3"/></svg>',
@@ -1884,32 +1884,72 @@ body.theme-command::before{background:var(--bg)}
     if (hi < 0) return out; var h = rt[hi].map(function(c){ return String(c).trim(); }), li = h.indexOf('Location'), mi = h.indexOf('ManagerName');
     rt.slice(hi + 1).forEach(function(r){ var n = dssNum(r && r[li]), m = String((r || [])[mi] || '').trim(); if (n && m && !/no manager/i.test(m)) out[n] = m; });
     return out; }
+  // one entry per store in the given districts: { n, loc, name, mgr, dist, ppv, aia, htp }
+  function dssStores(keys){
+    var v = data.dss || [], by = {}, at = '';
+    v.forEach(function(r){ if (!r) return; var c0 = String(r[0] || '').trim();
+      if (/last sold/i.test(c0)) { at = String(r[4] || '').trim(); return; }
+      var n = dssNum(c0); if (n) by[n] = { ppv: String(r[1] || '').trim(), aia: String(r[2] || '').trim(), htp: String(r[3] || '').trim() }; });
+    var mgr = dssManagers(), out = [];
+    keys.forEach(function(k){ (DOR_DISTRICT_STORES[k] || []).forEach(function(loc){ var n = dssNum(loc), d = by[n] || {};
+      out.push({ n: n, loc: loc, name: dssShort(loc), mgr: (k === 'cincinnati' && DSS_SM[n]) || mgr[n] || '', dist: k, has: !!by[n], ppv: d.ppv || '', aia: d.aia || '', htp: d.htp || '' }); }); });
+    out.at = at; return out;
+  }
+  var DSS_K = [['ppv','📱','New Voice (PPV)'],['aia','🌐','AIA'],['htp','🛡️','HTP']];
+  function dssDistName(k){ var d = DISTRICTS.filter(function(x){ return x.key === k; })[0]; return d ? d.name : k; }
+  function dssPill(n){ return n == null ? '<span class="dsd n">No sale found</span>' : n === 0 ? '<span class="dsd g">Today</span>' : '<span class="dsd ' + (n >= 3 ? 'r' : 'y') + '">' + n + ' day' + (n > 1 ? 's' : '') + '</span>'; }
+  function dssMd(d){ if (!d) return ''; var p = d.split('-').map(Number); return 'last ' + new Date(p[0], p[1] - 1, p[2]).toLocaleDateString('en-US', { weekday: 'short', month: 'numeric', day: 'numeric' }); }
+  // three floating cards; showDist adds the district name under each store, limit caps the rows shown per card
+  function dssCards(stores, showDist, limit){
+    var N = stores.length;
+    return '<div class="dsgrid">' + DSS_K.map(function(k, j){
+      var rows = stores.map(function(s){ return { s: s, d: s[k[0]], n: dssDays(s[k[0]]) }; })
+        .sort(function(a, b){ var x = a.n == null ? 9999 : a.n, y = b.n == null ? 9999 : b.n; return y - x || a.s.name.localeCompare(b.s.name); });
+      var w = rows[0], sold = rows.filter(function(r){ return r.n === 0; }).length, all = w && w.n === 0;
+      var shown = limit ? rows.filter(function(r, i){ return i < limit && r.n !== 0; }) : rows, rest = rows.length - shown.length;
+      return '<div class="dscard' + (all ? ' ok' : '') + '" style="--d:' + (j * 0.8).toFixed(1) + 's"><div class="dstop"><span aria-hidden="true">' + k[1] + '</span><span>' + esc(k[2]) + '</span>' + (all ? '<span class="ok">✓ All ' + N + ' today</span>' : '') + '</div>' +
+        '<div class="dsbig"><b>' + (w && w.n != null ? w.n : '—') + '</b><span>' + (w && w.n ? 'longest: <strong>' + esc(w.s.name) + '</strong>' : '') + '</span></div>' +
+        '<div class="dssub">' + sold + '/' + N + ' stores sold today</div>' +
+        shown.map(function(r){ var sub = [showDist ? dssDistName(r.s.dist) : '', r.s.mgr, r.d ? dssMd(r.d) : ''].filter(Boolean).join(' · ');
+          return '<div class="dsrow"><span><b>' + esc(r.s.name) + '</b><small>' + esc(sub) + '</small></span>' + dssPill(r.n) + '</div>'; }).join('') +
+        (limit && rest > 0 ? '<div class="dssub" style="margin-top:8px">+ ' + rest + ' more store' + (rest > 1 ? 's' : '') + (sold ? ', including ' + sold + ' that sold today' : '') + '</div>' : '') + '</div>';
+    }).join('') + '</div>';
+  }
+  function dssWhen(at){ if (!at) return ''; var t = new Date(at); return isNaN(t) ? '' : t.toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); }
+  var DSS_NOTE = 'Days since each store last sold a New Voice line, an AIA and HTP. Longest drought first. Green = sold today, amber = 1–2 days, red = 3+ days.';
   function viewDaysSince(){
     var v = data.dss; if (v == null) return sectionMissing('dss');
-    var list = (DOR_DISTRICT_STORES[state.district] || []), want = {}; list.forEach(function(x){ want[dssNum(x)] = x; });
-    var by = {}, at = '';
-    (v || []).forEach(function(r){ if (!r) return; var c0 = String(r[0] || '').trim();
-      if (/last sold/i.test(c0)) { at = String(r[4] || '').trim(); return; }
-      var n = dssNum(c0); if (n && want[n]) by[n] = { ppv: String(r[1] || '').trim(), aia: String(r[2] || '').trim(), htp: String(r[3] || '').trim() }; });
-    if (!list.length || !Object.keys(by).length) return '<div class="notice"><h2>No last-sold dates yet</h2><p>The Days_Since_Sold tab in the KPIrates workbook doesn’t have this district’s stores yet.</p></div>';
-    var mgr = dssManagers(), N = list.length;
-    var stores = list.map(function(loc){ var n = dssNum(loc); return [n, dssShort(loc), (state.district === 'cincinnati' && DSS_SM[n]) || mgr[n] || '']; });
-    var K = [['ppv','📱','New Voice (PPV)'],['aia','🌐','AIA'],['htp','🛡️','HTP']];
-    var md = function(d){ if (!d) return ''; var p = d.split('-').map(Number); return 'last ' + new Date(p[0], p[1] - 1, p[2]).toLocaleDateString('en-US', { weekday: 'short', month: 'numeric', day: 'numeric' }); };
-    var pill = function(n){ return n == null ? '<span class="dsd n">No sale found</span>' : n === 0 ? '<span class="dsd g">Today</span>' : '<span class="dsd ' + (n >= 3 ? 'r' : 'y') + '">' + n + ' day' + (n > 1 ? 's' : '') + '</span>'; };
-    var cards = K.map(function(k, j){
-      var rows = stores.map(function(s){ var d = (by[s[0]] || {})[k[0]] || ''; return { s: s, d: d, n: dssDays(d) }; })
-        .sort(function(a, b){ var x = a.n == null ? 9999 : a.n, y = b.n == null ? 9999 : b.n; return y - x || a.s[1].localeCompare(b.s[1]); });
-      var w = rows[0], sold = rows.filter(function(r){ return r.n === 0; }).length, all = w && w.n === 0;
-      return '<div class="dscard' + (all ? ' ok' : '') + '" style="--d:' + (j * 0.8).toFixed(1) + 's"><div class="dstop"><span aria-hidden="true">' + k[1] + '</span><span>' + esc(k[2]) + '</span>' + (all ? '<span class="ok">✓ All ' + N + ' today</span>' : '') + '</div>' +
-        '<div class="dsbig"><b>' + (w && w.n != null ? w.n : '—') + '</b><span>' + (w && w.n ? 'longest: <strong>' + esc(w.s[1]) + '</strong>' : '') + '</span></div>' +
-        '<div class="dssub">' + sold + '/' + N + ' stores sold today</div>' +
-        rows.map(function(r){ return '<div class="dsrow"><span><b>' + esc(r.s[1]) + '</b><small>' + esc(r.s[2]) + (r.s[2] && r.d ? ' · ' : '') + (r.d ? md(r.d) : '') + '</small></span>' + pill(r.n) + '</div>'; }).join('') + '</div>';
-    }).join('');
-    var when = ''; if (at) { var t = new Date(at); if (!isNaN(t)) when = t.toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); }
+    var stores = dssStores([state.district]).filter(function(x){ return x.has; });
+    if (!stores.length) return '<div class="notice"><h2>No last-sold dates yet</h2><p>The Days_Since_Sold tab in the KPIrates workbook doesn’t have this district’s stores yet.</p></div>';
+    var when = dssWhen(dssStores([]).at);
     return '<div class="hero"><div class="eyebrow">' + esc('Days since sold' + (when ? ' · Updated ' + when : '')) + '</div>' +
-      '<p class="note" style="margin-top:4px">Days since each store last sold a New Voice line, an AIA and HTP. Longest drought first. Green = sold today, amber = 1–2 days, red = 3+ days.</p></div>' +
-      '<div class="dsgrid">' + cards + '</div>';
+      '<p class="note" style="margin-top:4px">' + DSS_NOTE + '</p></div>' + dssCards(stores, false, 0);
+  }
+  // Command Center: market rollup of all 5 districts, or district-by-district
+  function viewCommandCenterDaysSince(){
+    var v = data.dss; if (v == null) return sectionMissing('dss');
+    var keys = DISTRICTS.filter(function(d){ return d.key !== 'control-center'; }).map(function(d){ return d.key; });
+    var all = dssStores(keys).filter(function(x){ return x.has; }), when = dssWhen(dssStores([]).at);
+    if (!all.length) return '<div class="notice"><h2>No last-sold dates yet</h2><p>The Days_Since_Sold tab in the KPIrates workbook is empty.</p></div>';
+    var view = state.ccDaysView || 'market';
+    var toggle = '<div class="seg" role="group" aria-label="Days Since view" style="margin:14px 0 6px;max-width:320px">' +
+      '<button type="button" data-ccdays="market" aria-pressed="' + (view === 'market') + '">Market</button>' +
+      '<button type="button" data-ccdays="district" aria-pressed="' + (view === 'district') + '">By district</button></div>';
+    var out = '<h2 class="sec">Days since sold' + (when ? ' <span class="note" style="font-weight:400">· Updated ' + esc(when) + '</span>' : '') + '</h2>' + toggle + '<p class="note">' + DSS_NOTE + '</p>';
+    if (view === 'market') return out + dssCards(all, true, 12);
+    // district summary table + full cards for the picked district
+    var cell = function(list, k){ var ns = list.map(function(s){ return dssDays(s[k]); }), sold = ns.filter(function(n){ return n === 0; }).length,
+      worst = ns.reduce(function(m, n){ return n == null ? m : Math.max(m, n); }, 0), lvl = worst === 0 ? 'g' : worst >= 3 ? 'r' : 'y';
+      return '<td class="n">' + sold + '/' + list.length + ' <span class="dsd ' + lvl + '" style="margin-left:6px">' + (worst ? worst + 'd' : 'Today') + '</span></td>'; };
+    var pick = state.ccDaysDist && keys.indexOf(state.ccDaysDist) !== -1 ? state.ccDaysDist : keys[0];
+    out += '<div style="overflow-x:auto"><table class="cc-table" style="width:100%;border-collapse:collapse;font-size:14px;margin:6px 0 4px"><thead><tr><th style="text-align:left;padding:6px">District</th><th class="n" style="padding:6px">PPV sold today · longest</th><th class="n" style="padding:6px">AIA</th><th class="n" style="padding:6px">HTP</th></tr></thead><tbody>' +
+      keys.map(function(k){ var list = all.filter(function(s){ return s.dist === k; }); if (!list.length) return '';
+        return '<tr style="border-top:1px solid rgba(127,127,127,.25)' + (k === pick ? ';background:rgba(127,127,127,.12)' : '') + '"><td style="padding:8px 6px"><button type="button" class="linkish" data-ccdaysdist="' + k + '" style="background:none;border:0;padding:0;color:inherit;font:inherit;font-weight:700;cursor:pointer;text-decoration:underline">' + esc(dssDistName(k)) + '</button></td>' +
+          cell(list, 'ppv') + cell(list, 'aia') + cell(list, 'htp') + '</tr>'; }).join('') + '</tbody></table></div>' +
+      '<p class="note" style="margin:2px 0 10px">Stores that sold today / stores in the district, and the longest drought. Tap a district to see every store.</p>';
+    out += '<div class="seg" role="group" aria-label="District" style="margin:10px 0 4px;flex-wrap:wrap">' + keys.map(function(k){
+      return '<button type="button" data-ccdaysdist="' + k + '" aria-pressed="' + (k === pick) + '">' + esc(dssDistName(k)) + '</button>'; }).join('') + '</div>';
+    return out + dssCards(all.filter(function(s){ return s.dist === pick; }), false, 0);
   }
   var NAV = [['overview','Overview'],['stores','Stores'],['rankings','Rankings'],['needs','Daily needs'],['dailyops','Daily Ops Review'],['cescorecard','CE Scorecard'],['bounty','Bounty Hunter'],['coaching','Coachings'],['dayssince','Days Since Sold']];
   function route(){
@@ -1953,9 +1993,9 @@ body.theme-command::before{background:var(--bg)}
     if (state.district === 'control-center') {
       if (!state.ccUnlocked) { app.innerHTML = ccPasswordView(); return; } Object.keys(LIVE_WIRED).forEach(function(dk){ ensureDistrictLoaded(dk); });
       var ccRoute = route().tab;
-      var ccTab = (ccRoute === 'rankings' || ccRoute === 'needs' || ccRoute === 'crash-cart' || ccRoute === 'dailyops' || CC_PLACEHOLDER_TABS.indexOf(ccRoute) !== -1) ? ccRoute : 'overview';
+      var ccTab = (ccRoute === 'rankings' || ccRoute === 'needs' || ccRoute === 'crash-cart' || ccRoute === 'dailyops' || ccRoute === 'days-since' || CC_PLACEHOLDER_TABS.indexOf(ccRoute) !== -1) ? ccRoute : 'overview';
       var ccBody = ccTab === 'rankings' ? viewCommandCenterRankings() : ccTab === 'needs' ? viewCommandCenterNeeds() :
-        ccTab === 'crash-cart' ? viewCommandCenterCrashCart() : ccTab === 'dailyops' ? viewCommandCenterDailyOps() :
+        ccTab === 'crash-cart' ? viewCommandCenterCrashCart() : ccTab === 'dailyops' ? viewCommandCenterDailyOps() : ccTab === 'days-since' ? viewCommandCenterDaysSince() :
         CC_PLACEHOLDER_TABS.indexOf(ccTab) !== -1 ? viewCommandCenterPlaceholder(ccTab) : viewCommandCenterOverview();
       app.innerHTML = '<div class="wrap">' + ccHead() + '<main>' + ccBody + '</main></div>' + ccNav(ccTab);
       return;
@@ -2094,7 +2134,7 @@ body.theme-command::before{background:var(--bg)}
       render();
       return;
     }
-    var t = e.target.closest ? e.target.closest('[data-act],[data-tier],[data-ccops],[data-ccopscat],[data-ccfloor]') : null;
+    var t = e.target.closest ? e.target.closest('[data-act],[data-tier],[data-ccops],[data-ccopscat],[data-ccfloor],[data-ccdays],[data-ccdaysdist]') : null;
     if (!t) return;
     if (t.getAttribute('data-tier')) {
       state.tier = parseInt(t.getAttribute('data-tier'), 10);
@@ -2110,6 +2150,8 @@ body.theme-command::before{background:var(--bg)}
       state.ccOpsCat = t.getAttribute('data-ccopscat');
       render(); return;
     }
+    if (t.getAttribute('data-ccdays')) { state.ccDaysView = t.getAttribute('data-ccdays'); render(); return; }
+    if (t.getAttribute('data-ccdaysdist')) { state.ccDaysDist = t.getAttribute('data-ccdaysdist'); state.ccDaysView = 'district'; render(); return; }
     if (t.getAttribute('data-ccfloor')) {
       state.ccFloorView = t.getAttribute('data-ccfloor');
       render(); return;
