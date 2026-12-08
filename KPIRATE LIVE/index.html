@@ -1878,7 +1878,7 @@ body.theme-command::before{background:var(--bg)}
   function dssDays(d){ if (!/^\d{4}-\d{2}-\d{2}$/.test(d || '')) return null; var a = dssToday().split('-').map(Number), b = d.split('-').map(Number);
     return Math.max(0, Math.round((Date.UTC(a[0], a[1] - 1, a[2]) - Date.UTC(b[0], b[1] - 1, b[2])) / 864e5)); }
   function dssNum(loc){ var m = /#\s*(\d+)/.exec(String(loc || '')); return m ? m[1] : ''; }
-  function dssShort(loc){ var t = String(loc || '').replace(/#\s*\d+/, '').replace(/^(IN|KY|OH|MI)\s+/i, '').replace(/^CINCINNATI 2\s+/i, '').replace(/\s+MAIN$/i, '').trim();
+  function dssShort(loc){ var t = String(loc || '').replace(/#\s*\d+/, '').trim().replace(/^(IN|KY|OH|MI)\s+/i, '').replace(/^CINCINNATI 2\s+/i, '').replace(/\s+MAIN$/i, '').trim();
     return t.toLowerCase().replace(/\b([a-z])/g, function(c){ return c.toUpperCase(); }).replace(/\bFort Wright\b/, 'Ft. Wright').replace(/\bSq\b/, 'Sq.').replace(/\bPkwy\b/, 'Pkwy').replace(/\bMt\b/, 'Mt.').replace(/\bS Hurstbourne\b/, 'S. Hurstbourne'); }
   function dssManagers(){ var out = {}, rt = data.rt || [], hi = -1;
     for (var i = 0; i < rt.length && i < 5; i++) { if ((rt[i] || []).some(function(c){ return String(c).trim() === 'ManagerName'; })) { hi = i; break; } }
