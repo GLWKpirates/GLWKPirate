@@ -361,15 +361,16 @@ body.theme-command::before{background:var(--bg)}
 .nav-in{display:grid; grid-template-columns:repeat(8, minmax(0,1fr)); gap:4px; max-width:720px; margin:0 auto}
 .nav a{display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; min-height:50px; min-width:0; text-align:center; line-height:1.15; border-radius:8px; font-size:11px; font-weight:500; color:var(--muted); text-decoration:none}
 .nav a[aria-current="page"]{color:var(--accent)} .nav-in.n9{grid-template-columns:repeat(9, minmax(0,1fr))} .nav-in.n9 a{font-size:10px} .nav-in.n10{grid-template-columns:repeat(10, minmax(0,1fr))} .nav-in.n10 a{font-size:9.5px} .nav-in.n11{grid-template-columns:repeat(11, minmax(0,1fr))} .nav-in.n11 a{font-size:9px}
-.dsgrid{display:grid; grid-template-columns:repeat(auto-fit, minmax(250px,1fr)); gap:16px; margin-top:6px}
-.dscard{background:var(--card,rgba(255,255,255,.06)); border:1px solid var(--line,rgba(255,255,255,.14)); border-top:4px solid var(--accent); border-radius:14px; padding:14px 16px; box-shadow:0 14px 28px -16px rgba(0,0,0,.6)}
+.dsgrid{display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:10px; margin-top:6px; align-items:start}
+@media (max-width:560px){.dsgrid{grid-template-columns:1fr}}
+.dscard{background:var(--card,rgba(255,255,255,.06)); border:1px solid var(--line,rgba(255,255,255,.14)); border-top:4px solid var(--accent); border-radius:12px; padding:10px 10px 12px; box-shadow:0 14px 28px -16px rgba(0,0,0,.6); min-width:0}
 .dscard.ok{border-top-color:#2f8f5b}
-.dstop{display:flex; align-items:center; gap:8px; font-weight:700; font-size:14px; color:var(--muted)} .dstop .ok{margin-left:auto; color:#4cc283; font-size:12px}
-.dsbig{display:flex; align-items:baseline; gap:10px; margin:4px 0 2px} .dsbig b{font-size:40px; line-height:1.05; color:var(--accent); font-variant-numeric:tabular-nums} .dsbig span{font-size:13px; color:var(--muted)}
-.dssub{font-size:13px; color:var(--muted)}
-.dsrow{display:grid; grid-template-columns:minmax(0,1fr) auto; gap:10px; align-items:center; padding:7px 10px; border-radius:9px; background:rgba(127,127,127,.1); margin-top:6px}
-.dsrow b{font-size:15px} .dsrow small{display:block; font-size:12px; color:var(--muted)}
-.dsd{font-weight:800; font-size:13px; border-radius:20px; padding:3px 11px; white-space:nowrap; font-variant-numeric:tabular-nums}
+.dstop{display:flex; align-items:center; gap:6px; font-weight:700; font-size:13px; color:var(--muted); flex-wrap:wrap} .dstop .ok{margin-left:auto; color:#4cc283; font-size:11px}
+.dsbig{display:flex; align-items:baseline; gap:8px; margin:2px 0 0; flex-wrap:wrap} .dsbig b{font-size:32px; line-height:1.05; color:var(--accent); font-variant-numeric:tabular-nums} .dsbig span{font-size:12px; color:var(--muted)}
+.dssub{font-size:12px; color:var(--muted)}
+.dsrow{display:grid; grid-template-columns:minmax(0,1fr) auto; gap:6px; align-items:center; padding:6px 7px; border-radius:8px; background:rgba(127,127,127,.1); margin-top:5px}
+.dsrow b{font-size:13px; display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap} .dsrow small{display:block; font-size:11px; color:var(--muted); line-height:1.3}
+.dsd{font-weight:800; font-size:11.5px; border-radius:20px; padding:2px 8px; white-space:nowrap; font-variant-numeric:tabular-nums}
 .dsd.g{background:#e3f3ea; color:#256f47} .dsd.y{background:#fdf0dc; color:#8a5208} .dsd.r{background:#fbe3e0; color:#9e2a21} .dsd.n{background:transparent; color:var(--muted); border:1px solid rgba(127,127,127,.4)}
 @media(prefers-reduced-motion:no-preference){.dscard{animation:dsfloat 6s ease-in-out infinite; animation-delay:var(--d)} @keyframes dsfloat{0%,100%{transform:translateY(0)} 50%{transform:translateY(-6px)}}}
 .nav svg{width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round}
@@ -1897,7 +1898,7 @@ body.theme-command::before{background:var(--bg)}
   }
   var DSS_K = [['ppv','📱','New Voice (PPV)'],['aia','🌐','AIA'],['htp','🛡️','HTP']];
   function dssDistName(k){ var d = DISTRICTS.filter(function(x){ return x.key === k; })[0]; return d ? d.name : k; }
-  function dssPill(n){ return n == null ? '<span class="dsd n">No sale found</span>' : n === 0 ? '<span class="dsd g">Today</span>' : '<span class="dsd ' + (n >= 3 ? 'r' : 'y') + '">' + n + ' day' + (n > 1 ? 's' : '') + '</span>'; }
+  function dssPill(n){ return n == null ? '<span class="dsd n">No sale</span>' : n === 0 ? '<span class="dsd g">Today</span>' : '<span class="dsd ' + (n >= 3 ? 'r' : 'y') + '">' + n + ' day' + (n > 1 ? 's' : '') + '</span>'; }
   function dssMd(d){ if (!d) return ''; var p = d.split('-').map(Number); return 'last ' + new Date(p[0], p[1] - 1, p[2]).toLocaleDateString('en-US', { weekday: 'short', month: 'numeric', day: 'numeric' }); }
   // three floating cards; showDist adds the district name under each store, limit caps the rows shown per card
   function dssCards(stores, showDist, limit){
