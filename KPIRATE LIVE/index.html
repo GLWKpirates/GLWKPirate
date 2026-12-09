@@ -2080,7 +2080,7 @@ body.theme-command::before{background:var(--bg)}
       var top = {}; K.forEach(function(k){ top[k] = list.reduce(function(m, o){ return Math.max(m, o[k].cur); }, 0); });
       var topRev = list.reduce(function(m, o){ return Math.max(m, o.bestDay ? o.bestDay.v : 0); }, 0);
       var cell = function(o, k){ var x = o[k];
-        return '<td' + (x.cur > 0 && x.cur === top[k] ? ' class="top"' : '') + '><b>' + (x.cur ? x.cur + (x.cur === 1 ? ' day' : ' days') : '—') + '</b><small>' + (x.cur && x.since ? 'since ' + esc(md(x.since)) + ' · ' : '') + 'best ' + x.best + ' this month</small></td>'; };
+        return '<td' + (x.cur > 0 && x.cur === top[k] ? ' class="top"' : '') + '><b>' + (x.cur ? x.cur + (x.cur === 1 ? ' day' : ' days') : '—') + '</b>' + (x.cur && x.since ? '<small>since ' + esc(md(x.since)) + '</small>' : '') + '<small>best ' + x.best + ' this month</small></td>'; };
       var rows = list.slice().sort(function(a, b){ return (b.ppv.cur + b.aia_submits.cur + b.htp.cur) - (a.ppv.cur + a.aia_submits.cur + a.htp.cur) || a.s.name.localeCompare(b.s.name); })
         .map(function(o){
           return '<tr><td><b>' + esc(o.s.name) + '</b>' + (o.s.mgr ? '<small>' + esc(o.s.mgr) + '</small>' : '') + '</td>' + cell(o, 'ppv') + cell(o, 'aia_submits') + cell(o, 'htp') +
