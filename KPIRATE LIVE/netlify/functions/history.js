@@ -17,7 +17,7 @@ var CACHE_MS = 5 * 60 * 1000;
 var DAYS = 30;
 var COLS = [
   'business_date', 'guests', 'total_rev', 'total_close_rate', 'total_opps', 'ppv', 'ppv_cr',
-  'ups', 'up_cr', 'data', 'aia_submits', 'aia_green', 'aia_close_rate', 'acc_rev', 'htp'
+  'ups', 'up_cr', 'data', 'aia_submits', 'aia_green', 'aia_close_rate', 'acc_rev', 'acc_sale_price', 'htp'
 ].join(',');
 var cache = {};
 
