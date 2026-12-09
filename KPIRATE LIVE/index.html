@@ -2061,11 +2061,12 @@ body.theme-command::before{background:var(--bg)}
       var stat = function(rows, k){
         var cur = 0, i = rows.length - 1;
         if (i >= 0 && rows[i].business_date === today && !(Number(rows[i][k]) >= 1)) i--;
-        for (; i >= 0; i--) { if (Number(rows[i][k]) >= 1) cur++; else break; }
+        var since = null;
+        for (; i >= 0; i--) { if (Number(rows[i][k]) >= 1) { cur++; since = rows[i].business_date; } else break; }
         var best = 0, run = 0;
         rows.forEach(function(r){ if (String(r.business_date).slice(0, 7) !== month) return;
           if (Number(r[k]) >= 1) { run++; if (run > best) best = run; } else run = 0; });
-        return { cur: cur, best: Math.max(best, cur) }; // a streak that started last month still counts as this month's best
+        return { cur: cur, since: since, best: Math.max(best, cur) }; // a streak that started last month still counts as this month's best
       };
       var md = function(d){ var p = String(d).split('-'); return (+p[1]) + '/' + (+p[2]); };
       var list = stores.map(function(s){
@@ -2079,7 +2080,7 @@ body.theme-command::before{background:var(--bg)}
       var top = {}; K.forEach(function(k){ top[k] = list.reduce(function(m, o){ return Math.max(m, o[k].cur); }, 0); });
       var topRev = list.reduce(function(m, o){ return Math.max(m, o.bestDay ? o.bestDay.v : 0); }, 0);
       var cell = function(o, k){ var x = o[k];
-        return '<td' + (x.cur > 0 && x.cur === top[k] ? ' class="top"' : '') + '><b>' + (x.cur ? x.cur + (x.cur === 1 ? ' day' : ' days') : '—') + '</b><small>best ' + x.best + ' this month</small></td>'; };
+        return '<td' + (x.cur > 0 && x.cur === top[k] ? ' class="top"' : '') + '><b>' + (x.cur ? x.cur + (x.cur === 1 ? ' day' : ' days') : '—') + '</b><small>' + (x.cur && x.since ? 'since ' + esc(md(x.since)) + ' · ' : '') + 'best ' + x.best + ' this month</small></td>'; };
       var rows = list.slice().sort(function(a, b){ return (b.ppv.cur + b.aia_submits.cur + b.htp.cur) - (a.ppv.cur + a.aia_submits.cur + a.htp.cur) || a.s.name.localeCompare(b.s.name); })
         .map(function(o){
           return '<tr><td><b>' + esc(o.s.name) + '</b>' + (o.s.mgr ? '<small>' + esc(o.s.mgr) + '</small>' : '') + '</td>' + cell(o, 'ppv') + cell(o, 'aia_submits') + cell(o, 'htp') +
