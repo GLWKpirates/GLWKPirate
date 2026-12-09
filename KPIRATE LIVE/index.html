@@ -387,6 +387,8 @@ body.theme-command::before{background:var(--bg)}
 .htbl th:first-child,.htbl td:first-child{text-align:left}
 .htbl tr:last-child td{border-bottom:0}
 .htbl tr.now td{font-weight:700}
+.htbl td small{display:block; font-size:10.5px; font-weight:400; color:var(--muted)}
+.htbl td.top b{color:var(--gold)}
 .hbars i.off{opacity:.25}
 .htop{display:flex; justify-content:flex-end; margin:-2px 0 8px}
 .hrange{font:inherit; font-size:12.5px; font-weight:600; color:var(--ink); background:var(--surface); border:1px solid var(--line); border-radius:8px; padding:5px 26px 5px 9px}
@@ -2023,7 +2025,70 @@ body.theme-command::before{background:var(--bg)}
     if (!stores.length) return '<div class="notice"><h2>No last-sold dates yet</h2><p>The Days_Since_Sold tab in the KPIrates workbook doesn’t have this district’s stores yet.</p></div>';
     var when = dssWhen(dssStores([]).at);
     return '<div class="hero"><div class="eyebrow">' + esc('Days since sold' + (when ? ' · Updated ' + when : '')) + '</div>' +
-      '<p class="note" style="margin-top:4px">' + DSS_NOTE + '</p></div>' + dssCards(stores, false, 0);
+      '<p class="note" style="margin-top:4px">' + DSS_NOTE + '</p></div>' + dssCards(stores, false, 0) + streakSection(stores);
+  }
+  /* ---------- Streaks & bests (Days Since Sold tab) ----------
+     From Supabase day-by-day history (netlify/functions/streaks.js), not the Call Feed, so a sale
+     that only the Call Feed caught can be missing here. A streak = business days in a row with at
+     least 1 sale. Today only adds to a streak once it has a sale (it never breaks one while the
+     day is still going). Days with no RealTime pull at all (file never uploaded) or $0 revenue
+     (store closed) are skipped rather than counted as a break. Loads after the page; hidden if unavailable. */
+  var stkCache = {};
+  function stkLoad(nums){
+    var k = nums.slice().sort().join(','), c = stkCache[k];
+    if (c && (c.busy || (Date.now() - c.at) < 5 * 60 * 1000)) return;
+    if (c) c.busy = true; else stkCache[k] = { status: 'loading', at: Date.now(), busy: true };
+    fetch('/.netlify/functions/streaks?stores=' + encodeURIComponent(nums.join(',')))
+      .then(function(r){ if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
+      .then(function(j){ stkCache[k] = { status: 'ok', at: Date.now(), rows: (j && j.rows) || [], today: j && j.today }; })
+      .catch(function(){ var o = stkCache[k]; stkCache[k] = (o && o.status === 'ok') ? { status: 'ok', at: Date.now(), rows: o.rows, today: o.today } : { status: 'err', at: Date.now() }; })
+      .then(function(){ schedule(); });
+  }
+  function streakSection(stores){
+    try {
+      if (isMock() || !stores || !stores.length) return '';
+      var nums = stores.map(function(s){ var m = /#\s*(\d+)/.exec(String(s.loc || '')); return m ? m[1] : ''; }).filter(Boolean);
+      if (!nums.length) return '';
+      stkLoad(nums);
+      var c = stkCache[nums.slice().sort().join(',')];
+      var head = '<h2 class="sec">Streaks &amp; bests</h2>';
+      if (!c || c.status === 'loading') return head + '<div class="sk"></div>';
+      if (c.status !== 'ok' || !c.rows.length) return '';
+      var today = c.today, month = String(today).slice(0, 7);
+      // Days with $0 revenue are treated as closed (most Sundays/holidays) and skipped, like missing days.
+      var by = {}; c.rows.forEach(function(r){ if (!(Number(r.total_rev) > 0) && r.business_date !== today) return; (by[r.store_num] = by[r.store_num] || []).push(r); });
+      var K = ['ppv', 'aia_submits', 'htp'];
+      var stat = function(rows, k){
+        var cur = 0, i = rows.length - 1;
+        if (i >= 0 && rows[i].business_date === today && !(Number(rows[i][k]) >= 1)) i--;
+        for (; i >= 0; i--) { if (Number(rows[i][k]) >= 1) cur++; else break; }
+        var best = 0, run = 0;
+        rows.forEach(function(r){ if (String(r.business_date).slice(0, 7) !== month) return;
+          if (Number(r[k]) >= 1) { run++; if (run > best) best = run; } else run = 0; });
+        return { cur: cur, best: best };
+      };
+      var md = function(d){ var p = String(d).split('-'); return (+p[1]) + '/' + (+p[2]); };
+      var list = stores.map(function(s){
+        var m = /#\s*(\d+)/.exec(String(s.loc || '')), rows = (m && by[m[1]]) || [];
+        var o = { s: s, has: rows.length > 0 };
+        K.forEach(function(k){ o[k] = stat(rows, k); });
+        var bd = null; rows.forEach(function(r){ if (String(r.business_date).slice(0, 7) !== month) return; var v = Number(r.total_rev); if (!isNaN(v) && (!bd || v > bd.v)) bd = { v: v, d: r.business_date }; });
+        o.bestDay = bd; return o;
+      }).filter(function(o){ return o.has; });
+      if (!list.length) return '';
+      var top = {}; K.forEach(function(k){ top[k] = list.reduce(function(m, o){ return Math.max(m, o[k].cur); }, 0); });
+      var topRev = list.reduce(function(m, o){ return Math.max(m, o.bestDay ? o.bestDay.v : 0); }, 0);
+      var cell = function(o, k){ var x = o[k];
+        return '<td' + (x.cur > 0 && x.cur === top[k] ? ' class="top"' : '') + '><b>' + (x.cur ? x.cur + (x.cur === 1 ? ' day' : ' days') : '—') + '</b><small>best ' + x.best + ' this month</small></td>'; };
+      var rows = list.slice().sort(function(a, b){ return (b.ppv.cur + b.aia_submits.cur + b.htp.cur) - (a.ppv.cur + a.aia_submits.cur + a.htp.cur) || a.s.name.localeCompare(b.s.name); })
+        .map(function(o){
+          return '<tr><td><b>' + esc(o.s.name) + '</b>' + (o.s.mgr ? '<small>' + esc(o.s.mgr) + '</small>' : '') + '</td>' + cell(o, 'ppv') + cell(o, 'aia_submits') + cell(o, 'htp') +
+            '<td' + (o.bestDay && o.bestDay.v === topRev && topRev > 0 ? ' class="top"' : '') + '><b>' + (o.bestDay ? '$' + Math.round(o.bestDay.v).toLocaleString('en-US') : '—') + '</b>' +
+            (o.bestDay ? '<small>' + esc(md(o.bestDay.d)) + '</small>' : '') + '</td></tr>';
+        }).join('');
+      return head + '<p class="note">Open days in a row each store has sold at least one ($0 days count as closed and are skipped). Today counts once it has a sale. Gold = district leader. Built from the RealTime pulls in Supabase, so a sale only the Call Feed caught can be missing here.</p>' +
+        '<div class="hist"><div class="htbl"><table><thead><tr><th>Store</th><th>PPV streak</th><th>AIA streak</th><th>HTP streak</th><th>Best revenue day</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>';
+    } catch (e) { return ''; }
   }
   // Command Center: market rollup of all 5 districts, or district-by-district
   function viewCommandCenterDaysSince(){
