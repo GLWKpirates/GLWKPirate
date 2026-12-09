@@ -17,7 +17,7 @@ var CACHE_MS = 5 * 60 * 1000;
 var DAYS = 30;
 var COLS = [
   'business_date', 'guests', 'total_rev', 'total_close_rate', 'total_opps', 'ppv', 'ppv_cr',
-  'ups', 'up_cr', 'data', 'aia_submits', 'aia_green', 'aia_close_rate', 'fiber_submits', 'acc_rev', 'acc_sale_price', 'htp'
+  'ups', 'up_cr', 'data', 'aia_submits', 'aia_green', 'aia_close_rate', 'acc_rev', 'acc_sale_price', 'htp'
 ].join(',');
 var cache = {};
 
@@ -39,19 +39,10 @@ exports.handler = async function (event) {
       '&order=business_date.desc&limit=' + (DAYS + 2);
     var headers = { apikey: key, Accept: 'application/json' };
     if (/^eyJ/.test(key)) headers.Authorization = 'Bearer ' + key; // legacy JWT-style keys
-    // Monthly goals for the months this window touches (store_goals, copied from Targets_Data).
-    var gUrl = SB_URL + '/rest/v1/store_goals?select=goal_month,voice_goal,internet_goal,ups_data_goal,accy_goal,revenue_goal' +
-      '&store_num=eq.' + store + '&goal_month=gte.' + since.slice(0, 7) + '-01&order=goal_month.desc&limit=3';
-    var both = await Promise.all([
-      fetch(url, { headers: headers, signal: AbortSignal.timeout(8000) }),
-      fetch(gUrl, { headers: headers, signal: AbortSignal.timeout(8000) }).catch(function () { return null; })
-    ]);
-    var res = both[0];
+    var res = await fetch(url, { headers: headers, signal: AbortSignal.timeout(8000) });
     if (!res.ok) throw new Error('supabase ' + res.status);
     var rows = (await res.json()).slice(0, DAYS);
-    var goals = [];
-    try { if (both[1] && both[1].ok) goals = await both[1].json(); } catch (e) { goals = []; } // goals are optional
-    var body = { rows: rows, goals: goals, today: businessDate(now) };
+    var body = { rows: rows, today: businessDate(now) };
     cache[store] = { at: now, body: body };
     return json(200, body, 60);
   } catch (e) {
