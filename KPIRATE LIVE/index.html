@@ -2065,7 +2065,7 @@ body.theme-command::before{background:var(--bg)}
         var best = 0, run = 0;
         rows.forEach(function(r){ if (String(r.business_date).slice(0, 7) !== month) return;
           if (Number(r[k]) >= 1) { run++; if (run > best) best = run; } else run = 0; });
-        return { cur: cur, best: best };
+        return { cur: cur, best: Math.max(best, cur) }; // a streak that started last month still counts as this month's best
       };
       var md = function(d){ var p = String(d).split('-'); return (+p[1]) + '/' + (+p[2]); };
       var list = stores.map(function(s){
