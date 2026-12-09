@@ -1041,16 +1041,16 @@ body.theme-command::before{background:var(--bg)}
       var rt = function(n, d){ return d > 0 ? (n / d * 100).toFixed(1) + '%' : '0.0%'; };
       var g = sum('guests');
       var totRow = '<tr class="tot"><td>Total · ' + shown.length + ' days</td><td>' + esc(nf(g)) + '</td><td>' + esc(mf(sum('total_rev'))) + '</td><td>' +
-        esc(rt(sum('total_opps'), g)) + '</td><td>' + esc(nf(sum('ppv'))) + '</td><td>' + esc(nf(sum('ups'))) + '</td><td>' +
+        esc(rt(sum('total_opps'), g)) + '</td><td>' + esc(nf(sum('ppv'))) + '</td><td>' + esc(nf(sum('ups'))) + '</td><td>' + esc(nf(sum('aia_submits'))) + '</td><td>' +
         esc(rt(sum('aia_submits'), sum('aia_green'))) + '</td><td>' + esc(mf(sum('acc_rev'))) + '</td><td>' + esc(nf(sum('htp'))) + '</td></tr>';
       var sel = '<div class="htop"><select class="hrange" aria-label="History range">' + HIST_RANGES.map(function(o){
         return '<option value="' + o[0] + '"' + (o[0] === histRange ? ' selected' : '') + '>' + esc(o[1]) + '</option>';
       }).join('') + '</select></div>';
-      var tbl = '<div class="htbl"><table><thead><tr><th>Day</th><th>Guests</th><th>Revenue</th><th>Close rate</th><th>PPV</th><th>Ups</th><th>AIA CR</th><th>Acc rev</th><th>HTP</th></tr></thead><tbody>' +
+      var tbl = '<div class="htbl"><table><thead><tr><th>Day</th><th>Guests</th><th>Revenue</th><th>Close rate</th><th>PPV</th><th>Ups</th><th>AIA Submits</th><th>AIA CR</th><th>Acc rev</th><th>HTP</th></tr></thead><tbody>' +
         shown.map(function(r){
           var now = r.business_date === h.today;
           return '<tr' + (now ? ' class="now"' : '') + '><td>' + esc(now ? 'Today so far' : day(r.business_date)) + '</td><td>' + esc(nf(r.guests)) + '</td><td>' + esc(mf(r.total_rev)) + '</td><td>' +
-            esc(pf(r.total_close_rate)) + '</td><td>' + esc(nf(r.ppv)) + '</td><td>' + esc(nf(r.ups)) + '</td><td>' + esc(pf(r.aia_close_rate)) + '</td><td>' + esc(mf(r.acc_rev)) + '</td><td>' + esc(nf(r.htp)) + '</td></tr>';
+            esc(pf(r.total_close_rate)) + '</td><td>' + esc(nf(r.ppv)) + '</td><td>' + esc(nf(r.ups)) + '</td><td>' + esc(nf(r.aia_submits)) + '</td><td>' + esc(pf(r.aia_close_rate)) + '</td><td>' + esc(mf(r.acc_rev)) + '</td><td>' + esc(nf(r.htp)) + '</td></tr>';
         }).join('') + totRow + '</tbody></table></div>';
       return head + '<div class="hist">' + bars + cap + sel + tbl + '</div>';
     } catch (e) { return ''; }
