@@ -377,8 +377,10 @@ body.theme-command::before{background:var(--bg)}
 /* Last 30 days (store page) - history read from Supabase through netlify/functions/history.js */
 .hist{background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 12px 6px}
 .hbars{display:flex; align-items:flex-end; gap:2px; height:64px; margin:0 0 4px}
-.hbars i{flex:1; min-width:2px; background:var(--accent); opacity:.75; border-radius:2px 2px 0 0}
-.hbars i.now{background:var(--gold); opacity:1}
+.hbars span{flex:1; min-width:2px; position:relative; height:100%}
+.hbars span i{position:absolute; left:0; right:0; bottom:0; background:var(--accent); opacity:.75; border-radius:2px 2px 0 0}
+.hbars span i.now{background:var(--gold); opacity:1}
+.hbars span b{position:absolute; left:-1px; right:-1px; height:0; border-top:2px dashed var(--ink); opacity:.45; pointer-events:none}
 .hcap{display:flex; justify-content:space-between; font-size:11px; color:var(--muted); margin-bottom:8px}
 .htbl{overflow-x:auto; -webkit-overflow-scrolling:touch}
 .htbl table{width:100%; border-collapse:collapse; font-size:12.5px; font-variant-numeric:tabular-nums}
@@ -387,7 +389,9 @@ body.theme-command::before{background:var(--bg)}
 .htbl th:first-child,.htbl td:first-child{text-align:left}
 .htbl tr:last-child td{border-bottom:0}
 .htbl tr.now td{font-weight:700}
-.hbars i.off{opacity:.25}
+.hbars span.off i{opacity:.25}
+.htbl tr.pace td{color:var(--muted); font-size:11.5px}
+.htbl tr.pace td:first-child{white-space:nowrap}
 .htop{display:flex; justify-content:flex-end; margin:-2px 0 8px}
 .hrange{font:inherit; font-size:12.5px; font-weight:600; color:var(--ink); background:var(--surface); border:1px solid var(--line); border-radius:8px; padding:5px 26px 5px 9px}
 .htbl tr.tot td{font-weight:700; border-top:2px solid var(--line)}
@@ -1008,8 +1012,8 @@ body.theme-command::before{background:var(--bg)}
     if (h) h.busy = true; else histCache[n] = { status: 'loading', at: Date.now(), busy: true };
     fetch('/.netlify/functions/history?store=' + encodeURIComponent(n))
       .then(function(r){ if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
-      .then(function(j){ histCache[n] = { status: 'ok', at: Date.now(), rows: (j && j.rows) || [], today: j && j.today }; })
-      .catch(function(){ var o = histCache[n]; histCache[n] = (o && o.status === 'ok') ? { status: 'ok', at: Date.now(), rows: o.rows, today: o.today } : { status: 'err', at: Date.now() }; })
+      .then(function(j){ histCache[n] = { status: 'ok', at: Date.now(), rows: (j && j.rows) || [], goals: (j && j.goals) || [], today: j && j.today }; })
+      .catch(function(){ var o = histCache[n]; histCache[n] = (o && o.status === 'ok') ? { status: 'ok', at: Date.now(), rows: o.rows, goals: o.goals, today: o.today } : { status: 'err', at: Date.now() }; })
       .then(function(){ schedule(); });
   }
   function histSection(title){
@@ -1030,13 +1034,22 @@ body.theme-command::before{background:var(--bg)}
       var day = function(d){ var p = String(d).split('-'); var dt = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2], 12));
         return dt.toLocaleDateString('en-US', { weekday: 'short', month: 'numeric', day: 'numeric', timeZone: 'UTC' }); };
       var chron = rows.slice().reverse();
-      var max = 0; chron.forEach(function(r){ var v = Number(r.total_rev); if (v > max) max = v; });
+      // Goal pace: each month's goal spread evenly over that month's days (store_goals from Targets_Data).
+      var goalsBy = {}; (h.goals || []).forEach(function(g){ goalsBy[String(g.goal_month).slice(0, 7)] = g; });
+      var goalOf = function(d){ return goalsBy[String(d).slice(0, 7)] || null; };
+      var dim = function(d){ var p = String(d).split('-'); return new Date(Date.UTC(+p[0], +p[1], 0)).getUTCDate(); };
+      var paceOf = function(d, k){ var g = goalOf(d); var v = g ? Number(g[k]) : NaN; return isNaN(v) ? null : v / dim(d); };
+      var best = 0, max = 0; chron.forEach(function(r){ var v = Number(r.total_rev), p = paceOf(r.business_date, 'revenue_goal'); if (v > best) best = v; if (v > max) max = v; if (p != null && p > max) max = p; });
+      var lastDay = chron[chron.length - 1].business_date, paceNow = paceOf(lastDay, 'revenue_goal');
       var bars = '<div class="hbars" aria-hidden="true">' + chron.map(function(r){
         var v = Number(r.total_rev) || 0, pct = max > 0 ? Math.max(2, Math.round(v / max * 100)) : 2;
         var inRange = chron.length - chron.indexOf(r) <= histRange;
-        return '<i class="' + (r.business_date === h.today ? 'now' : '') + (inRange ? '' : ' off') + '" style="height:' + pct + '%" title="' + esc(day(r.business_date) + ' · ' + mf(r.total_rev)) + '"></i>';
+        var pv = paceOf(r.business_date, 'revenue_goal');
+        var tip = day(r.business_date) + ' · ' + mf(r.total_rev) + (pv != null ? ' · goal pace ' + mf(pv) : '');
+        return '<span class="' + (inRange ? '' : 'off') + '" title="' + esc(tip) + '"><i class="' + (r.business_date === h.today ? 'now' : '') + '" style="height:' + pct + '%"></i>' +
+          (pv != null && max > 0 ? '<b style="bottom:' + Math.min(100, pv / max * 100).toFixed(1) + '%"></b>' : '') + '</span>';
       }).join('') + '</div>';
-      var cap = '<div class="hcap"><span>' + esc(day(chron[0].business_date)) + '</span><span>Daily revenue · best day ' + esc(mf(max)) + '</span><span>' + esc(day(chron[chron.length - 1].business_date)) + '</span></div>';
+      var cap = '<div class="hcap"><span>' + esc(day(chron[0].business_date)) + '</span><span>Daily revenue · best day ' + esc(mf(best)) + (paceNow != null ? ' · dashed = goal pace ' + esc(mf(paceNow)) + '/day' : '') + '</span><span>' + esc(day(chron[chron.length - 1].business_date)) + '</span></div>';
       // Gil's colour rules: counts (PPV, AIA Submits, HTP) red at 0, green at 1+;
       // PPV CR green at 4%+, AIA CR green at 10%+, red below. Blank values stay uncoloured.
       var cnt = function(v){ var x = Number(v); var ok = v != null && v !== '' && !isNaN(x);
@@ -1050,6 +1063,21 @@ body.theme-command::before{background:var(--bg)}
       var totRow = '<tr class="tot"><td>Total · ' + shown.length + ' days</td><td>' + esc(nf(g)) + '</td><td>' + esc(mf(sum('total_rev'))) + '</td><td>' +
         esc(rt(sum('total_opps'), g)) + '</td>' + cnt(sum('ppv')) + rate(g > 0 ? sum('ppv') / g : null, 0.04) + '<td>' + esc(nf(sum('ups'))) + '</td>' +
         cnt(sum('aia_submits')) + rate(sum('aia_green') > 0 ? sum('aia_submits') / sum('aia_green') : null, 0.10) + '<td>' + esc(mf(sum('acc_sale_price'))) + '</td>' + cnt(sum('htp')) + '</tr>';
+      // Goal pace for the chosen range: only days whose month has goals loaded count, for both sides.
+      var gd = shown.filter(function(r){ return goalOf(r.business_date); });
+      var paceRows = '';
+      if (gd.length) {
+        var pSum = function(k){ var t = 0; gd.forEach(function(r){ var v = paceOf(r.business_date, k); if (v != null) t += v; }); return t; };
+        var aSum = function(k){ var t = 0; gd.forEach(function(r){ var x = Number(r[k]); if (!isNaN(x)) t += x; }); return t; };
+        var f1 = function(v){ return (Math.round(v * 10) / 10).toFixed(1); };
+        var pc = function(a, p){ if (!(p > 0)) return '<td>—</td>'; var x = a / p * 100;
+          return '<td class="' + (x >= 90 ? 'g' : 'r') + '">' + x.toFixed(0) + '%</td>'; };
+        var lbl = gd.length === shown.length ? '' : ' · ' + gd.length + ' of ' + shown.length + ' days';
+        paceRows = '<tr class="pace"><td>Goal pace' + esc(lbl) + '</td><td></td><td>' + esc(mf(pSum('revenue_goal'))) + '</td><td></td><td>' + esc(f1(pSum('voice_goal'))) +
+          '</td><td></td><td></td><td>' + esc(f1(pSum('internet_goal'))) + '</td><td></td><td>' + esc(mf(pSum('accy_goal'))) + '</td><td></td></tr>' +
+          '<tr class="pace"><td>% of goal pace</td><td></td>' + pc(aSum('total_rev'), pSum('revenue_goal')) + '<td></td>' + pc(aSum('ppv'), pSum('voice_goal')) +
+          '<td></td><td></td>' + pc(aSum('aia_submits'), pSum('internet_goal')) + '<td></td>' + pc(aSum('acc_sale_price'), pSum('accy_goal')) + '<td></td></tr>';
+      }
       var sel = '<div class="htop"><select class="hrange" aria-label="History range">' + HIST_RANGES.map(function(o){
         return '<option value="' + o[0] + '"' + (o[0] === histRange ? ' selected' : '') + '>' + esc(o[1]) + '</option>';
       }).join('') + '</select></div>';
@@ -1059,7 +1087,7 @@ body.theme-command::before{background:var(--bg)}
           return '<tr' + (now ? ' class="now"' : '') + '><td>' + esc(now ? 'Today so far' : day(r.business_date)) + '</td><td>' + esc(nf(r.guests)) + '</td><td>' + esc(mf(r.total_rev)) + '</td><td>' +
             esc(pf(r.total_close_rate)) + '</td>' + cnt(r.ppv) + rate(r.ppv_cr != null && r.ppv_cr !== '' ? r.ppv_cr : (Number(r.guests) > 0 ? Number(r.ppv) / Number(r.guests) : null), 0.04) + '<td>' + esc(nf(r.ups)) + '</td>' +
             cnt(r.aia_submits) + rate(r.aia_close_rate != null && r.aia_close_rate !== '' ? r.aia_close_rate : (Number(r.aia_green) > 0 ? Number(r.aia_submits) / Number(r.aia_green) : null), 0.10) + '<td>' + esc(mf(r.acc_sale_price)) + '</td>' + cnt(r.htp) + '</tr>';
-        }).join('') + totRow + '</tbody></table></div>';
+        }).join('') + totRow + paceRows + '</tbody></table></div>';
       return head + '<div class="hist">' + bars + cap + sel + tbl + '</div>';
     } catch (e) { return ''; }
   }
