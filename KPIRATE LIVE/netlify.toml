@@ -1,0 +1,8 @@
+# Netlify settings for the KPIrates app (this folder is the site's base directory).
+#
+# Netlify's automatic "did anything change?" check kept cancelling builds with
+# "Canceled build due to no content change", so every update needed a manual Retry.
+# This app has no build step and deploys in seconds, so always build.
+# (Exit code 1 = go ahead and build; 0 = skip.)
+[build]
+  ignore = "exit 1"
