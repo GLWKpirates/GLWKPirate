@@ -374,6 +374,19 @@ body.theme-command::before{background:var(--bg)}
 .dsd.g{background:#e3f3ea; color:#256f47} .dsd.y{background:#fdf0dc; color:#8a5208} .dsd.r{background:#fbe3e0; color:#9e2a21} .dsd.n{background:transparent; color:var(--muted); border:1px solid rgba(127,127,127,.4)}
 @media(prefers-reduced-motion:no-preference){.dscard{animation:dsfloat 6s ease-in-out infinite; animation-delay:var(--d)} @keyframes dsfloat{0%,100%{transform:translateY(0)} 50%{transform:translateY(-6px)}}}
 .nav svg{width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round}
+/* Last 30 days (store page) - history read from Supabase through netlify/functions/history.js */
+.hist{background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 12px 6px}
+.hbars{display:flex; align-items:flex-end; gap:2px; height:64px; margin:0 0 4px}
+.hbars i{flex:1; min-width:2px; background:var(--accent); opacity:.75; border-radius:2px 2px 0 0}
+.hbars i.now{background:var(--gold); opacity:1}
+.hcap{display:flex; justify-content:space-between; font-size:11px; color:var(--muted); margin-bottom:8px}
+.htbl{overflow-x:auto; -webkit-overflow-scrolling:touch}
+.htbl table{width:100%; border-collapse:collapse; font-size:12.5px; font-variant-numeric:tabular-nums}
+.htbl th{font-size:10.5px; font-weight:600; letter-spacing:.04em; text-transform:uppercase; color:var(--muted); text-align:right; padding:6px 6px; border-bottom:1px solid var(--line); white-space:nowrap}
+.htbl td{text-align:right; padding:6px 6px; border-bottom:1px solid var(--line); white-space:nowrap}
+.htbl th:first-child,.htbl td:first-child{text-align:left}
+.htbl tr:last-child td{border-bottom:0}
+.htbl tr.now td{font-weight:700}
 </style>
 </head>
 <body>
@@ -962,7 +975,58 @@ body.theme-command::before{background:var(--bg)}
     var back = '<a class="back" href="#stores">← All stores</a>';
     if (!c) return back + sectionMissing('s:' + slug);
     var np = nameParts(c.title);
-    return back + '<div class="storehead"><div class="eyebrow">' + esc((np.st + ' ' + np.id).trim()) + (c.manager ? ' · Manager ' + esc(titleCase(c.manager)) : '') + '</div><h1>' + esc(np.name) + '</h1></div>' + scorecard(c, rtRowFor(c.title));
+    return back + '<div class="storehead"><div class="eyebrow">' + esc((np.st + ' ' + np.id).trim()) + (c.manager ? ' · Manager ' + esc(titleCase(c.manager)) : '') + '</div><h1>' + esc(np.name) + '</h1></div>' + scorecard(c, rtRowFor(c.title)) + histSection(c.title);
+  }
+
+  /* ---------- Last 30 days (store page) ----------
+     Reads one store's day-by-day history from Supabase through the site's own Netlify Function
+     (netlify/functions/history.js), which holds the secret key server-side. Loads after the page
+     renders and never blocks it: while loading it shows one skeleton line, and if the function
+     isn't set up or Supabase is unreachable the whole section is simply left out. Nothing else on
+     the page depends on it. */
+  var histCache = {};
+  function histLoad(n){
+    var h = histCache[n];
+    if (h && (h.busy || (Date.now() - h.at) < 5 * 60 * 1000)) return;
+    if (h) h.busy = true; else histCache[n] = { status: 'loading', at: Date.now(), busy: true };
+    fetch('/.netlify/functions/history?store=' + encodeURIComponent(n))
+      .then(function(r){ if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
+      .then(function(j){ histCache[n] = { status: 'ok', at: Date.now(), rows: (j && j.rows) || [], today: j && j.today }; })
+      .catch(function(){ var o = histCache[n]; histCache[n] = (o && o.status === 'ok') ? { status: 'ok', at: Date.now(), rows: o.rows, today: o.today } : { status: 'err', at: Date.now() }; })
+      .then(function(){ schedule(); });
+  }
+  function histSection(title){
+    try {
+      if (isMock()) return '';
+      var m = /#\s*(\d+)/.exec(String(title || ''));
+      if (!m) return '';
+      var n = m[1];
+      histLoad(n);
+      var h = histCache[n];
+      var head = '<h2 class="sec">Last 30 days</h2>';
+      if (!h || h.status === 'loading') return head + '<div class="sk"></div>';
+      if (h.status !== 'ok' || !h.rows.length) return '';
+      var rows = h.rows;
+      var nf = function(v){ var x = Number(v); return v == null || v === '' || isNaN(x) ? '—' : String(Math.round(x)); };
+      var mf = function(v){ var x = Number(v); return v == null || v === '' || isNaN(x) ? '—' : '$' + Math.round(x).toLocaleString('en-US'); };
+      var pf = function(v){ var x = Number(v); return v == null || v === '' || isNaN(x) ? '—' : (x * 100).toFixed(1) + '%'; };
+      var day = function(d){ var p = String(d).split('-'); var dt = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2], 12));
+        return dt.toLocaleDateString('en-US', { weekday: 'short', month: 'numeric', day: 'numeric', timeZone: 'UTC' }); };
+      var chron = rows.slice().reverse();
+      var max = 0; chron.forEach(function(r){ var v = Number(r.total_rev); if (v > max) max = v; });
+      var bars = '<div class="hbars" aria-hidden="true">' + chron.map(function(r){
+        var v = Number(r.total_rev) || 0, pct = max > 0 ? Math.max(2, Math.round(v / max * 100)) : 2;
+        return '<i class="' + (r.business_date === h.today ? 'now' : '') + '" style="height:' + pct + '%" title="' + esc(day(r.business_date) + ' · ' + mf(r.total_rev)) + '"></i>';
+      }).join('') + '</div>';
+      var cap = '<div class="hcap"><span>' + esc(day(chron[0].business_date)) + '</span><span>Daily revenue · best day ' + esc(mf(max)) + '</span><span>' + esc(day(chron[chron.length - 1].business_date)) + '</span></div>';
+      var tbl = '<div class="htbl"><table><thead><tr><th>Day</th><th>Guests</th><th>Revenue</th><th>Close rate</th><th>PPV</th><th>Ups</th><th>AIA CR</th><th>Acc rev</th><th>HTP</th></tr></thead><tbody>' +
+        rows.map(function(r){
+          var now = r.business_date === h.today;
+          return '<tr' + (now ? ' class="now"' : '') + '><td>' + esc(now ? 'Today so far' : day(r.business_date)) + '</td><td>' + esc(nf(r.guests)) + '</td><td>' + esc(mf(r.total_rev)) + '</td><td>' +
+            esc(pf(r.total_close_rate)) + '</td><td>' + esc(nf(r.ppv)) + '</td><td>' + esc(nf(r.ups)) + '</td><td>' + esc(pf(r.aia_close_rate)) + '</td><td>' + esc(mf(r.acc_rev)) + '</td><td>' + esc(nf(r.htp)) + '</td></tr>';
+        }).join('') + '</tbody></table></div>';
+      return head + '<div class="hist">' + bars + cap + tbl + '</div>';
+    } catch (e) { return ''; }
   }
 
   function viewRankings(){
