@@ -387,6 +387,10 @@ body.theme-command::before{background:var(--bg)}
 .htbl th:first-child,.htbl td:first-child{text-align:left}
 .htbl tr:last-child td{border-bottom:0}
 .htbl tr.now td{font-weight:700}
+.hbars i.off{opacity:.25}
+.htop{display:flex; justify-content:flex-end; margin:-2px 0 8px}
+.hrange{font:inherit; font-size:12.5px; font-weight:600; color:var(--ink); background:var(--surface); border:1px solid var(--line); border-radius:8px; padding:5px 26px 5px 9px}
+.htbl tr.tot td{font-weight:700; border-top:2px solid var(--line)}
 </style>
 </head>
 <body>
@@ -985,6 +989,18 @@ body.theme-command::before{background:var(--bg)}
      isn't set up or Supabase is unreachable the whole section is simply left out. Nothing else on
      the page depends on it. */
   var histCache = {};
+  var HIST_RANGES = [[7, 'Last 7 days'], [14, 'Last 2 weeks'], [30, 'Last 30 days']];
+  var histRange = 7;
+  try { var hr0 = Number(localStorage.getItem('kp_hist_range')); if (hr0 === 7 || hr0 === 14 || hr0 === 30) histRange = hr0; } catch (e) {}
+  document.addEventListener('change', function(ev){
+    var t = ev.target;
+    if (!t || !t.classList || !t.classList.contains('hrange')) return;
+    var v = Number(t.value);
+    if (v !== 7 && v !== 14 && v !== 30) return;
+    histRange = v;
+    try { localStorage.setItem('kp_hist_range', String(v)); } catch (e) {}
+    schedule();
+  });
   function histLoad(n){
     var h = histCache[n];
     if (h && (h.busy || (Date.now() - h.at) < 5 * 60 * 1000)) return;
@@ -1016,16 +1032,27 @@ body.theme-command::before{background:var(--bg)}
       var max = 0; chron.forEach(function(r){ var v = Number(r.total_rev); if (v > max) max = v; });
       var bars = '<div class="hbars" aria-hidden="true">' + chron.map(function(r){
         var v = Number(r.total_rev) || 0, pct = max > 0 ? Math.max(2, Math.round(v / max * 100)) : 2;
-        return '<i class="' + (r.business_date === h.today ? 'now' : '') + '" style="height:' + pct + '%" title="' + esc(day(r.business_date) + ' · ' + mf(r.total_rev)) + '"></i>';
+        var inRange = chron.length - chron.indexOf(r) <= histRange;
+        return '<i class="' + (r.business_date === h.today ? 'now' : '') + (inRange ? '' : ' off') + '" style="height:' + pct + '%" title="' + esc(day(r.business_date) + ' · ' + mf(r.total_rev)) + '"></i>';
       }).join('') + '</div>';
       var cap = '<div class="hcap"><span>' + esc(day(chron[0].business_date)) + '</span><span>Daily revenue · best day ' + esc(mf(max)) + '</span><span>' + esc(day(chron[chron.length - 1].business_date)) + '</span></div>';
+      var shown = rows.slice(0, histRange);
+      var sum = function(k){ var t = 0; shown.forEach(function(r){ var x = Number(r[k]); if (!isNaN(x)) t += x; }); return t; };
+      var rt = function(n, d){ return d > 0 ? (n / d * 100).toFixed(1) + '%' : '0.0%'; };
+      var g = sum('guests');
+      var totRow = '<tr class="tot"><td>Total · ' + shown.length + ' days</td><td>' + esc(nf(g)) + '</td><td>' + esc(mf(sum('total_rev'))) + '</td><td>' +
+        esc(rt(sum('total_opps'), g)) + '</td><td>' + esc(nf(sum('ppv'))) + '</td><td>' + esc(nf(sum('ups'))) + '</td><td>' +
+        esc(rt(sum('aia_submits'), sum('aia_green'))) + '</td><td>' + esc(mf(sum('acc_rev'))) + '</td><td>' + esc(nf(sum('htp'))) + '</td></tr>';
+      var sel = '<div class="htop"><select class="hrange" aria-label="History range">' + HIST_RANGES.map(function(o){
+        return '<option value="' + o[0] + '"' + (o[0] === histRange ? ' selected' : '') + '>' + esc(o[1]) + '</option>';
+      }).join('') + '</select></div>';
       var tbl = '<div class="htbl"><table><thead><tr><th>Day</th><th>Guests</th><th>Revenue</th><th>Close rate</th><th>PPV</th><th>Ups</th><th>AIA CR</th><th>Acc rev</th><th>HTP</th></tr></thead><tbody>' +
-        rows.map(function(r){
+        shown.map(function(r){
           var now = r.business_date === h.today;
           return '<tr' + (now ? ' class="now"' : '') + '><td>' + esc(now ? 'Today so far' : day(r.business_date)) + '</td><td>' + esc(nf(r.guests)) + '</td><td>' + esc(mf(r.total_rev)) + '</td><td>' +
             esc(pf(r.total_close_rate)) + '</td><td>' + esc(nf(r.ppv)) + '</td><td>' + esc(nf(r.ups)) + '</td><td>' + esc(pf(r.aia_close_rate)) + '</td><td>' + esc(mf(r.acc_rev)) + '</td><td>' + esc(nf(r.htp)) + '</td></tr>';
-        }).join('') + '</tbody></table></div>';
-      return head + '<div class="hist">' + bars + cap + tbl + '</div>';
+        }).join('') + totRow + '</tbody></table></div>';
+      return head + '<div class="hist">' + bars + cap + sel + tbl + '</div>';
     } catch (e) { return ''; }
   }
 
