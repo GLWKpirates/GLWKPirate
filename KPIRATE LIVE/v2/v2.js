@@ -513,8 +513,14 @@ function KP_START() {
   }
 
   /* ---------- coachings ---------- */
-  function seats(done, still) {
-    var out = []; for (var i = 0; i < done; i++) out.push('<span class="seat done">Coached</span>');
+  // Coached people show by name in green. The report lists only who still needs a coaching, so the store's
+  // roster is everyone named in either half's list; anyone coached who isn't named there shows as "Coached".
+  function seats(done, still, s) {
+    var c = s ? COACH[s] : null, roster = [];
+    if (c) [c[2], c[5]].forEach(function (l) { (l || []).forEach(function (n) { if (roster.indexOf(n) === -1) roster.push(n); }); });
+    var coached = roster.filter(function (n) { return still.indexOf(n) === -1; }).slice(0, done);
+    var out = coached.map(function (n) { return '<span class="seat done">' + esc(n) + '</span>'; });
+    for (var i = coached.length; i < done; i++) out.push('<span class="seat done">Coached</span>');
     return out.concat(still.map(function (n) { return '<span class="seat need">' + esc(n) + '</span>'; })).join('');
   }
   function viewCoaching() {
@@ -525,7 +531,7 @@ function KP_START() {
     var rows = list.map(function (s) {
       var c = COACH[s], ok = c[o] >= c[o + 1];
       return '<div class="crow"><span><b>' + esc(SN(s)) + '</b><span class="small muted" style="display:block">' + esc(STORES[s][1]) + '</span></span>' +
-        '<span class="seats">' + seats(c[o], c[o + 2]) + '</span><span class="ct ' + (ok ? 'okv' : 'badv') + '">' + c[o] + '/' + c[o + 1] + '</span></div>';
+        '<span class="seats">' + seats(c[o], c[o + 2], s) + '</span><span class="ct ' + (ok ? 'okv' : 'badv') + '">' + c[o] + '/' + c[o + 1] + '</span></div>';
     }).join('');
     var w = N ? D / N * 100 : 0;
     var other = H2
@@ -583,7 +589,7 @@ function KP_START() {
       '<a class="box" href="#ops-' + s + '" style="text-decoration:none"><h3><span>Daily ops</span><span class="num ' + (oi ? 'badv' : 'okv') + '">' + (oi ? oi + ' open' : 'Clear') + '</span></h3>' +
         '<div class="item"><span>Closing checklist</span>' + closeStrip(s) + '</div><div class="item"><span>Device scans</span>' + scanStrip(s) + '</div>' +
         (items.length ? '<p class="lead" style="margin:8px 0 0">' + esc(items.join(', ')) + '</p>' : '') + '</a>' +
-      '<a class="box" href="#coaching" style="text-decoration:none"><h3><span>Coachings</span><span class="num ' + (c[H2 ? 3 : 0] >= c[H2 ? 4 : 1] ? 'okv' : 'badv') + '">' + c[H2 ? 3 : 0] + '/' + c[H2 ? 4 : 1] + '</span></h3><p class="lead">' + (H2 ? 'Second half, due ' + MON3 + ' ' + DAYS_IN_MONTH : 'First half, due ' + MON3 + ' 15') + '</p><div class="seats">' + (H2 ? seats(c[3], c[5]) : seats(c[0], c[2])) + '</div></a>' +
+      '<a class="box" href="#coaching" style="text-decoration:none"><h3><span>Coachings</span><span class="num ' + (c[H2 ? 3 : 0] >= c[H2 ? 4 : 1] ? 'okv' : 'badv') + '">' + c[H2 ? 3 : 0] + '/' + c[H2 ? 4 : 1] + '</span></h3><p class="lead">' + (H2 ? 'Second half, due ' + MON3 + ' ' + DAYS_IN_MONTH : 'First half, due ' + MON3 + ' 15') + '</p><div class="seats">' + (H2 ? seats(c[3], c[5], s) : seats(c[0], c[2], s)) + '</div></a>' +
       '<a class="box" href="#bounty" style="text-decoration:none"><h3><span>UKG</span><span class="num ' + (bw.length ? 'badv' : 'okv') + '">' + (b.length - bw.length) + '/' + b.length + '</span></h3><p class="lead">Weekly courses, close Wed 8 PM</p><div class="seats">' +
         b.map(function (p) { return '<span class="seat ' + (p[3] >= 100 ? 'done' : 'need') + '">' + esc(p[0]) + '</span>'; }).join('') + '</div></a>' +
       '</div></section>';

@@ -26,7 +26,7 @@ exports.handler = async function () {
     };
     var res = await Promise.all([
       get('rt_daily?select=business_date,store_num,guests,total_rev,total_close_rate,total_opps,ppv,ppv_cr,ups,data,aia_submits,aia_green,aia_close_rate,acc_sale_price,htp,pulled_at&store_num=' + inS + '&business_date=gte.' + since + '&order=business_date.asc&limit=2000'),
-      get('store_actuals?select=store_num,as_of_date,new_voice,data_upgrades,internet_tv,acc_sale_price,total_revenue,htp&store_num=' + inS),
+      get('store_actuals?select=store_num,as_of_date,new_voice,data_upgrades,internet_tv,acc_sale_price,total_revenue,htp,pulled_at&store_num=' + inS + '&order=pulled_at.desc'),
       get('store_goals?select=store_num,goal_month,voice_goal,internet_goal,ups_data_goal,accy_goal,revenue_goal&store_num=' + inS)
     ]);
     // Last-sold dates: the workbook's Days_Since_Sold tab also counts sales the real-time pull misses
@@ -62,11 +62,14 @@ function build(rt, actuals, goals, sold, htpGoals) {
   STORES.forEach(function (s) {
     var mine = rt.filter(function (r) { return String(r.store_num) === s; });
     var g = goals.filter(function (x) { return String(x.store_num) === s && String(x.goal_month).slice(0, 7) === month; })[0];
-    var a = actuals.filter(function (x) { return String(x.store_num) === s; })[0];
+    // store_actuals keeps one row per rollup; use the newest. Its as_of_date label runs a day early, so the
+    // date it really covers is the day before it was pulled (the rollup runs after midnight Eastern).
+    var a = actuals.filter(function (x) { return String(x.store_num) === s; }).sort(function (x, y) { return String(y.pulled_at).localeCompare(String(x.pulled_at)); })[0];
+    var through = a ? throughDate(a) : null;
     // Month to date before today: the store's official actuals, plus any real-time days after them.
-    var base = a && String(a.as_of_date).slice(0, 7) === month ? a : null;
+    var base = a && through && through.slice(0, 7) === month ? a : null;
     var mtd = base ? [n(base.new_voice), n(base.data_upgrades), n(base.internet_tv), n(base.acc_sale_price), n(base.total_revenue), n(base.htp)] : [0, 0, 0, 0, 0, 0];
-    var after = base ? String(base.as_of_date) : month + '-00';
+    var after = base ? through : month + '-00';
     mine.forEach(function (r) {
       if (r.business_date.slice(0, 7) === month && r.business_date > after && r.business_date < today) {
         mtd[0] += n(r.ppv); mtd[1] += n(r.ups); mtd[2] += n(r.aia_submits); mtd[3] += n(r.acc_sale_price); mtd[4] += n(r.total_rev); mtd[5] += n(r.htp);
@@ -122,6 +125,13 @@ async function daysSinceSold() {
     if (n && STORES.indexOf(n[1]) >= 0) out[n[1]] = [1, 2, 3].map(function (i) { return iso(c[i] && c[i].v != null && /^Date\(/.test(String(c[i].v)) ? String(c[i].v) : cell(c[i])); });
   });
   return out;
+}
+
+function throughDate(a) {
+  if (!a.pulled_at) return String(a.as_of_date).slice(0, 10);
+  var et = new Date(new Date(a.pulled_at).toLocaleString('en-US', { timeZone: 'America/New_York' }));
+  et.setDate(et.getDate() - 1);
+  return et.getFullYear() + '-' + String(et.getMonth() + 1).padStart(2, '0') + '-' + String(et.getDate()).padStart(2, '0');
 }
 
 function json(status, body, maxAge) {
