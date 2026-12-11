@@ -49,9 +49,16 @@ function build(rt, actuals, goals, sold, htpGoals) {
   var n = function (v) { var x = parseFloat(v); return isFinite(x) ? x : 0; };
   if (!rt.length) return null;
   var today = rt.reduce(function (m, r) { return r.business_date > m ? r.business_date : m; }, '');
+  var pulled = rt.filter(function (r) { return r.business_date === today; }).reduce(function (m, r) { return r.pulled_at > m ? r.pulled_at : m; }, '');
+  // Nightly rollup: once the newest actuals already cover the latest real-time day, that day is done.
+  // Roll the app forward to the next day, starting at zero, with month to date from the actuals.
+  var newest = actuals.reduce(function (m, a) { return String(a.pulled_at) > String(m.pulled_at || '') ? a : m; }, {});
+  if (newest.pulled_at) {
+    var th = throughDate(newest);
+    if (th >= today) { today = nextDay(th); pulled = newest.pulled_at; }
+  }
   var month = today.slice(0, 7);
   var p = today.split('-'), last = new Date(Date.UTC(+p[0], +p[1], 0)).getUTCDate();
-  var pulled = rt.filter(function (r) { return r.business_date === today; }).reduce(function (m, r) { return r.pulled_at > m ? r.pulled_at : m; }, '');
   var start = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2]) - 30 * 864e5).toISOString().slice(0, 10);
   var rows = rt.filter(function (r) { return r.business_date >= start; }).map(function (r) {
     // [date, store, guests, revenue, totalCR, opps, ppv, ppvCR, ups, aiaSubmits, aiaGreen, aiaCR, accySale, htp]
@@ -125,6 +132,11 @@ async function daysSinceSold() {
     if (n && STORES.indexOf(n[1]) >= 0) out[n[1]] = [1, 2, 3].map(function (i) { return iso(c[i] && c[i].v != null && /^Date\(/.test(String(c[i].v)) ? String(c[i].v) : cell(c[i])); });
   });
   return out;
+}
+
+function nextDay(d) {
+  var p = d.split('-'), x = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2] + 1));
+  return x.toISOString().slice(0, 10);
 }
 
 function throughDate(a) {
