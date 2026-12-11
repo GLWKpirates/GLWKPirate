@@ -203,8 +203,8 @@ function KP_START() {
     }).join('');
     var made = ORDER.filter(function (s) { return todayVal(s, 'rev') >= needs(s, 'rev')[0]; }).length;
     return '<section class="sec"><div class="sechead"><h1 style="font-size:34px">Today against the district’s needs</h1><p>' + (DLEFT - 1) + ' days left in ' + MONTH + ' after today</p></div>' +
-      '<div class="gauges">' + gauge('rev') + gauge('voice') + gauge('ups') + gauge('accy') + '</div>' +
-      '<p class="also">Also today: Internet ' + todayVal(null, 'net') + ' of ' + n1(needs(null, 'net')[1]) + ' needed, protection (HTP) ' + sumStores(function (s) { return todayOf(s).htp; }) + ' sold.</p></section>' +
+      '<div class="gauges">' + gauge('rev') + gauge('voice') + gauge('ups') + gauge('net') + gauge('accy') + '</div>' +
+      '<p class="also">Also today: protection (HTP) ' + sumStores(function (s) { return todayOf(s).htp; }) + ' sold.</p></section>' +
       '<section class="sec"><div class="sechead"><h2>On track for the month</h2><p>Where ' + MONTH + ' lands at this rate. Standard is 90%.</p></div>' + monthBars(null) + '</section>' +
       '<section class="sec"><div class="sechead"><h2>The fleet</h2><p>' + made + ' of 8 stores made at least 90% of their revenue need</p></div><div class="fleet">' + fleet + '</div>' +
       '<p class="note">Each bar runs to 120% of that store’s own revenue need for the day, with marks at 90% and 100%.</p></section>';
@@ -277,7 +277,7 @@ function KP_START() {
       '<a class="back" href="#stores"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 L5 8 L10 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>All stores</a>' +
       '<h1>' + esc(STORES[s][0]) + '</h1><div style="margin-top:6px">' + esc(STORES[s][1]) + ', store manager</div><div class="small" style="color:var(--onnavy2)">' + esc(STORES[s][2]) + '</div>' +
       '<div class="stats"><div><div class="num">' + money(t.rev) + '</div><span>revenue today</span></div><div><div class="num">' + t.guests + '</div><span>guests</span></div><div><div class="num">' + pct(t.cr) + '</div><span>total close rate</span></div></div>' + crStats(t) + '</section>' +
-      '<section class="sec" style="margin-top:26px"><div class="sechead"><h2>Today against its needs</h2><p>' + esc(streakLine) + '</p></div><div class="gauges">' + gauge('rev', s) + gauge('voice', s) + gauge('ups', s) + gauge('accy', s) + '</div></section>' +
+      '<section class="sec" style="margin-top:26px"><div class="sechead"><h2>Today against its needs</h2><p>' + esc(streakLine) + '</p></div><div class="gauges">' + gauge('rev', s) + gauge('voice', s) + gauge('ups', s) + gauge('net', s) + gauge('accy', s) + '</div></section>' +
       '<section class="sec"><div class="sechead"><h2>On track for the month</h2><p>Standard is 90%</p></div>' + monthBars(s) + '</section>' +
       '<section class="sec"><div class="sechead"><h2>History</h2><p>Best revenue day this month: ' + (st.best ? money(st.best.rev) + ', ' + dow(st.best.d) + ' ' + md(st.best.d) : '—') + '</p></div><div class="hist">' +
       '<div class="bars" role="img" aria-label="Daily revenue, last 30 days">' + bars + '</div><div class="hcap"><span>' + md(rows[0].d) + '</span><span>Daily revenue</span><span>Today</span></div>' +

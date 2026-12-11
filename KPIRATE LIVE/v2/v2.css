@@ -44,7 +44,7 @@ main.wrap{padding:30px 20px 56px}
 .sechead p{margin:0;font-size:14px;color:var(--muted)}
 
 /* gauges */
-.gauges{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.gauges{display:grid;grid-template-columns:repeat(auto-fit,minmax(196px,1fr));gap:14px}
 .gcard{background:var(--navy);color:var(--onnavy);border-radius:16px;padding:16px 18px 18px;display:flex;flex-direction:column;gap:6px}
 .gcard .ghead{display:flex;align-items:center;gap:10px}
 .gcard h3{font-size:22px}
