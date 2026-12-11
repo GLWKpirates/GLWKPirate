@@ -26,13 +26,15 @@ exports.handler = async function () {
     };
     var res = await Promise.all([
       get('rt_daily?select=business_date,store_num,guests,total_rev,total_close_rate,total_opps,ppv,ppv_cr,ups,data,aia_submits,aia_green,aia_close_rate,acc_sale_price,htp,pulled_at&store_num=' + inS + '&business_date=gte.' + since + '&order=business_date.asc&limit=2000'),
-      get('store_actuals?select=store_num,as_of_date,new_voice,data_upgrades,internet_tv,acc_sale_price,total_revenue&store_num=' + inS),
+      get('store_actuals?select=store_num,as_of_date,new_voice,data_upgrades,internet_tv,acc_sale_price,total_revenue,htp&store_num=' + inS),
       get('store_goals?select=store_num,goal_month,voice_goal,internet_goal,ups_data_goal,accy_goal,revenue_goal&store_num=' + inS)
     ]);
     // Last-sold dates: the workbook's Days_Since_Sold tab also counts sales the real-time pull misses
     // (Lawrenceburg's HTP, for one), so take whichever date is later.
     var sold = await daysSinceSold().catch(function () { return {}; });
-    var body = build(res[0], res[1], res[2], sold);
+    // HTP goals aren't in store_goals; each store's tab in the workbook has its own (cell C8).
+    var htpGoals = await htpTargets().catch(function () { return {}; });
+    var body = build(res[0], res[1], res[2], sold, htpGoals);
     if (!body) throw new Error('no rows');
     cache = { at: Date.now(), body: body };
     return json(200, body, 60);
@@ -42,8 +44,8 @@ exports.handler = async function () {
   }
 };
 
-function build(rt, actuals, goals, sold) {
-  sold = sold || {};
+function build(rt, actuals, goals, sold, htpGoals) {
+  sold = sold || {}; htpGoals = htpGoals || {};
   var n = function (v) { var x = parseFloat(v); return isFinite(x) ? x : 0; };
   if (!rt.length) return null;
   var today = rt.reduce(function (m, r) { return r.business_date > m ? r.business_date : m; }, '');
@@ -63,16 +65,16 @@ function build(rt, actuals, goals, sold) {
     var a = actuals.filter(function (x) { return String(x.store_num) === s; })[0];
     // Month to date before today: the store's official actuals, plus any real-time days after them.
     var base = a && String(a.as_of_date).slice(0, 7) === month ? a : null;
-    var mtd = base ? [n(base.new_voice), n(base.data_upgrades), n(base.internet_tv), n(base.acc_sale_price), n(base.total_revenue)] : [0, 0, 0, 0, 0];
+    var mtd = base ? [n(base.new_voice), n(base.data_upgrades), n(base.internet_tv), n(base.acc_sale_price), n(base.total_revenue), n(base.htp)] : [0, 0, 0, 0, 0, 0];
     var after = base ? String(base.as_of_date) : month + '-00';
     mine.forEach(function (r) {
       if (r.business_date.slice(0, 7) === month && r.business_date > after && r.business_date < today) {
-        mtd[0] += n(r.ppv); mtd[1] += n(r.ups); mtd[2] += n(r.aia_submits); mtd[3] += n(r.acc_sale_price); mtd[4] += n(r.total_rev);
+        mtd[0] += n(r.ppv); mtd[1] += n(r.ups); mtd[2] += n(r.aia_submits); mtd[3] += n(r.acc_sale_price); mtd[4] += n(r.total_rev); mtd[5] += n(r.htp);
       }
     });
     var lastSale = function (f) { var d = ''; mine.forEach(function (r) { if (n(r[f]) > 0 && r.business_date > d) d = r.business_date; }); return d || since(); };
     stores[s] = {
-      goals: g ? [n(g.voice_goal), n(g.internet_goal), n(g.ups_data_goal), n(g.accy_goal), n(g.revenue_goal)] : null,
+      goals: g ? [n(g.voice_goal), n(g.internet_goal), n(g.ups_data_goal), n(g.accy_goal), n(g.revenue_goal), htpGoals[s] != null ? htpGoals[s] : null] : null,
       mtd: mtd.map(function (v) { return Math.round(v * 100) / 100; }),
       last: [lastSale('ppv'), lastSale('aia_submits'), lastSale('htp')].map(function (d, i) { var x = (sold[s] || [])[i]; return x && x > d ? x : d; })
     };
@@ -82,6 +84,25 @@ function build(rt, actuals, goals, sold) {
 }
 
 var WORKBOOK = '1THqEyy3eZpjd4Lhy7G5nioQw1v7B699uXd8fofVy1Pk';
+var STORE_TABS = { '401': 'LAWRENCEBURG', '502': 'FT WRIGHT', '501': 'NEWPORT', '319': 'SYCAMORE', '1163': 'HAMILTON', '325': 'HARRISON', '327': 'LEBANON', '317': 'PIQUA' };
+async function cellValue(tab, cell) {
+  var url = 'https://docs.google.com/spreadsheets/d/' + WORKBOOK + '/gviz/tq?tqx=out:json&headers=0&range=' + cell + '&sheet=' + encodeURIComponent(tab + '\uD83C\uDFF4\u200D\u2620\uFE0F');
+  var res = await fetch(url, { signal: AbortSignal.timeout(6000) }); if (!res.ok) return null;
+  var m = (await res.text()).match(/\{[\s\S]*\}/); if (!m) return null;
+  var rows = JSON.parse(m[0]).table.rows || [], c = rows[0] && rows[0].c && rows[0].c[0];
+  var v = c ? parseFloat(c.v) : NaN; return isFinite(v) ? v : null;
+}
+async function htpTargets() {
+  var out = {};
+  await Promise.all(Object.keys(STORE_TABS).map(async function (s) {
+    var url = 'https://docs.google.com/spreadsheets/d/' + WORKBOOK + '/gviz/tq?tqx=out:json&headers=0&range=C8&sheet=' + encodeURIComponent(STORE_TABS[s] + '\uD83C\uDFF4\u200D\u2620\uFE0F');
+    var res = await fetch(url, { signal: AbortSignal.timeout(6000) }); if (!res.ok) return;
+    var m = (await res.text()).match(/\{[\s\S]*\}/); if (!m) return;
+    var rows = JSON.parse(m[0]).table.rows || [], c = rows[0] && rows[0].c && rows[0].c[0];
+    var v = c ? parseFloat(c.v) : NaN; if (isFinite(v)) out[s] = v;
+  }));
+  return out;
+}
 async function daysSinceSold() {
   // Same public read the app's sheet.js uses. Returns { storeNum: [ppvDate, aiaDate, htpDate] }.
   var url = 'https://docs.google.com/spreadsheets/d/' + WORKBOOK + '/gviz/tq?tqx=out:json&sheet=Days_Since_Sold&headers=0';

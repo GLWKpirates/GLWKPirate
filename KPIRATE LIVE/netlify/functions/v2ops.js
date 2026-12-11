@@ -10,7 +10,7 @@ var cache = null;
 // Store number from any way the reports name a store: "IN LAWRENCEBURG #401",
 // "ALLIANCE MOBILE - OH HARRISON", an Opus ID, or the short name.
 var TOWNS = [['LAWRENCEBURG', '401'], ['FORT WRIGHT', '502'], ['FT WRIGHT', '502'], ['FT. WRIGHT', '502'], ['NEWPORT', '501'], ['SYCAMORE', '319'], ['CINCINNATI 2', '319'],
-  ['PIQUA', '317'], ['HAMILTON', '1163'], ['LEBANON', '327'], ['HARRISON', '325']];
+  ['KY WRIGHT', '502'], ['PIQUA', '317'], ['HAMILTON', '1163'], ['LEBANON', '327'], ['HARRISON', '325']];
 var OPUS = { TL95: '401', U3WT: '502', OVU6: '325', TYU5: '327' };
 function storeOf() {
   for (var i = 0; i < arguments.length; i++) {
@@ -81,7 +81,12 @@ function build(T) {
   });
   safe(function () {
     var r = T['Device Alive Compliance']; if (!r) throw 0; out.da = {};
-    var list = function (v) { return String(v || '').split(/\n|(?=\d+\.\s)/).map(function (l) { return l.replace(/^\s*\d+\.\s*/, '').replace(/\s*\(IMEI.*$/i, '').replace(/\s+\d+ miles.*$/i, '').trim(); }).filter(Boolean); };
+    // "1. MotoEdge26 (IMEI 353793480910275) 2 miles away offline" -> "MotoEdge26, IMEI 353793480910275"
+    var list = function (v) { return String(v || '').split(/\n|(?=\d+\.\s)/).map(function (l) {
+      l = l.replace(/^\s*\d+\.\s*/, '').trim(); if (!l) return '';
+      var m = /^(.*?)\s*\(IMEI:?\s*([^)]*)\)/i.exec(l);
+      return m ? m[1].trim() + ', IMEI ' + (/unknown/i.test(m[2]) ? 'unknown' : m[2].trim()) : l.replace(/\s+\d+ miles.*$/i, '').replace(/\s+offline$/i, '');
+    }).filter(Boolean); };
     r.slice(1).forEach(function (x) { var s = storeOf(x[3]); if (!s) return; out.da[s] = [parseFloat(x[1]) || 0, list(x[4]), list(x[5])]; });
   });
   safe(function () {
@@ -92,10 +97,10 @@ function build(T) {
   out.items = {};
   safe(function () { var r = T['Open Facilities Tickets']; if (!r) throw 0; out.items.facilities = r.slice(1).filter(function (x) { return storeOf(x[1]); }).map(function (x) { return [storeOf(x[1]), String(x[4] || '').toLowerCase().replace(/^\w/, function (c) { return c.toUpperCase(); }), (x[3] || 'Open') + ', assigned to ' + (x[5] || 'nobody yet'), 'Requested ' + md(x[6])]; }); });
   safe(function () { var r = T['Outstanding Shrink Research']; if (!r) throw 0; out.items.shrink = r.filter(function (x) { return x[0] !== 'OPUS ID' && storeOf(x[0], x[1]); }).map(function (x) {
-    return [storeOf(x[0], x[1]), x[6], ({ PHY: 'Physical' }[x[3]] || x[3]) + ' ' + String(x[4] || '').toLowerCase().replace('_', ' ') + ', ' + String(x[7] || '').toLowerCase().replace('non', 'non-').replace('non--', 'non-'), md(x[2])]; }); });
-  safe(function () { var r = T['NonSellable']; if (!r) throw 0; out.items.nonsell = r.slice(1).filter(function (x) { return storeOf(x[1], x[2]); }).map(function (x) { return [storeOf(x[1], x[2]), x[4], /^y/i.test(x[8]) ? 'Next return' : 'No return due', parseInt(x[7], 10) || 0, money(x[9])]; }).sort(function (a, b) { return a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : b[3] - a[3]; }); });
-  safe(function () { var r = T['Pending Hyla']; if (!r) throw 0; out.items.hyla = r.slice(1).filter(function (x) { return storeOf(x[1]); }).map(function (x) { return [storeOf(x[1]), x[6], title(x[8]), md(x[9]), money(x[7])]; }); });
-  safe(function () { var r = T['EOL Device']; if (!r) throw 0; out.items.eol = r.slice(1).filter(function (x) { return storeOf(x[1], x[2]); }).map(function (x) { return [storeOf(x[1], x[2]), x[4], 'IMEI …' + String(x[5] || '').slice(-7)]; }); });
+    return [storeOf(x[0], x[1]), x[6], ({ PHY: 'Physical' }[x[3]] || x[3]) + ' ' + String(x[4] || '').toLowerCase().replace('_', ' ') + ', ' + ({ SELLABLE: 'sellable', NONSELL: 'non-sellable', NONSELLABLE: 'non-sellable' }[String(x[7] || '').toUpperCase().replace(/[^A-Z]/g, '')] || String(x[7] || '').toLowerCase()), md(x[2]), String(x[8] || '')]; }); });
+  safe(function () { var r = T['NonSellable']; if (!r) throw 0; out.items.nonsell = r.slice(1).filter(function (x) { return storeOf(x[1], x[2]); }).map(function (x) { return [storeOf(x[1], x[2]), x[4], /^y/i.test(x[8]) ? 'Next return' : 'No return due', parseInt(x[7], 10) || 0, money(x[9]), String(x[5] || '')]; }).sort(function (a, b) { return a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : b[3] - a[3]; }); });
+  safe(function () { var r = T['Pending Hyla']; if (!r) throw 0; out.items.hyla = r.slice(1).filter(function (x) { return storeOf(x[1]); }).map(function (x) { return [storeOf(x[1]), x[6], title(x[8]), md(x[9]), money(x[7]), String(x[4] || '')]; }); });
+  safe(function () { var r = T['EOL Device']; if (!r) throw 0; out.items.eol = r.slice(1).filter(function (x) { return storeOf(x[1], x[2]); }).map(function (x) { return [storeOf(x[1], x[2]), x[4], String(x[5] || '')]; }); });
   safe(function () { var r = T['Restocking Fees']; if (!r) throw 0; out.items.restock = r.slice(1).filter(function (x) { return storeOf(x[0]); }).map(function (x) { return [storeOf(x[0]), money(x[4])]; }); });
   safe(function () {
     var r = T['Comp Offsets']; if (!r) throw 0;
