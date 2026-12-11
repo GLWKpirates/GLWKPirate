@@ -117,7 +117,11 @@ function KP_START() {
     (rowsBy[o.s] = rowsBy[o.s] || []).push(o);
   });
   ORDER.forEach(function (s) { rowsBy[s].sort(function (a, b) { return a.d < b.d ? -1 : 1; }); });
-  var todayOf = function (s) { var r = rowsBy[s]; return r[r.length - 1]; };
+  // After the nightly rollup the day starts at zero until its first real-time pull arrives.
+  var todayOf = function (s) {
+    var r = rowsBy[s] || [], x = r[r.length - 1];
+    return x && x.d === TODAY ? x : { d: TODAY, s: s, guests: 0, rev: 0, cr: 0, opps: 0, ppv: 0, ppvcr: 0, ups: 0, aia: 0, green: 0, aiacr: 0, accy: 0, htp: 0 };
+  };
   // KPI: [label, goal index, mtd index, today field, money?]
   var KPI = {
     rev:  ['Revenue', 4, 4, 'rev', true],
