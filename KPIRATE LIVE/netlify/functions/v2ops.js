@@ -68,7 +68,8 @@ function build(T) {
     var cl = T['Closing Checklist'];
     if (cl) {
       var ch = cl[1], map = {}; for (var k = 3; k < ch.length; k++) map[ch[k]] = k;
-      out.close = {};
+      // The report only lists stores that have a day marked NO; a store that isn't listed did every checklist.
+      out.close = {}; Object.keys(out.scans).forEach(function (s) { out.close[s] = cols.map(function () { return true; }); });
       cl.slice(2).forEach(function (x) { var s = storeOf(x[2]); if (!s) return; out.close[s] = cols.map(function (c) { var j = map[hdr[c]]; var v = j == null ? '' : String(x[j] || '').trim(); return !/^no$/i.test(v); }); });
     }
     var last = out.dates[out.dates.length - 1].split('-');
