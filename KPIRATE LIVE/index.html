@@ -26,7 +26,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pirata+One&family=Big+Shoulders+Display:wght@700;800&family=IBM+Plex+Sans:wght@400;500;600&family=Barlow+Condensed:wght@700;800;900&display=swap">
-<style>
+<style id="v1css">
 :root{color-scheme:light; padding-top:env(safe-area-inset-top, 0px); padding-bottom:env(safe-area-inset-bottom, 0px)}
 [hidden]{display:none!important}
 
@@ -374,7 +374,31 @@ body.theme-command::before{background:var(--bg)}
 .dsd.g{background:#e3f3ea; color:#256f47} .dsd.y{background:#fdf0dc; color:#8a5208} .dsd.r{background:#fbe3e0; color:#9e2a21} .dsd.n{background:transparent; color:var(--muted); border:1px solid rgba(127,127,127,.4)}
 @media(prefers-reduced-motion:no-preference){.dscard{animation:dsfloat 6s ease-in-out infinite; animation-delay:var(--d)} @keyframes dsfloat{0%,100%{transform:translateY(0)} 50%{transform:translateY(-6px)}}}
 .nav svg{width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round}
+/* Last 30 days (store page) - history read from Supabase through netlify/functions/history.js */
+.hist{background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 12px 6px}
+.hbars{display:flex; align-items:flex-end; gap:2px; height:64px; margin:0 0 4px}
+.hbars i{flex:1; min-width:2px; background:var(--accent); opacity:.75; border-radius:2px 2px 0 0}
+.hbars i.now{background:var(--gold); opacity:1}
+.hcap{display:flex; justify-content:space-between; font-size:11px; color:var(--muted); margin-bottom:8px}
+.htbl{overflow-x:auto; -webkit-overflow-scrolling:touch}
+.htbl table{width:100%; border-collapse:collapse; font-size:12.5px; font-variant-numeric:tabular-nums}
+.htbl th{font-size:10.5px; font-weight:600; letter-spacing:.04em; text-transform:uppercase; color:var(--muted); text-align:right; padding:6px 6px; border-bottom:1px solid var(--line); white-space:nowrap}
+.htbl td{text-align:right; padding:6px 6px; border-bottom:1px solid var(--line); white-space:nowrap}
+.htbl th:first-child,.htbl td:first-child{text-align:left}
+.htbl tr:last-child td{border-bottom:0}
+.htbl tr.now td{font-weight:700}
+.htbl td small{display:block; font-size:10.5px; font-weight:400; color:var(--muted)}
+.htbl td.top b{color:var(--gold)}
+.hbars i.off{opacity:.25}
+.htop{display:flex; justify-content:flex-end; margin:-2px 0 8px}
+.hrange{font:inherit; font-size:12.5px; font-weight:600; color:var(--ink); background:var(--surface); border:1px solid var(--line); border-radius:8px; padding:5px 26px 5px 9px}
+.htbl tr.tot td{font-weight:700; border-top:2px solid var(--line)}
+.htbl td.g{color:var(--good); font-weight:700} .htbl td.r{color:var(--bad); font-weight:700}
 </style>
+<!-- Cincinnati uses the V2 design (v2/); its styles are only switched on while Cincinnati is showing. -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/big-shoulders-display@5/700.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/big-shoulders-display@5/800.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/public-sans@5/400.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/public-sans@5/600.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/public-sans@5/700.css">
+<link rel="stylesheet" id="v2css" href="v2/v2.css" media="not all">
+<script src="v2/v2.js"></script>
 </head>
 <body>
 <div id="app"></div>
@@ -932,7 +956,7 @@ body.theme-command::before{background:var(--bg)}
   function skeleton(){ return '<div class="sk tall"></div><div class="sk"></div><div class="sk"></div><div class="sk tall"></div><div class="sk"></div>'; }
   function sectionMissing(key){
     var e = errors[key];
-    if (e) return '<div class="notice"><h2>This tab didn’t load</h2><p>Google Sheets did not return it just now. It will try again on the next refresh.</p><button class="btn" data-act="refresh">Refresh</button></div>';
+    if (e) return '<div class="notice"><h2>This tab didn’t load</h2><p>The numbers didn’t come through just now. It will try again on the next refresh.</p><button class="btn" data-act="refresh">Refresh</button></div>';
     return skeleton();
   }
 
@@ -962,7 +986,88 @@ body.theme-command::before{background:var(--bg)}
     var back = '<a class="back" href="#stores">← All stores</a>';
     if (!c) return back + sectionMissing('s:' + slug);
     var np = nameParts(c.title);
-    return back + '<div class="storehead"><div class="eyebrow">' + esc((np.st + ' ' + np.id).trim()) + (c.manager ? ' · Manager ' + esc(titleCase(c.manager)) : '') + '</div><h1>' + esc(np.name) + '</h1></div>' + scorecard(c, rtRowFor(c.title));
+    return back + '<div class="storehead"><div class="eyebrow">' + esc((np.st + ' ' + np.id).trim()) + (c.manager ? ' · Manager ' + esc(titleCase(c.manager)) : '') + '</div><h1>' + esc(np.name) + '</h1></div>' + scorecard(c, rtRowFor(c.title)) + histSection(c.title);
+  }
+
+  /* ---------- Last 30 days (store page) ----------
+     Reads one store's day-by-day history from Supabase through the site's own Netlify Function
+     (netlify/functions/history.js), which holds the secret key server-side. Loads after the page
+     renders and never blocks it: while loading it shows one skeleton line, and if the function
+     isn't set up or Supabase is unreachable the whole section is simply left out. Nothing else on
+     the page depends on it. */
+  var histCache = {};
+  var HIST_RANGES = [[7, 'Last 7 days'], [14, 'Last 2 weeks'], [30, 'Last 30 days']];
+  var histRange = 7;
+  try { var hr0 = Number(localStorage.getItem('kp_hist_range')); if (hr0 === 7 || hr0 === 14 || hr0 === 30) histRange = hr0; } catch (e) {}
+  document.addEventListener('change', function(ev){
+    var t = ev.target;
+    if (!t || !t.classList || !t.classList.contains('hrange')) return;
+    var v = Number(t.value);
+    if (v !== 7 && v !== 14 && v !== 30) return;
+    histRange = v;
+    try { localStorage.setItem('kp_hist_range', String(v)); } catch (e) {}
+    schedule();
+  });
+  function histLoad(n){
+    var h = histCache[n];
+    if (h && (h.busy || (Date.now() - h.at) < 5 * 60 * 1000)) return;
+    if (h) h.busy = true; else histCache[n] = { status: 'loading', at: Date.now(), busy: true };
+    fetch('/.netlify/functions/history?store=' + encodeURIComponent(n))
+      .then(function(r){ if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
+      .then(function(j){ histCache[n] = { status: 'ok', at: Date.now(), rows: (j && j.rows) || [], today: j && j.today }; })
+      .catch(function(){ var o = histCache[n]; histCache[n] = (o && o.status === 'ok') ? { status: 'ok', at: Date.now(), rows: o.rows, today: o.today } : { status: 'err', at: Date.now() }; })
+      .then(function(){ schedule(); });
+  }
+  function histSection(title){
+    try {
+      if (isMock()) return '';
+      var m = /#\s*(\d+)/.exec(String(title || ''));
+      if (!m) return '';
+      var n = m[1];
+      histLoad(n);
+      var h = histCache[n];
+      var head = '<h2 class="sec">Last 30 days</h2>';
+      if (!h || h.status === 'loading') return head + '<div class="sk"></div>';
+      if (h.status !== 'ok' || !h.rows.length) return '';
+      var rows = h.rows;
+      var nf = function(v){ var x = Number(v); return v == null || v === '' || isNaN(x) ? '—' : String(Math.round(x)); };
+      var mf = function(v){ var x = Number(v); return v == null || v === '' || isNaN(x) ? '—' : '$' + Math.round(x).toLocaleString('en-US'); };
+      var pf = function(v){ var x = Number(v); return v == null || v === '' || isNaN(x) ? '—' : (x * 100).toFixed(1) + '%'; };
+      var day = function(d){ var p = String(d).split('-'); var dt = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2], 12));
+        return dt.toLocaleDateString('en-US', { weekday: 'short', month: 'numeric', day: 'numeric', timeZone: 'UTC' }); };
+      var chron = rows.slice().reverse();
+      var max = 0; chron.forEach(function(r){ var v = Number(r.total_rev); if (v > max) max = v; });
+      var bars = '<div class="hbars" aria-hidden="true">' + chron.map(function(r){
+        var v = Number(r.total_rev) || 0, pct = max > 0 ? Math.max(2, Math.round(v / max * 100)) : 2;
+        var inRange = chron.length - chron.indexOf(r) <= histRange;
+        return '<i class="' + (r.business_date === h.today ? 'now' : '') + (inRange ? '' : ' off') + '" style="height:' + pct + '%" title="' + esc(day(r.business_date) + ' · ' + mf(r.total_rev)) + '"></i>';
+      }).join('') + '</div>';
+      var cap = '<div class="hcap"><span>' + esc(day(chron[0].business_date)) + '</span><span>Daily revenue · best day ' + esc(mf(max)) + '</span><span>' + esc(day(chron[chron.length - 1].business_date)) + '</span></div>';
+      // Gil's colour rules: counts (PPV, AIA Submits, HTP) red at 0, green at 1+;
+      // PPV CR green at 4%+, AIA CR green at 10%+, red below. Blank values stay uncoloured.
+      var cnt = function(v){ var x = Number(v); var ok = v != null && v !== '' && !isNaN(x);
+        return '<td' + (ok ? (x >= 1 ? ' class="g"' : ' class="r"') : '') + '>' + esc(nf(v)) + '</td>'; };
+      var rate = function(v, min){ var x = Number(v); var ok = v != null && v !== '' && !isNaN(x);
+        return '<td' + (ok ? (x >= min - 1e-9 ? ' class="g"' : ' class="r"') : '') + '>' + esc(pf(v)) + '</td>'; };
+      var shown = rows.slice(0, histRange);
+      var sum = function(k){ var t = 0; shown.forEach(function(r){ var x = Number(r[k]); if (!isNaN(x)) t += x; }); return t; };
+      var rt = function(n, d){ return d > 0 ? (n / d * 100).toFixed(1) + '%' : '0.0%'; };
+      var g = sum('guests');
+      var totRow = '<tr class="tot"><td>Total · ' + shown.length + ' days</td><td>' + esc(nf(g)) + '</td><td>' + esc(mf(sum('total_rev'))) + '</td><td>' +
+        esc(rt(sum('total_opps'), g)) + '</td>' + cnt(sum('ppv')) + rate(g > 0 ? sum('ppv') / g : null, 0.04) + '<td>' + esc(nf(sum('ups'))) + '</td>' +
+        cnt(sum('aia_submits')) + rate(sum('aia_green') > 0 ? sum('aia_submits') / sum('aia_green') : null, 0.10) + '<td>' + esc(mf(sum('acc_sale_price'))) + '</td>' + cnt(sum('htp')) + '</tr>';
+      var sel = '<div class="htop"><select class="hrange" aria-label="History range">' + HIST_RANGES.map(function(o){
+        return '<option value="' + o[0] + '"' + (o[0] === histRange ? ' selected' : '') + '>' + esc(o[1]) + '</option>';
+      }).join('') + '</select></div>';
+      var tbl = '<div class="htbl"><table><thead><tr><th>Day</th><th>Guests</th><th>Revenue</th><th>Close rate</th><th>PPV</th><th>PPV CR</th><th>Ups</th><th>AIA Submits</th><th>AIA CR</th><th>Accy sale</th><th>HTP</th></tr></thead><tbody>' +
+        shown.map(function(r){
+          var now = r.business_date === h.today;
+          return '<tr' + (now ? ' class="now"' : '') + '><td>' + esc(now ? 'Today so far' : day(r.business_date)) + '</td><td>' + esc(nf(r.guests)) + '</td><td>' + esc(mf(r.total_rev)) + '</td><td>' +
+            esc(pf(r.total_close_rate)) + '</td>' + cnt(r.ppv) + rate(r.ppv_cr != null && r.ppv_cr !== '' ? r.ppv_cr : (Number(r.guests) > 0 ? Number(r.ppv) / Number(r.guests) : null), 0.04) + '<td>' + esc(nf(r.ups)) + '</td>' +
+            cnt(r.aia_submits) + rate(r.aia_close_rate != null && r.aia_close_rate !== '' ? r.aia_close_rate : (Number(r.aia_green) > 0 ? Number(r.aia_submits) / Number(r.aia_green) : null), 0.10) + '<td>' + esc(mf(r.acc_sale_price)) + '</td>' + cnt(r.htp) + '</tr>';
+        }).join('') + totRow + '</tbody></table></div>';
+      return head + '<div class="hist">' + bars + cap + sel + tbl + '</div>';
+    } catch (e) { return ''; }
   }
 
   function viewRankings(){
@@ -1341,10 +1446,10 @@ body.theme-command::before{background:var(--bg)}
     return out;
   }
 
-  function bountyParse(v){ if (!v || !v.length) return null; var hi = -1; for (var i = 0; i < v.length && i < 15; i++) { var low = (v[i] || []).map(function(c){ return String(c).trim().toLowerCase(); }); if (low.indexOf('email') !== -1 && low.indexOf('course') !== -1) { hi = i; break; } } if (hi < 0) return { people: [], meta: {} }; var h = v[hi].map(function(c){ return String(c).trim().toLowerCase(); }); var col = function(name){ return h.indexOf(name); }; var cF = col('firstname'), cL = col('lastname'), cE = col('email'), cC = col('course'), cP = col('% completed'), cEn = col('enrolled at'), cD = col('date completed'); var cX = col('export date'), cS = col('source file'), cLd = col('loaded at'); var meta = {}, people = []; for (var j = hi + 1; j < v.length; j++) { var r = v[j] || []; var g = function(c){ return c < 0 ? '' : String(r[c] == null ? '' : r[c]).trim(); }; if (!meta.exported && g(cX)) meta.exported = g(cX); if (!meta.file && g(cS)) meta.file = g(cS); if (!meta.loaded && g(cLd)) meta.loaded = g(cLd); var email = g(cE).toLowerCase(), course = g(cC); if (!email && !g(cF)) continue; var p = parseFloat(g(cP).replace(/[^0-9.\-]/g, '')); people.push({ first: g(cF), last: g(cL), email: email, course: course, pct: isNaN(p) ? 0 : p, enrolled: g(cEn), last_at: g(cD) }); } return { people: people, meta: meta }; } function bountyKey(s){ return String(s || '').toLowerCase().replace(/[^a-z]+/g, ' ').trim(); } function bountyRole(course){ var c = String(course).toLowerCase(); if (c.indexOf('district manager') !== -1) return 'DM'; if (c.indexOf('store manager') !== -1) return 'SM'; if (c.indexOf('connectivity expert') !== -1) return 'CE'; return 'Other'; } function bountyTitle(s){ return String(s || '').toLowerCase().replace(/(^|[\s\-'])([a-z])/g, function(m, a, b){ return a + b.toUpperCase(); }); } function bountyDate(s){ var m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/.exec(String(s || '')); if (!m) return String(s || ''); var d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5])); return d.toLocaleDateString([], { month: 'short', day: 'numeric' }); } function bountyStoreMap(){ var map = {}, rows = cescoreRowsFor() || []; rows.forEach(function(r){ var k = bountyKey(r.name); if (k) map[k] = r.store; }); return map; } function bountyStoreName(s){ if (s === 'District' || s === 'Unassigned') return s; var slug = CESCORE_STORE[s], hit = STORES.filter(function(x){ return x[1] === slug; })[0]; return hit ? titleCase(hit[0]) : nameParts(s).name; } function bountyLevel(p){ return p >= 100 ? 'good' : p >= 50 ? 'warn' : 'bad'; } function bountyBar(p, cls){ var w = Math.max(0, Math.min(100, p)); return '<div class="bar s-' + cls + '"><i class="fill" style="width:' + w.toFixed(1) + '%"></i></div>'; } function bountyPct(p){ return (Math.round(p * 10) / 10) + '%'; } function viewBounty(){ var parsed = data.bounty ? bountyParse(data.bounty) : null; if (parsed == null) return sectionMissing('bounty'); var ppl = parsed.people; if (!ppl.length) return '<div class="notice"><h2>No bounties posted</h2><p>The Bounty_Hunter tab is empty. It fills in after the nightly Courses_Report email is picked up.</p></div>'; var smap = bountyStoreMap(), order = Object.keys(CESCORE_STORE); ppl.forEach(function(p){ var loc = p.email.split('@')[0].replace(/\./g, ' '); p.name = bountyTitle((p.first + ' ' + p.last).trim()); p.name = NICKNAMES[p.name] || p.name; p.role = bountyRole(p.course); p.store = smap[bountyKey(loc)] || smap[bountyKey(p.first + ' ' + p.last)] || (p.role === 'DM' ? 'District' : 'Unassigned'); p.storeName = bountyStoreName(p.store); p.done = p.pct >= 100; }); var done = ppl.filter(function(p){ return p.done; }), wanted = ppl.filter(function(p){ return !p.done; }); var tot = ppl.length, rate = tot ? done.length / tot * 100 : 0, lvl = bountyLevel(rate); var avg = tot ? ppl.reduce(function(s, p){ return s + Math.min(p.pct, 100); }, 0) / tot : 0; var wk = (/(\d{4})\s*$/.exec((ppl[0] && ppl[0].course) || '') || [])[1]; var eyebrow = 'Weekly courses' + (wk ? ' ' + wk : '') + (parsed.meta.exported ? ' · Exported ' + parsed.meta.exported.replace(/\s*UTC\s*$/i, '') : ''); var out = '<div class="hero"><div class="eyebrow">' + esc(eyebrow) + '</div>' + '<div class="big s-' + lvl + '">' + Math.round(rate) + '%</div>' + bountyBar(rate, lvl) + '<div class="trio"><div><b>' + tot + '</b><span>Enrolled</span></div><div><b>' + done.length + '</b><span>Bounties collected</span></div><div><b>' + wanted.length + '</b><span>Still wanted</span></div></div>' + '<p class="note" style="margin-top:10px">Average progress ' + bountyPct(avg) + ' · 100% = course complete</p></div>'; var roles = ['CE', 'SM', 'DM', 'Other'].filter(function(r){ return ppl.some(function(p){ return p.role === r; }); }); out += '<h2 class="sec">By course</h2><div class="crs">' + roles.map(function(r){ var g = ppl.filter(function(p){ return p.role === r; }), d = g.filter(function(p){ return p.done; }).length, pc = d / g.length * 100; return '<div><span>' + esc(r === 'CE' ? 'CE course' : r === 'SM' ? 'SM course' : r === 'DM' ? 'DM course' : 'Other') + '</span><b class="s-' + bountyLevel(pc) + '" style="color:var(--c)">' + Math.round(pc) + '%</b><small>' + d + ' of ' + g.length + ' complete</small></div>'; }).join('') + '</div>'; out += '<h2 class="sec">Most wanted</h2>'; if (!wanted.length) out += '<div class="notice"><h2>Every bounty collected</h2><p>Everyone enrolled has finished this week’s course.</p></div>'; else { wanted.sort(function(a, b){ return a.pct - b.pct || a.name.localeCompare(b.name); }); out += '<div class="list">' + wanted.map(function(p, i){ var l = bountyLevel(p.pct); return '<div class="srow s-' + l + '"><span class="rk">' + (i + 1) + '</span>' + '<span class="nm">' + esc(p.name) + ' <span class="pill s-bad">Wanted</span><small>' + esc(p.storeName) + ' · ' + esc(p.role) + ' course' + (p.last_at ? ' · last activity ' + esc(bountyDate(p.last_at)) : '') + '</small></span>' + '<span class="pct">' + esc(bountyPct(p.pct)) + '</span>' + bountyBar(p.pct, l) + '</div>'; }).join('') + '</div>'; } var groups = {}; ppl.forEach(function(p){ if (p.store !== 'District') (groups[p.store] = groups[p.store] || []).push(p); }); var stores = order.filter(function(s){ return groups[s]; }).concat(Object.keys(groups).filter(function(s){ return order.indexOf(s) === -1; }).sort()); var srows = stores.map(function(s){ var g = groups[s], d = g.filter(function(p){ return p.done; }).length; return { s: s, g: g, d: d, pc: d / g.length * 100 }; }); srows.sort(function(a, b){ return b.pc - a.pc || a.s.localeCompare(b.s); }); out += '<h2 class="sec">By store</h2><div class="list">' + srows.map(function(x, i){ var l = bountyLevel(x.pc), np = { name: bountyStoreName(x.s) }; var w = x.g.filter(function(p){ return !p.done; }).map(function(p){ return p.name.split(' ')[0]; }); return '<div class="srow s-' + l + '"><span class="rk">' + (i + 1) + '</span>' + '<span class="nm">' + esc(np.name) + '<small>' + x.d + ' of ' + x.g.length + ' complete' + (w.length ? ' · Wanted: ' + esc(w.join(', ')) : ' · All collected') + '</small></span>' + '<span class="pct">' + Math.round(x.pc) + '%</span>' + bountyBar(x.pc, l) + '</div>'; }).join('') + '</div>'; if (done.length) { done.sort(function(a, b){ return String(a.last_at).localeCompare(String(b.last_at)); }); out += '<h2 class="sec">Bounties collected</h2><div class="list">' + done.map(function(p){ return '<div class="row"><div class="row-h"><span class="lbl">' + esc(p.name) + '<small>' + esc(p.storeName) + ' · ' + esc(p.role) + ' course</small></span><span class="pill s-good">' + esc(p.last_at ? 'Done ' + bountyDate(p.last_at) : 'Done') + '</span></div></div>'; }).join('') + '</div>'; } var unm = ppl.filter(function(p){ return p.store === 'Unassigned'; }).length; if (unm) out += '<p class="note" style="margin-top:10px">' + unm + ' ' + (unm === 1 ? 'person' : 'people') + ' couldn’t be matched to a home store on the CE ScoreCard tab.</p>'; return out; } function viewCEScorecard(){
+  function bountyParse(v){ if (!v || !v.length) return null; var hi = -1; for (var i = 0; i < v.length && i < 15; i++) { var low = (v[i] || []).map(function(c){ return String(c).trim().toLowerCase(); }); if (low.indexOf('email') !== -1 && low.indexOf('course') !== -1) { hi = i; break; } } if (hi < 0) return { people: [], meta: {} }; var h = v[hi].map(function(c){ return String(c).trim().toLowerCase(); }); var col = function(name){ return h.indexOf(name); }; var cF = col('firstname'), cL = col('lastname'), cE = col('email'), cC = col('course'), cP = col('% completed'), cEn = col('enrolled at'), cD = col('date completed'); var cX = col('export date'), cS = col('source file'), cLd = col('loaded at'); var meta = {}, people = []; for (var j = hi + 1; j < v.length; j++) { var r = v[j] || []; var g = function(c){ return c < 0 ? '' : String(r[c] == null ? '' : r[c]).trim(); }; if (!meta.exported && g(cX)) meta.exported = g(cX); if (!meta.file && g(cS)) meta.file = g(cS); if (!meta.loaded && g(cLd)) meta.loaded = g(cLd); var email = g(cE).toLowerCase(), course = g(cC); if (!email && !g(cF)) continue; var p = parseFloat(g(cP).replace(/[^0-9.\-]/g, '')); people.push({ first: g(cF), last: g(cL), email: email, course: course, pct: isNaN(p) ? 0 : p, enrolled: g(cEn), last_at: g(cD) }); } return { people: people, meta: meta }; } function bountyKey(s){ return String(s || '').toLowerCase().replace(/[^a-z]+/g, ' ').trim(); } function bountyRole(course){ var c = String(course).toLowerCase(); if (c.indexOf('district manager') !== -1) return 'DM'; if (c.indexOf('store manager') !== -1) return 'SM'; if (c.indexOf('connectivity expert') !== -1) return 'CE'; return 'Other'; } function bountyTitle(s){ return String(s || '').toLowerCase().replace(/(^|[\s\-'])([a-z])/g, function(m, a, b){ return a + b.toUpperCase(); }); } function bountyDate(s){ var m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/.exec(String(s || '')); if (!m) return String(s || ''); var d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5])); return d.toLocaleDateString([], { month: 'short', day: 'numeric' }); } function bountyStoreMap(){ var map = {}, rows = cescoreRowsFor() || []; rows.forEach(function(r){ var k = bountyKey(r.name); if (k) map[k] = r.store; }); return map; } function bountyStoreName(s){ if (s === 'District' || s === 'Unassigned') return s; var slug = CESCORE_STORE[s], hit = STORES.filter(function(x){ return x[1] === slug; })[0]; return hit ? titleCase(hit[0]) : nameParts(s).name; } function bountyLevel(p){ return p >= 100 ? 'good' : p >= 50 ? 'warn' : 'bad'; } function bountyBar(p, cls){ var w = Math.max(0, Math.min(100, p)); return '<div class="bar s-' + cls + '"><i class="fill" style="width:' + w.toFixed(1) + '%"></i></div>'; } function bountyPct(p){ return (Math.round(p * 10) / 10) + '%'; } function viewBounty(){ var parsed = data.bounty ? bountyParse(data.bounty) : null; if (parsed == null) return sectionMissing('bounty'); var ppl = parsed.people; if (!ppl.length) return '<div class="notice"><h2>No bounties posted</h2><p>Nothing posted yet. Bounties show up after the nightly training report comes in.</p></div>'; var smap = bountyStoreMap(), order = Object.keys(CESCORE_STORE); ppl.forEach(function(p){ var loc = p.email.split('@')[0].replace(/\./g, ' '); p.name = bountyTitle((p.first + ' ' + p.last).trim()); p.name = NICKNAMES[p.name] || p.name; p.role = bountyRole(p.course); p.store = smap[bountyKey(loc)] || smap[bountyKey(p.first + ' ' + p.last)] || (p.role === 'DM' ? 'District' : 'Unassigned'); p.storeName = bountyStoreName(p.store); p.done = p.pct >= 100; }); var done = ppl.filter(function(p){ return p.done; }), wanted = ppl.filter(function(p){ return !p.done; }); var tot = ppl.length, rate = tot ? done.length / tot * 100 : 0, lvl = bountyLevel(rate); var avg = tot ? ppl.reduce(function(s, p){ return s + Math.min(p.pct, 100); }, 0) / tot : 0; var wk = (/(\d{4})\s*$/.exec((ppl[0] && ppl[0].course) || '') || [])[1]; var eyebrow = 'Weekly courses' + (wk ? ' ' + wk : '') + (parsed.meta.exported ? ' · Exported ' + parsed.meta.exported.replace(/\s*UTC\s*$/i, '') : ''); var out = '<div class="hero"><div class="eyebrow">' + esc(eyebrow) + '</div>' + '<div class="big s-' + lvl + '">' + Math.round(rate) + '%</div>' + bountyBar(rate, lvl) + '<div class="trio"><div><b>' + tot + '</b><span>Enrolled</span></div><div><b>' + done.length + '</b><span>Bounties collected</span></div><div><b>' + wanted.length + '</b><span>Still wanted</span></div></div>' + '<p class="note" style="margin-top:10px">Average progress ' + bountyPct(avg) + ' · 100% = course complete</p></div>'; var roles = ['CE', 'SM', 'DM', 'Other'].filter(function(r){ return ppl.some(function(p){ return p.role === r; }); }); out += '<h2 class="sec">By course</h2><div class="crs">' + roles.map(function(r){ var g = ppl.filter(function(p){ return p.role === r; }), d = g.filter(function(p){ return p.done; }).length, pc = d / g.length * 100; return '<div><span>' + esc(r === 'CE' ? 'CE course' : r === 'SM' ? 'SM course' : r === 'DM' ? 'DM course' : 'Other') + '</span><b class="s-' + bountyLevel(pc) + '" style="color:var(--c)">' + Math.round(pc) + '%</b><small>' + d + ' of ' + g.length + ' complete</small></div>'; }).join('') + '</div>'; out += '<h2 class="sec">Most wanted</h2>'; if (!wanted.length) out += '<div class="notice"><h2>Every bounty collected</h2><p>Everyone enrolled has finished this week’s course.</p></div>'; else { wanted.sort(function(a, b){ return a.pct - b.pct || a.name.localeCompare(b.name); }); out += '<div class="list">' + wanted.map(function(p, i){ var l = bountyLevel(p.pct); return '<div class="srow s-' + l + '"><span class="rk">' + (i + 1) + '</span>' + '<span class="nm">' + esc(p.name) + ' <span class="pill s-bad">Wanted</span><small>' + esc(p.storeName) + ' · ' + esc(p.role) + ' course' + (p.last_at ? ' · last activity ' + esc(bountyDate(p.last_at)) : '') + '</small></span>' + '<span class="pct">' + esc(bountyPct(p.pct)) + '</span>' + bountyBar(p.pct, l) + '</div>'; }).join('') + '</div>'; } var groups = {}; ppl.forEach(function(p){ if (p.store !== 'District') (groups[p.store] = groups[p.store] || []).push(p); }); var stores = order.filter(function(s){ return groups[s]; }).concat(Object.keys(groups).filter(function(s){ return order.indexOf(s) === -1; }).sort()); var srows = stores.map(function(s){ var g = groups[s], d = g.filter(function(p){ return p.done; }).length; return { s: s, g: g, d: d, pc: d / g.length * 100 }; }); srows.sort(function(a, b){ return b.pc - a.pc || a.s.localeCompare(b.s); }); out += '<h2 class="sec">By store</h2><div class="list">' + srows.map(function(x, i){ var l = bountyLevel(x.pc), np = { name: bountyStoreName(x.s) }; var w = x.g.filter(function(p){ return !p.done; }).map(function(p){ return p.name.split(' ')[0]; }); return '<div class="srow s-' + l + '"><span class="rk">' + (i + 1) + '</span>' + '<span class="nm">' + esc(np.name) + '<small>' + x.d + ' of ' + x.g.length + ' complete' + (w.length ? ' · Wanted: ' + esc(w.join(', ')) : ' · All collected') + '</small></span>' + '<span class="pct">' + Math.round(x.pc) + '%</span>' + bountyBar(x.pc, l) + '</div>'; }).join('') + '</div>'; if (done.length) { done.sort(function(a, b){ return String(a.last_at).localeCompare(String(b.last_at)); }); out += '<h2 class="sec">Bounties collected</h2><div class="list">' + done.map(function(p){ return '<div class="row"><div class="row-h"><span class="lbl">' + esc(p.name) + '<small>' + esc(p.storeName) + ' · ' + esc(p.role) + ' course</small></span><span class="pill s-good">' + esc(p.last_at ? 'Done ' + bountyDate(p.last_at) : 'Done') + '</span></div></div>'; }).join('') + '</div>'; } var unm = ppl.filter(function(p){ return p.store === 'Unassigned'; }).length; if (unm) out += '<p class="note" style="margin-top:10px">' + unm + ' ' + (unm === 1 ? 'person' : 'people') + ' couldn’t be matched to a home store.</p>'; return out; } function viewCEScorecard(){
     var rows = cescoreRowsFor();
     if (rows == null) return sectionMissing('cescore');
-    if (!rows.length) return '<div class="notice"><h2>No one to show</h2><p>The CE ScoreCard tab has no active employees listed.</p></div>';
+    if (!rows.length) return '<div class="notice"><h2>No one to show</h2><p>No active employees are listed yet.</p></div>';
     var groups = cescGroup(rows), stores = cescOrderedStores(groups, isMock() ? mockOf().stores.map(function(s){ return s[0]; }) : null);
     return '<h2 class="sec">Stores</h2><div class="list">' + stores.map(function(store, i){
       var np = nameParts(store), n = groups[store].length;
@@ -1369,9 +1474,9 @@ body.theme-command::before{background:var(--bg)}
   function gateView(){
     if (state.gate === 'loading') return skeleton();
     if (state.gate === 'unavailable') {
-      return '<div class="notice"><h2>Can’t reach the sheet</h2><p>This page reads the workbook straight from Google’s public sheet endpoint, with no sign-in. That needs the sheet set to “Anyone with the link can view” (or published to the web) and a working network connection — check both, then try again.</p><button class="btn" data-act="retry">Try again</button></div>';
+      return '<div class="notice"><h2>Can’t load the numbers</h2><p>The numbers didn’t load just now. Check your connection, then try again.</p><button class="btn" data-act="retry">Try again</button></div>';
     }
-    return '<div class="notice"><h2>Can’t load the numbers</h2><p>The workbook didn’t load just now.</p><button class="btn" data-act="retry">Try again</button></div>';
+    return '<div class="notice"><h2>Can’t load the numbers</h2><p>The numbers didn’t load just now.</p><button class="btn" data-act="retry">Try again</button></div>';
   }
 
   function viewLaunch(){
@@ -1845,7 +1950,7 @@ body.theme-command::before{background:var(--bg)}
     var v = data.coaching; if (v == null) return sectionMissing('coaching');
     var hi = -1; for (var i = 0; i < v.length && i < 5; i++) { if (String((v[i] || [])[0]).trim().toLowerCase() === 'store') { hi = i; break; } }
     var rows = (hi < 0 ? [] : v.slice(hi + 1)).filter(function(r){ return r && String(r[0] || '').trim(); });
-    if (!rows.length) return '<div class="notice"><h2>No coaching data yet</h2><p>The Coaching_Status tab fills in from the coaching confirmation emails every hour.</p></div>';
+    if (!rows.length) return '<div class="notice"><h2>No coaching data yet</h2><p>Coachings show up here within about an hour of being confirmed.</p></div>';
     var n = function(x){ var f = parseFloat(String(x == null ? '' : x)); return isNaN(f) ? 0 : f; };
     var day = new Date().getDate(), h2 = day >= 16, upd = String((rows[0] || [])[9] || '').trim(), month = String((rows[0] || [])[8] || '').trim();
     var key = h2 ? 5 : 2, lvl = function(d, t){ return !t ? 'warn' : d >= t ? 'good' : d / t >= .5 ? 'warn' : 'bad'; };
@@ -1921,17 +2026,81 @@ body.theme-command::before{background:var(--bg)}
   function viewDaysSince(){
     var v = data.dss; if (v == null) return sectionMissing('dss');
     var stores = dssStores([state.district]).filter(function(x){ return x.has; });
-    if (!stores.length) return '<div class="notice"><h2>No last-sold dates yet</h2><p>The Days_Since_Sold tab in the KPIrates workbook doesn’t have this district’s stores yet.</p></div>';
+    if (!stores.length) return '<div class="notice"><h2>No last-sold dates yet</h2><p>This district’s stores aren’t showing last-sold dates yet.</p></div>';
     var when = dssWhen(dssStores([]).at);
     return '<div class="hero"><div class="eyebrow">' + esc('Days since sold' + (when ? ' · Updated ' + when : '')) + '</div>' +
-      '<p class="note" style="margin-top:4px">' + DSS_NOTE + '</p></div>' + dssCards(stores, false, 0);
+      '<p class="note" style="margin-top:4px">' + DSS_NOTE + '</p></div>' + dssCards(stores, false, 0) + streakSection(stores);
+  }
+  /* ---------- Streaks & bests (Days Since Sold tab) ----------
+     From Supabase day-by-day history (netlify/functions/streaks.js), not the Call Feed, so a sale
+     that only the Call Feed caught can be missing here. A streak = business days in a row with at
+     least 1 sale. Today only adds to a streak once it has a sale (it never breaks one while the
+     day is still going). Days with no RealTime pull at all (file never uploaded) or $0 revenue
+     (store closed) are skipped rather than counted as a break. Loads after the page; hidden if unavailable. */
+  var stkCache = {};
+  function stkLoad(nums){
+    var k = nums.slice().sort().join(','), c = stkCache[k];
+    if (c && (c.busy || (Date.now() - c.at) < 5 * 60 * 1000)) return;
+    if (c) c.busy = true; else stkCache[k] = { status: 'loading', at: Date.now(), busy: true };
+    fetch('/.netlify/functions/streaks?stores=' + encodeURIComponent(nums.join(',')))
+      .then(function(r){ if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
+      .then(function(j){ stkCache[k] = { status: 'ok', at: Date.now(), rows: (j && j.rows) || [], today: j && j.today }; })
+      .catch(function(){ var o = stkCache[k]; stkCache[k] = (o && o.status === 'ok') ? { status: 'ok', at: Date.now(), rows: o.rows, today: o.today } : { status: 'err', at: Date.now() }; })
+      .then(function(){ schedule(); });
+  }
+  function streakSection(stores){
+    try {
+      if (isMock() || !stores || !stores.length) return '';
+      var nums = stores.map(function(s){ var m = /#\s*(\d+)/.exec(String(s.loc || '')); return m ? m[1] : ''; }).filter(Boolean);
+      if (!nums.length) return '';
+      stkLoad(nums);
+      var c = stkCache[nums.slice().sort().join(',')];
+      var head = '<h2 class="sec">Streaks &amp; bests</h2>';
+      if (!c || c.status === 'loading') return head + '<div class="sk"></div>';
+      if (c.status !== 'ok' || !c.rows.length) return '';
+      var today = c.today, month = String(today).slice(0, 7);
+      // Days with $0 revenue are treated as closed (most Sundays/holidays) and skipped, like missing days.
+      var by = {}; c.rows.forEach(function(r){ if (!(Number(r.total_rev) > 0) && r.business_date !== today) return; (by[r.store_num] = by[r.store_num] || []).push(r); });
+      var K = ['ppv', 'aia_submits', 'htp'];
+      var stat = function(rows, k){
+        var cur = 0, i = rows.length - 1;
+        if (i >= 0 && rows[i].business_date === today && !(Number(rows[i][k]) >= 1)) i--;
+        var since = null;
+        for (; i >= 0; i--) { if (Number(rows[i][k]) >= 1) { cur++; since = rows[i].business_date; } else break; }
+        var best = 0, run = 0;
+        rows.forEach(function(r){ if (String(r.business_date).slice(0, 7) !== month) return;
+          if (Number(r[k]) >= 1) { run++; if (run > best) best = run; } else run = 0; });
+        return { cur: cur, since: since, best: Math.max(best, cur) }; // a streak that started last month still counts as this month's best
+      };
+      var md = function(d){ var p = String(d).split('-'); return (+p[1]) + '/' + (+p[2]); };
+      var list = stores.map(function(s){
+        var m = /#\s*(\d+)/.exec(String(s.loc || '')), rows = (m && by[m[1]]) || [];
+        var o = { s: s, has: rows.length > 0 };
+        K.forEach(function(k){ o[k] = stat(rows, k); });
+        var bd = null; rows.forEach(function(r){ if (String(r.business_date).slice(0, 7) !== month) return; var v = Number(r.total_rev); if (!isNaN(v) && (!bd || v > bd.v)) bd = { v: v, d: r.business_date }; });
+        o.bestDay = bd; return o;
+      }).filter(function(o){ return o.has; });
+      if (!list.length) return '';
+      var top = {}; K.forEach(function(k){ top[k] = list.reduce(function(m, o){ return Math.max(m, o[k].cur); }, 0); });
+      var topRev = list.reduce(function(m, o){ return Math.max(m, o.bestDay ? o.bestDay.v : 0); }, 0);
+      var cell = function(o, k){ var x = o[k];
+        return '<td' + (x.cur > 0 && x.cur === top[k] ? ' class="top"' : '') + '><b>' + (x.cur ? x.cur + (x.cur === 1 ? ' day' : ' days') : '—') + '</b>' + (x.cur && x.since ? '<small>since ' + esc(md(x.since)) + '</small>' : '') + '<small>best ' + x.best + ' this month</small></td>'; };
+      var rows = list.slice().sort(function(a, b){ return (b.ppv.cur + b.aia_submits.cur + b.htp.cur) - (a.ppv.cur + a.aia_submits.cur + a.htp.cur) || a.s.name.localeCompare(b.s.name); })
+        .map(function(o){
+          return '<tr><td><b>' + esc(o.s.name) + '</b>' + (o.s.mgr ? '<small>' + esc(o.s.mgr) + '</small>' : '') + '</td>' + cell(o, 'ppv') + cell(o, 'aia_submits') + cell(o, 'htp') +
+            '<td' + (o.bestDay && o.bestDay.v === topRev && topRev > 0 ? ' class="top"' : '') + '><b>' + (o.bestDay ? '$' + Math.round(o.bestDay.v).toLocaleString('en-US') : '—') + '</b>' +
+            (o.bestDay ? '<small>' + esc(md(o.bestDay.d)) + '</small>' : '') + '</td></tr>';
+        }).join('');
+      return head + '<p class="note">Open days in a row each store has sold at least one ($0 days count as closed and are skipped). Today counts once it has a sale. Gold = district leader.</p>' +
+        '<div class="hist"><div class="htbl"><table><thead><tr><th>Store</th><th>PPV streak</th><th>AIA streak</th><th>HTP streak</th><th>Best revenue day</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>';
+    } catch (e) { return ''; }
   }
   // Command Center: market rollup of all 5 districts, or district-by-district
   function viewCommandCenterDaysSince(){
     var v = data.dss; if (v == null) return sectionMissing('dss');
     var keys = DISTRICTS.filter(function(d){ return d.key !== 'control-center'; }).map(function(d){ return d.key; });
     var all = dssStores(keys).filter(function(x){ return x.has; }), when = dssWhen(dssStores([]).at);
-    if (!all.length) return '<div class="notice"><h2>No last-sold dates yet</h2><p>The Days_Since_Sold tab in the KPIrates workbook is empty.</p></div>';
+    if (!all.length) return '<div class="notice"><h2>No last-sold dates yet</h2><p>Last-sold dates aren’t available yet.</p></div>';
     var view = state.ccDaysView || 'market';
     var toggle = '<div class="seg" role="group" aria-label="Days Since view" style="margin:14px 0 6px;max-width:320px">' +
       '<button type="button" data-ccdays="market" aria-pressed="' + (view === 'market') + '">Market</button>' +
@@ -1987,6 +2156,20 @@ body.theme-command::before{background:var(--bg)}
     return n ? n[1] : 'Overview';
   }
   function render(){
+    // Cincinnati is drawn by the V2 design (v2/v2.js); every other district and Command Center by this file.
+    var v2 = state.district === 'cincinnati' && window.KPV2;
+    document.getElementById('v1css').media = v2 ? 'not all' : 'all';
+    document.getElementById('v2css').media = v2 ? 'all' : 'not all';
+    document.body.classList.toggle('v2on', !!v2);
+    if (v2) {
+      window.KPV2.render(app, {
+        back: state.cameFrom === 'control-center' ? ['back-to-cc', '← Command Center'] : ['switch-district', '← Best Team In Wireless'],
+        links: [['Shiftlabs', 'https://alliance.myshiftlab.app', '_blank'], ['Commission Calculator', CALC_URL, 'commission-calc']],
+        onReady: function () { if (state.district === 'cincinnati') render(); }
+      });
+      return;
+    }
+    app.removeAttribute('data-v2key');
     document.body.classList.toggle('launch-bg', !state.district);
     document.body.classList.toggle('theme-mock', isATT());
     document.body.classList.toggle('theme-command', state.district === 'control-center');
