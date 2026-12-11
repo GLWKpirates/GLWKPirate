@@ -443,6 +443,13 @@ function KP_START() {
         it.map(function (x) { return '<div class="r" role="row"><span class="sku">' + esc(x[0]) + '</span><span>' + esc(x[1]) + '</span><span class="muted">' + cat(x[1]) + '</span><span><b>' + x[2] + '</b></span></div>'; }).join('') + '</div></div></details>';
     }).join('') + '</div><p class="note"><b>To send them back:</b> OPUS transfer out, Store to RL Warehouse Transfer, reason NSR, “Obsolete” in the comment, then each SKU and quantity.</p>';
   }
+  // The report comes out each morning with the previous day's results.
+  function opsReportLabel() {
+    var last = OPS_DATES[OPS_DATES.length - 1];
+    if (!last) return 'Report through ' + OPS_UPDATED;
+    var p = last.split('-'), f = function (n) { return new Date(Date.UTC(+p[0], +p[1] - 1, +p[2] + n, 12)).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }); };
+    return f(1) + ' report, results through ' + dow(last) + ', ' + f(0);
+  }
   function viewOps() {
     if (!state.opsCat) state.opsCat = 'all';
     if (!state.opsStore) state.opsStore = 'all';
@@ -459,7 +466,7 @@ function KP_START() {
       return '<section class="opsec" id="ops-' + c.k + '"><header><h2>' + esc(c.t) + '</h2>' + (c.n > 0 ? '<span class="pill ' + (c.k === 'obsolete' || c.k === 'comp' ? 'warn' : 'bad') + '">' + c.n + ' ' + esc(c.w ? c.w + ', ' + c.sub : c.sub) + '</span>' : '<span class="pill ok">Clear</span>') + '</header>' + c.body() + '</section>';
     }).join('');
     var quiet = sel === 'all' ? cats.filter(function (c) { return !c.n && ['close', 'scans', 'merch'].indexOf(c.k) === -1; }) : [];
-    return '<section class="sec"><div class="sechead"><h1 style="font-size:34px">Daily ops review</h1><p>Report through ' + esc(OPS_UPDATED) + '</p></div>' + chips + pills + '</section>' +
+    return '<section class="sec"><div class="sechead"><h1 style="font-size:34px">Daily ops review</h1><p>' + esc(opsReportLabel()) + '</p></div>' + chips + pills + '</section>' +
       boards + (quiet.length ? '<p class="oclear quiet">' + IC.ok + '<span>Also clear: ' + quiet.map(function (c) { return esc(c.t); }).join(', ') + '.</span></p>' : '');
   }
 
