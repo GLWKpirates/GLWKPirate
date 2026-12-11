@@ -26,7 +26,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pirata+One&family=Big+Shoulders+Display:wght@700;800&family=IBM+Plex+Sans:wght@400;500;600&family=Barlow+Condensed:wght@700;800;900&display=swap">
-<style>
+<style id="v1css">
 :root{color-scheme:light; padding-top:env(safe-area-inset-top, 0px); padding-bottom:env(safe-area-inset-bottom, 0px)}
 [hidden]{display:none!important}
 
@@ -395,6 +395,10 @@ body.theme-command::before{background:var(--bg)}
 .htbl tr.tot td{font-weight:700; border-top:2px solid var(--line)}
 .htbl td.g{color:var(--good); font-weight:700} .htbl td.r{color:var(--bad); font-weight:700}
 </style>
+<!-- Cincinnati uses the V2 design (v2/); its styles are only switched on while Cincinnati is showing. -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/big-shoulders-display@5/700.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/big-shoulders-display@5/800.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/public-sans@5/400.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/public-sans@5/600.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/public-sans@5/700.css">
+<link rel="stylesheet" id="v2css" href="v2/v2.css" media="not all">
+<script src="v2/v2.js"></script>
 </head>
 <body>
 <div id="app"></div>
@@ -2152,6 +2156,20 @@ body.theme-command::before{background:var(--bg)}
     return n ? n[1] : 'Overview';
   }
   function render(){
+    // Cincinnati is drawn by the V2 design (v2/v2.js); every other district and Command Center by this file.
+    var v2 = state.district === 'cincinnati' && window.KPV2;
+    document.getElementById('v1css').media = v2 ? 'not all' : 'all';
+    document.getElementById('v2css').media = v2 ? 'all' : 'not all';
+    document.body.classList.toggle('v2on', !!v2);
+    if (v2) {
+      window.KPV2.render(app, {
+        back: state.cameFrom === 'control-center' ? ['back-to-cc', '← Command Center'] : ['switch-district', '← Best Team In Wireless'],
+        links: [['Shiftlabs', 'https://alliance.myshiftlab.app', '_blank'], ['Commission Calculator', CALC_URL, 'commission-calc']],
+        onReady: function () { if (state.district === 'cincinnati') render(); }
+      });
+      return;
+    }
+    app.removeAttribute('data-v2key');
     document.body.classList.toggle('launch-bg', !state.district);
     document.body.classList.toggle('theme-mock', isATT());
     document.body.classList.toggle('theme-command', state.district === 'control-center');
