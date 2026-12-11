@@ -49,10 +49,21 @@ function build(T) {
     var r = T['Daily Device Scans']; if (!r) throw 0;
     var hdr = r[1], cin = r.slice(2).filter(function (x) { return storeOf(x[2]); });
     var cols = [];
-    for (var c = 3; c < hdr.length; c++) if (/\d+\/\d+\/\d{4}/.test(hdr[c]) && cin.some(function (x) { return x[c]; })) cols.push(c);
-    cols = cols.slice(-7);
-    var iso = function (h) { var m = /(\d+)\/(\d+)\/(\d{4})/.exec(h); return m[3] + '-' + ('0' + m[1]).slice(-2) + '-' + ('0' + m[2]).slice(-2); };
-    out.dates = cols.map(function (c) { return iso(hdr[c]); });
+    // Day headers come as "11/24/2026" or, for newer columns, "1-Dec" with no year.
+    var MON = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
+    var isoOf = {}, yr = new Date().getFullYear(), lastM = 0;
+    for (var c = 3; c < hdr.length; c++) {
+      var h = String(hdr[c] || ''), m, y, mo, d;
+      if ((m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(h))) { mo = +m[1]; d = +m[2]; y = +m[3]; }
+      else if ((m = /^(\d{1,2})-([A-Za-z]{3})/.exec(h)) && MON[m[2].toLowerCase()]) { mo = MON[m[2].toLowerCase()]; d = +m[1]; y = yr; if (lastM && mo < lastM) y++; }
+      else if ((m = /^Date\((\d{4}),(\d{1,2}),(\d{1,2})/.exec(h))) { y = +m[1]; mo = +m[2] + 1; d = +m[3]; }
+      else continue;
+      yr = y; lastM = mo;
+      isoOf[c] = y + '-' + ('0' + mo).slice(-2) + '-' + ('0' + d).slice(-2);
+      if (cin.some(function (x) { return x[c]; })) cols.push(c);
+    }
+    cols.sort(function (a, b) { return isoOf[a] < isoOf[b] ? -1 : 1; }); cols = cols.slice(-7);
+    out.dates = cols.map(function (c) { return isoOf[c]; });
     out.scans = {}; cin.forEach(function (x) { out.scans[storeOf(x[2])] = cols.map(function (c) { return x[c] || ''; }); });
     var cl = T['Closing Checklist'];
     if (cl) {
