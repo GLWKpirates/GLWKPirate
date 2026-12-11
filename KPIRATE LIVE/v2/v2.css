@@ -92,6 +92,10 @@ main.wrap{padding:30px 20px 56px}
 .shead .stats.cr{grid-template-columns:repeat(4,minmax(0,1fr));max-width:760px;margin-top:14px;padding-top:14px;border-top:1px solid var(--navy2)}
 .shead .stats .up{color:var(--hitL)} .shead .stats .down{color:var(--missL)}
 @media (max-width:600px){.shead .stats.cr{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.dcr{background:var(--navy);color:var(--onnavy);border-radius:16px;padding:4px 20px 18px;margin-bottom:16px}
+.dcr .stats{max-width:none;grid-template-columns:repeat(4,minmax(0,1fr))}
+.dcr .stats.cr{max-width:none}
+@media (max-width:600px){.dcr .stats{grid-template-columns:repeat(3,minmax(0,1fr))}.dcr .stats.cr{grid-template-columns:repeat(2,minmax(0,1fr))}.dcr .stats .num{font-size:24px}}
 .hist{background:var(--paper);border:1px solid var(--rule);border-radius:14px;padding:16px 18px}
 .bars{display:flex;align-items:flex-end;gap:3px;height:96px}
 .bars span{flex:1;min-width:3px;background:var(--navy2);border-radius:2px 2px 0 0}

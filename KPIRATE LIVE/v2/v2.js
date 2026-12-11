@@ -203,6 +203,7 @@ function KP_START() {
     }).join('');
     var made = ORDER.filter(function (s) { return todayVal(s, 'rev') >= needs(s, 'rev')[0]; }).length;
     return '<section class="sec"><div class="sechead"><h1 style="font-size:34px">Today against the district’s needs</h1><p>' + (DLEFT - 1) + ' days left in ' + MONTH + ' after today</p></div>' +
+      distCR() +
       '<div class="gauges">' + gauge('rev') + gauge('voice') + gauge('ups') + gauge('net') + gauge('accy') + '</div>' +
       '<p class="also">Also today: protection (HTP) ' + sumStores(function (s) { return todayOf(s).htp; }) + ' sold.</p></section>' +
       '<section class="sec"><div class="sechead"><h2>On track for the month</h2><p>Where ' + MONTH + ' lands at this rate. Standard is 90%.</p></div>' + monthBars(null) + '</section>' +
@@ -254,6 +255,13 @@ function KP_START() {
       tile(aiaCR == null ? '—' : pct(aiaCR), aiaCR == null ? '' : aiaCR >= 0.10 - 1e-9 ? 'up' : 'down', 'AIA CR (' + t.aia + ' of ' + t.green + ' AIA green)') +
       tile(aiaNeed == null ? '—' : gap(aiaNeed, 'AIA'), aiaNeed == null ? '' : aiaNeed ? 'down' : 'up', aiaNeed == null ? 'no AIA green today' : 'gap to 10% AIA CR') +
       '</div>';
+  }
+  // District totals for today, with the same close rates and gaps as each store's header.
+  function distCR() {
+    var t = { rev: 0, guests: 0, opps: 0, ppv: 0, aia: 0, green: 0 };
+    ORDER.forEach(function (s) { var r = todayOf(s); Object.keys(t).forEach(function (k) { t[k] += r[k] || 0; }); });
+    t.cr = t.guests ? t.opps / t.guests : 0;
+    return '<div class="shead dcr"><div class="stats"><div><div class="num">' + money(t.rev) + '</div><span>district revenue today</span></div><div><div class="num">' + t.guests + '</div><span>guests</span></div><div><div class="num">' + pct(t.cr) + '</div><span>total close rate</span></div></div>' + crStats(t) + '</div>';
   }
   function viewStore(s) {
     if (!STORES[s]) return viewStores();
