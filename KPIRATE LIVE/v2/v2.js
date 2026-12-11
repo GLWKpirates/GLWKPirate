@@ -207,8 +207,10 @@ function KP_START() {
       '<div class="gauges">' + gauge('rev') + gauge('voice') + gauge('ups') + gauge('net') + gauge('accy') + '</div>' +
       '<p class="also">Also today: protection (HTP) ' + sumStores(function (s) { return todayOf(s).htp; }) + ' sold.</p></section>' +
       '<section class="sec"><div class="sechead"><h2>On track for the month</h2><p>Where ' + MONTH + ' lands at this rate. Standard is 90%.</p></div>' + monthBars(null) + '</section>' +
-      '<section class="sec"><div class="sechead"><h2>The fleet</h2><p>' + made + ' of 8 stores made at least 90% of their revenue need</p></div><div class="fleet">' + fleet + '</div>' +
-      '<p class="note">Each bar runs to 120% of that store’s own revenue need for the day, with marks at 90% and 100%.</p></section>';
+      '<section class="sec fleetwrap' + (state.fleetOpen ? ' open' : '') + '"><div class="sechead"><h2>The fleet</h2><p>' + made + ' of 8 stores made at least 90% of their revenue need</p></div>' +
+      '<button type="button" class="fleetbtn" id="fleetbtn" aria-expanded="' + !!state.fleetOpen + '">' + (state.fleetOpen ? 'Hide stores' : 'Show all stores') + '</button>' +
+      '<div class="fleetbody"><div class="fleet">' + fleet + '</div>' +
+      '<p class="note">Each bar runs to 120% of that store’s own revenue need for the day, with marks at 90% and 100%.</p></div></section>';
   }
 
   function soldChips(s) {
@@ -605,6 +607,8 @@ function KP_START() {
     document.getElementById('v2bnav').innerHTML = BNAV.map(function (n) { return '<a href="#' + n[0] + '"' + (n[0] === tab ? ' aria-current="page"' : '') + '>' + BICON[n[0]] + '<span>' + n[1] + '</span></a>'; }).join('');
     var sel = document.getElementById('range');
     if (sel) sel.addEventListener('change', function () { state.range = +sel.value; render(); });
+    var fb = document.getElementById('fleetbtn');
+    if (fb) fb.addEventListener('click', function () { state.fleetOpen = !state.fleetOpen; var w = fb.closest('.fleetwrap'); w.classList.toggle('open', state.fleetOpen); fb.setAttribute('aria-expanded', String(state.fleetOpen)); fb.textContent = state.fleetOpen ? 'Hide stores' : 'Show all stores'; });
     Array.prototype.forEach.call(document.querySelectorAll('[data-opcat]'), function (b) { b.addEventListener('click', function () { state.opsCat = b.getAttribute('data-opcat'); render(); }); });
     Array.prototype.forEach.call(document.querySelectorAll('[data-opstore]'), function (b) { b.addEventListener('click', function () { var v = b.getAttribute('data-opstore'); state.opsStore = v; var want = v === 'all' ? '#ops' : '#ops-' + v; if (location.hash !== want) location.hash = want; else render(); }); });
     Array.prototype.forEach.call(document.querySelectorAll('[data-tier]'), function (b) { b.addEventListener('click', function () { state.tier = +b.getAttribute('data-tier'); render(); }); });

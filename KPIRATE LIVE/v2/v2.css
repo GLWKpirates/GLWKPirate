@@ -511,6 +511,13 @@ select{min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--
   .sgrid .r{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px;padding:12px 14px;text-align:left}
   .sgrid .r>span:first-child{grid-column:1/-1}
 }
+/* Today on phones: the fleet list folds behind a button */
+.fleetbtn{display:none}
+@media (max-width:600px){
+  .fleetbtn{display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;border:1px solid var(--rule);border-radius:12px;background:var(--paper);color:var(--navy);font:inherit;font-weight:700;cursor:pointer}
+  .fleetwrap:not(.open) .fleetbody{display:none}
+  .fleetwrap.open .fleetbtn{margin-bottom:12px}
+}
 
 .v2wait{padding:48px 0;color:var(--muted);font-size:17px}
 .xlinks{display:flex;flex-wrap:wrap;gap:10px;padding-top:4px;padding-bottom:96px}
