@@ -62,8 +62,10 @@ function build(rt, actuals, goals, sold, htpGoals) {
   var start = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2]) - 30 * 864e5).toISOString().slice(0, 10);
   var rows = rt.filter(function (r) { return r.business_date >= start; }).map(function (r) {
     // [date, store, guests, revenue, totalCR, opps, ppv, ppvCR, ups, aiaSubmits, aiaGreen, aiaCR, accySale, htp]
+    // ups = real-time Ups + Data: the Ups column holds upgrades and prepaid, Data holds watches and tablets, and all
+    // three count toward the one Upgrade goal (the same total Actuals_Data's Data/Upgrades column reports).
     return [r.business_date, String(r.store_num), n(r.guests), n(r.total_rev), n(r.total_close_rate), n(r.total_opps), n(r.ppv), n(r.ppv_cr),
-      n(r.ups), n(r.aia_submits), n(r.aia_green), n(r.aia_close_rate), n(r.acc_sale_price), n(r.htp)];
+      n(r.ups) + n(r.data), n(r.aia_submits), n(r.aia_green), n(r.aia_close_rate), n(r.acc_sale_price), n(r.htp)];
   });
   var lateBy = {};
   var stores = {};
@@ -80,7 +82,7 @@ function build(rt, actuals, goals, sold, htpGoals) {
     var after = base ? through : month + '-00';
     mine.forEach(function (r) {
       if (r.business_date.slice(0, 7) === month && r.business_date > after && r.business_date < today) {
-        mtd[0] += n(r.ppv); mtd[1] += n(r.ups); mtd[2] += n(r.aia_submits); mtd[3] += n(r.acc_sale_price); mtd[4] += n(r.total_rev); mtd[5] += n(r.htp);
+        mtd[0] += n(r.ppv); mtd[1] += n(r.ups) + n(r.data); mtd[2] += n(r.aia_submits); mtd[3] += n(r.acc_sale_price); mtd[4] += n(r.total_rev); mtd[5] += n(r.htp);
       }
     });
     // Late postings: a PPV or HTP that missed the end-of-day report shows up in the next morning's actuals.
