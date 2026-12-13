@@ -65,6 +65,7 @@ function build(rt, actuals, goals, sold, htpGoals) {
     return [r.business_date, String(r.store_num), n(r.guests), n(r.total_rev), n(r.total_close_rate), n(r.total_opps), n(r.ppv), n(r.ppv_cr),
       n(r.ups), n(r.aia_submits), n(r.aia_green), n(r.aia_close_rate), n(r.acc_sale_price), n(r.htp)];
   });
+  var lateBy = {};
   var stores = {};
   STORES.forEach(function (s) {
     var mine = rt.filter(function (r) { return String(r.store_num) === s; });
@@ -82,13 +83,19 @@ function build(rt, actuals, goals, sold, htpGoals) {
         mtd[0] += n(r.ppv); mtd[1] += n(r.ups); mtd[2] += n(r.aia_submits); mtd[3] += n(r.acc_sale_price); mtd[4] += n(r.total_rev); mtd[5] += n(r.htp);
       }
     });
-    var lastSale = function (f) { var d = ''; mine.forEach(function (r) { if (n(r[f]) > 0 && r.business_date > d) d = r.business_date; }); return d || since(); };
+    // Late postings: a PPV or HTP that missed the end-of-day report shows up in the next morning's actuals.
+    // Compare each day's rise in actuals with what the real-time report counted that day.
+    var late = latePosted(s, mine, actuals); lateBy[s] = late;
+    var lastSale = function (f, k) { var d = ''; mine.forEach(function (r) { if ((n(r[f]) > 0 || (k && late[r.business_date] && late[r.business_date][k])) && r.business_date > d) d = r.business_date; }); return d || since(); };
     stores[s] = {
       goals: g ? [n(g.voice_goal), n(g.internet_goal), n(g.ups_data_goal), n(g.accy_goal), n(g.revenue_goal), htpGoals[s] != null ? htpGoals[s] : null] : null,
       mtd: mtd.map(function (v) { return Math.round(v * 100) / 100; }),
-      last: [lastSale('ppv'), lastSale('aia_submits'), lastSale('htp')].map(function (d, i) { var x = (sold[s] || [])[i]; return x && x > d ? x : d; })
+      thru: through,
+      last: [lastSale('ppv', 'p'), lastSale('aia_submits'), lastSale('htp', 'h')].map(function (d, i) { var x = (sold[s] || [])[i]; return x && x > d ? x : d; })
     };
   });
+  // Each row gets two more fields: late-posted PPV (1 = at least one) and late-posted HTP (count).
+  rows.forEach(function (r) { var l = (lateBy[r[1]] || {})[r[0]] || {}; r.push(l.p || 0, l.h || 0); });
   return { today: today, daysLeft: last - +p[2] + 1, pulledAt: pulled, rows: rows, stores: stores };
   function since() { return rt[0].business_date; }
 }
@@ -130,6 +137,30 @@ async function daysSinceSold() {
   rows.forEach(function (r) {
     var c = r.c || [], loc = cell(c[0]), n = /#(\d+)/.exec(loc);
     if (n && STORES.indexOf(n[1]) >= 0) out[n[1]] = [1, 2, 3].map(function (i) { return iso(c[i] && c[i].v != null && /^Date\(/.test(String(c[i].v)) ? String(c[i].v) : cell(c[i])); });
+  });
+  return out;
+}
+
+// { 'YYYY-MM-DD': { p: 1, h: count } } for days whose PPV or HTP posted after the end-of-day report.
+// HTP is exact: actuals rose by more than the report counted. PPV is a signal: actuals track New Voice,
+// which isn't the same count, so a rise in New Voice on a day the report showed 0 PPV marks it as sold.
+function latePosted(s, mine, actuals) {
+  var n = function (v) { var x = parseFloat(v); return isFinite(x) ? x : 0; };
+  var by = {};
+  actuals.forEach(function (a) {
+    if (String(a.store_num) !== s || !a.pulled_at) return;
+    var t = throughDate(a);
+    if (!by[t] || String(a.pulled_at) > String(by[t].pulled_at)) by[t] = a;
+  });
+  var rt = {}; mine.forEach(function (r) { rt[r.business_date] = r; });
+  var out = {};
+  Object.keys(by).forEach(function (d) {
+    var p = d.split('-'), prev = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2]) - 864e5).toISOString().slice(0, 10);
+    var b = prev.slice(0, 7) !== d.slice(0, 7) ? { new_voice: 0, htp: 0 } : by[prev];
+    if (!b) return;
+    var r = rt[d] || {}, dh = n(by[d].htp) - n(b.htp), dv = n(by[d].new_voice) - n(b.new_voice);
+    var h = Math.max(0, dh - n(r.htp)), pp = n(r.ppv) < 1 && dv > 0 ? 1 : 0;
+    if (h || pp) out[d] = { p: pp, h: h };
   });
   return out;
 }

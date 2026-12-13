@@ -113,7 +113,7 @@ function KP_START() {
   var ORDER = ['401', '502', '501', '319', '1163', '325', '327', '317'].filter(function (s) { return STORES[s]; });
   var rowsBy = {};
   ROWS.forEach(function (r) {
-    var o = { d: r[0], s: r[1], guests: r[2], rev: r[3], cr: r[4], opps: r[5], ppv: r[6], ppvcr: r[7], ups: r[8], aia: r[9], green: r[10], aiacr: r[11], accy: r[12], htp: r[13] };
+    var o = { d: r[0], s: r[1], guests: r[2], rev: r[3], cr: r[4], opps: r[5], ppv: r[6], ppvcr: r[7], ups: r[8], aia: r[9], green: r[10], aiacr: r[11], accy: r[12], htp: r[13], lateppv: r[14] || 0, latehtp: r[15] || 0 };
     (rowsBy[o.s] = rowsBy[o.s] || []).push(o);
   });
   ORDER.forEach(function (s) { rowsBy[s].sort(function (a, b) { return a.d < b.d ? -1 : 1; }); });
@@ -233,15 +233,24 @@ function KP_START() {
       }).join('') + '</div></section>';
   }
 
+  // Days a store was closed, set by Gil. 'YYYY-MM-DD': 'all' for every store, or a list of store numbers.
+  var CLOSED = {};
+  function isClosed(s, d) { var c = CLOSED[d]; return c === 'all' || (Array.isArray(c) && c.indexOf(s) >= 0); }
+  // Sold that day, counting sales that posted after the end-of-day report.
+  function soldOn(r, k) { return r[k] >= 1 || (k === 'ppv' && r.lateppv > 0) || (k === 'htp' && r.latehtp > 0); }
+  // Days after the store's last official actuals are still pending: a 0 there may be a late posting.
+  function confirmedThru(s) { var t = STORES[s][6]; if (t) return t; var p = TODAY.split('-'); return new Date(Date.UTC(+p[0], +p[1] - 1, +p[2]) - 864e5).toISOString().slice(0, 10); }
   function streaksFor(s) {
-    var rows = rowsBy[s].filter(function (r) { return r.rev > 0 || r.d === TODAY; }), month = TODAY.slice(0, 7);
+    // A $0 day still counts as an open day. Only days listed in CLOSED are skipped.
+    var rows = rowsBy[s].filter(function (r) { return !isClosed(s, r.d); }), month = TODAY.slice(0, 7);
     var out = {};
     ['ppv', 'aia', 'htp'].forEach(function (k) {
       var cur = 0, since = null, i = rows.length - 1;
-      if (i >= 0 && rows[i].d === TODAY && !(rows[i][k] >= 1)) i--;
-      for (; i >= 0; i--) { if (rows[i][k] >= 1) { cur++; since = rows[i].d; } else break; }
+      var thru = confirmedThru(s);
+      while (i >= 0 && rows[i].d > thru && !soldOn(rows[i], k)) i--; // pending zeros don't break a streak yet
+      for (; i >= 0; i--) { if (soldOn(rows[i], k)) { cur++; since = rows[i].d; } else break; }
       var best = 0, run = 0;
-      rows.forEach(function (r) { if (r.d.slice(0, 7) !== month) return; if (r[k] >= 1) { run++; best = Math.max(best, run); } else run = 0; });
+      rows.forEach(function (r) { if (r.d.slice(0, 7) !== month) return; if (soldOn(r, k)) { run++; best = Math.max(best, run); } else run = 0; });
       out[k] = { cur: cur, since: since, best: Math.max(best, cur) };
     });
     var bd = null; rows.forEach(function (r) { if (r.d.slice(0, 7) === month && (!bd || r.rev > bd.rev)) bd = r; });
@@ -272,7 +281,7 @@ function KP_START() {
   function viewStore(s) {
     if (!STORES[s]) return viewStores();
     var t = todayOf(s), rows = rowsBy[s], shown = rows.slice(-state.range).reverse(), max = Math.max.apply(null, rows.map(function (r) { return r.rev; }));
-    var cnt = function (v) { return '<span class="' + (v >= 1 ? 'g' : 'rd') + '">' + v + '</span>'; };
+    var cnt = function (v, late) { return '<span class="' + (v >= 1 || late ? 'g' : 'rd') + '">' + v + (late ? '<small class="late" title="Posted after the end-of-day report"> +' + (late === true ? '' : late) + 'late</small>' : '') + '</span>'; };
     var rate = function (v, min) { return v == null ? '<span class="muted">—</span>' : '<span class="' + (v >= min - 1e-9 ? 'g' : 'rd') + '">' + pct(v) + '</span>'; };
     var sum = function (f) { return shown.reduce(function (a, r) { return a + (r[f] || 0); }, 0); };
     var G = sum('guests'), green = sum('green');
@@ -280,7 +289,7 @@ function KP_START() {
       '<div class="r h" role="row"><span>Day</span><span>Guests</span><span>Revenue</span><span>Close rate</span><span>PPV</span><span>PPV CR</span><span>Ups</span><span>AIA</span><span>AIA CR</span><span>Accy sale</span><span>HTP</span></div>' +
       shown.map(function (r) {
         return '<div class="r" role="row"' + (r.d === TODAY ? ' style="font-weight:700"' : '') + '><span>' + (r.d === TODAY ? 'Today' : dow(r.d) + ' ' + md(r.d)) + '</span><span>' + r.guests + '</span><span>' + money(r.rev) + '</span><span>' + pct(r.cr) +
-          '</span><span>' + cnt(r.ppv) + '</span><span>' + rate(r.ppvcr, 0.04) + '</span><span>' + r.ups + '</span><span>' + cnt(r.aia) + '</span><span>' + rate(r.green ? r.aiacr : null, 0.10) + '</span><span>' + money(r.accy) + '</span><span>' + cnt(r.htp) + '</span></div>';
+          '</span><span>' + cnt(r.ppv, r.lateppv ? true : 0) + '</span><span>' + rate(r.ppvcr, 0.04) + '</span><span>' + r.ups + '</span><span>' + cnt(r.aia) + '</span><span>' + rate(r.green ? r.aiacr : null, 0.10) + '</span><span>' + money(r.accy) + '</span><span>' + cnt(r.htp, r.latehtp ? r.latehtp + ' ' : 0) + '</span></div>';
       }).join('') +
       '<div class="r tot" role="row"><span>' + shown.length + ' days</span><span>' + G + '</span><span>' + money(sum('rev')) + '</span><span>' + pct(G ? sum('opps') / G : 0) + '</span><span>' + cnt(sum('ppv')) + '</span><span>' + rate(G ? sum('ppv') / G : 0, 0.04) +
       '</span><span>' + sum('ups') + '</span><span>' + cnt(sum('aia')) + '</span><span>' + rate(green ? sum('aia') / green : null, 0.10) + '</span><span>' + money(sum('accy')) + '</span><span>' + cnt(sum('htp')) + '</span></div></div></div>';
@@ -353,11 +362,15 @@ function KP_START() {
   function viewStreaks() {
     var daysSince = function (d) { var a = TODAY.split('-'), b = d.split('-'); return Math.round((Date.UTC(+a[0], +a[1] - 1, +a[2]) - Date.UTC(+b[0], +b[1] - 1, +b[2])) / 864e5); };
     var dcards = [['New voice', 0, 'voice'], ['AIA', 1, 'net'], ['Protection (HTP)', 2, 'htp']].map(function (k) {
-      var list = ORDER.map(function (s) { return { s: s, d: STORES[s][5][k[1]], n: daysSince(STORES[s][5][k[1]]) }; }).sort(function (a, b) { return b.n - a.n; });
-      var sold = list.filter(function (x) { return x.n === 0; }).length, w = list[0];
+      // Count only through the last confirmed day; a 0 after that is pending until the morning actuals.
+      var list = ORDER.map(function (s) {
+        var d = STORES[s][5][k[1]], thru = confirmedThru(s), pend = d < TODAY && thru < TODAY;
+        return { s: s, d: d, pend: pend, n: d >= TODAY ? 0 : Math.max(0, daysSince(d) - (pend ? daysSince(thru) : 0)) };
+      }).sort(function (a, b) { return b.n - a.n; });
+      var sold = list.filter(function (x) { return x.d >= TODAY; }).length, w = list[0];
       return '<div class="dcard"><div class="ghead" style="display:flex;gap:10px;align-items:center">' + FLAGS[k[2]] + '<h3 style="font-size:22px">' + k[0] + '</h3></div>' +
-        '<div class="big"><span class="num">' + w.n + '</span><span class="small">' + (w.n ? 'days, longest: <b>' + esc(STORES[w.s][0]) + '</b>' : 'every store sold today') + '</span></div><div class="small muted" style="margin-bottom:6px">' + sold + ' of 8 sold today</div>' +
-        list.map(function (x) { return '<div class="drow"><span>' + esc(STORES[x.s][0]) + ' <span class="muted small">last ' + md(x.d) + '</span></span><span class="pill ' + (x.n === 0 ? 'p-g' : x.n < 3 ? 'p-y' : 'p-r') + '">' + (x.n === 0 ? 'Today' : x.n + (x.n === 1 ? ' day' : ' days')) + '</span></div>'; }).join('') + '</div>';
+        '<div class="big"><span class="num">' + w.n + '</span><span class="small">' + (w.n ? (w.n === 1 ? 'day' : 'days') + ', longest: <b>' + esc(STORES[w.s][0]) + '</b>' : sold === list.length ? 'every store sold today' : 'no confirmed misses') + '</span></div><div class="small muted" style="margin-bottom:6px">' + sold + ' of 8 sold today</div>' +
+        list.map(function (x) { return '<div class="drow"><span>' + esc(STORES[x.s][0]) + ' <span class="muted small">last ' + md(x.d) + '</span></span><span class="pill ' + (x.d >= TODAY ? 'p-g' : x.n < 3 ? 'p-y' : 'p-r') + '">' + (x.d >= TODAY ? 'Today' : x.n === 0 ? 'Pending' : x.n + (x.n === 1 ? ' day' : ' days') + (x.pend ? ' + pending' : '')) + '</span></div>'; }).join('') + '</div>';
     }).join('');
     var data = ORDER.map(function (s) { return { s: s, st: streaksFor(s) }; });
     var top = {}; ['ppv', 'aia', 'htp'].forEach(function (k) { top[k] = Math.max.apply(null, data.map(function (x) { return x.st[k].cur; })); });
@@ -367,7 +380,7 @@ function KP_START() {
       data.map(function (x) { return '<div class="r" role="row"><span><b style="font-family:var(--body);font-size:15px">' + esc(STORES[x.s][0]) + '</b><small>' + esc(STORES[x.s][1]) + '</small></span>' + c(x, 'ppv') + c(x, 'aia') + c(x, 'htp') +
         '<span><b>' + (x.st.best ? money(x.st.best.rev) : '—') + '</b><small>' + (x.st.best ? dow(x.st.best.d) + ' ' + md(x.st.best.d) : '') + '</small></span></div>'; }).join('') + '</div></div>';
     return '<section class="sec"><div class="sechead"><h1 style="font-size:34px">Days since sold</h1><p>Longest drought first</p></div><div class="ds">' + dcards + '</div></section>' +
-      '<section class="sec"><div class="sechead"><h2>Streaks and best days</h2><p>Open days in a row with at least one sale. Gold leads the district.</p></div>' + table + '</section>';
+      '<section class="sec"><div class="sechead"><h2>Streaks and best days</h2><p>Days in a row with at least one sale, counting sales that posted late. A day with no sales breaks the streak once the next morning’s numbers confirm it. Gold leads the district.</p></div>' + table + '</section>';
   }
 
   /* ---------- daily ops review ---------- */
