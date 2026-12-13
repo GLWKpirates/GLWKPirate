@@ -364,8 +364,9 @@ function KP_START() {
     var dcards = [['New voice', 0, 'voice'], ['AIA', 1, 'net'], ['Protection (HTP)', 2, 'htp']].map(function (k) {
       // Count only through the last confirmed day; a 0 after that is pending until the morning actuals.
       var list = ORDER.map(function (s) {
-        var d = STORES[s][5][k[1]], thru = confirmedThru(s), pend = d < TODAY && thru < TODAY;
-        return { s: s, d: d, pend: pend, n: d >= TODAY ? 0 : Math.max(0, daysSince(d) - (pend ? daysSince(thru) : 0)) };
+        // Pending days sit strictly between the confirmed day and today; when actuals cover yesterday there are none.
+        var d = STORES[s][5][k[1]], thru = confirmedThru(s), pd = Math.max(0, daysSince(thru) - 1), pend = d < TODAY && pd > 0;
+        return { s: s, d: d, pend: pend, n: d >= TODAY ? 0 : Math.max(0, daysSince(d) - pd) };
       }).sort(function (a, b) { return b.n - a.n; });
       var sold = list.filter(function (x) { return x.d >= TODAY; }).length, w = list[0];
       return '<div class="dcard"><div class="ghead" style="display:flex;gap:10px;align-items:center">' + FLAGS[k[2]] + '<h3 style="font-size:22px">' + k[0] + '</h3></div>' +
