@@ -234,7 +234,7 @@ function KP_START() {
   }
 
   // Days a store was closed, set by Gil. 'YYYY-MM-DD': 'all' for every store, or a list of store numbers.
-  var CLOSED = {};
+  var CLOSED = { '2026-12-25': 'all' }; // Christmas Day: every store closed
   function isClosed(s, d) { var c = CLOSED[d]; return c === 'all' || (Array.isArray(c) && c.indexOf(s) >= 0); }
   // Sold that day, counting sales that posted after the end-of-day report.
   function soldOn(r, k) { return r[k] >= 1 || (k === 'ppv' && r.lateppv > 0) || (k === 'htp' && r.latehtp > 0); }
