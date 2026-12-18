@@ -24,7 +24,7 @@ body.br .vd{display:none!important}body:not(.br) .vb{display:none!important}
 .tabs{position:sticky;top:0;z-index:5;display:flex;gap:8px;padding:10px max(5vw,16px);background:rgba(7,16,25,.94);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
 .tabs button{border-radius:999px;background:transparent;font:800 18px 'Barlow Condensed',sans-serif;letter-spacing:.02em;padding:0 18px}
 .tabs button[aria-selected=true]{background:var(--brass);color:#1a1206;border-color:var(--brass)}
-.bk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,.85fr);gap:clamp(14px,2.2vw,26px)}
+.bk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) minmax(0,.85fr);gap:clamp(14px,2.2vw,26px)}
 .col{display:flex;flex-direction:column;gap:12px}
 .col .ms{flex:1;display:flex;flex-direction:column;justify-content:space-around;gap:12px}
 .rh{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline}.rh h3{font-size:26px;color:var(--brass)}
@@ -49,7 +49,7 @@ button.tm{width:100%;min-height:0;border:0;background:transparent;text-align:lef
 .dd .r b{grid-column:1/-1;font:800 14px 'Barlow Condensed',sans-serif;color:var(--mute)}.dd .r span:last-child{text-align:right}.dd .win{color:var(--brass);font-weight:700}
 .champ{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:8px;padding:18px;border:1px solid #6b5420;border-radius:14px;background:radial-gradient(circle at 50% 35%,rgba(230,180,80,.2),transparent 70%)}
 .champ .cn{font:800 clamp(30px,3.4vw,42px)/1 'Barlow Condensed',sans-serif;color:var(--brass)}
-@media(min-width:901px){.c0 .mt::after,.c1 .mt::after,.c2 .mt::after{content:'';position:absolute;left:100%;top:50%;width:clamp(14px,2.2vw,26px);border-top:2px solid var(--line)}}
+@media(min-width:901px){.c0 .mt::after,.c1 .mt::after,.c2 .mt::after,.c3 .mt::after{content:'';position:absolute;left:100%;top:50%;width:clamp(14px,2.2vw,26px);border-top:2px solid var(--line)}}
 @media(max-width:900px){.bk{grid-template-columns:1fr 1fr}}@media(max-width:600px){.bk{grid-template-columns:1fr}}
 #bSetup summary{cursor:pointer;list-style:none;display:flex;flex-wrap:wrap;gap:10px;align-items:baseline;min-height:44px}
 #bSetup summary::-webkit-details-marker{display:none}
@@ -131,7 +131,7 @@ body.bs .vd,body.bs .vb{display:none!important}body:not(.bs) .vbs{display:none!i
 
 
 <header class="band hero vb"><div class="wrap">
-  <div class="top"><div><h1>SW Cup</h1><div class="mute">Eight stores. Three rounds. One champion.</div></div>
+  <div class="top"><div><h1>SW Cup</h1><div class="mute">Nine stores. Four rounds. One champion.</div></div>
     <div class="ctl"><button id="bRef" class="go">Refresh scores</button></div></div>
   <div id="bHead" class="taunt" style="margin:0 0 18px"></div>
   <div class="bk" id="bk"></div>
@@ -140,7 +140,7 @@ body.bs .vd,body.bs .vb{display:none!important}body:not(.bs) .vbs{display:none!i
 <section class="band vb"><div class="wrap">
   <details id="bSetup" class="card"><summary><span style="font:800 30px/1 'Barlow Condensed',sans-serif;color:var(--brass)">Cup setup</span><span class="mute">Dates, scoring and the opening duels</span></summary>
     <div class="setup">
-      <div class="row"><label>Quarterfinals<input type="date" id="bd1"></label><label>Semifinals<input type="date" id="bd2"></label><label>Championship<input type="date" id="bd3"></label>
+      <div class="row"><label>Play-in<input type="date" id="bd0"></label><label>Quarterfinals<input type="date" id="bd1"></label><label>Semifinals<input type="date" id="bd2"></label><label>Championship<input type="date" id="bd3"></label>
         <label>Scoring<select id="bmode"><option value="pace">⚖️ % to goal</option><option value="straight">Straight up</option></select></label></div>
       <div class="row"><button id="bSeedForm">📈 Seed by form</button><button id="bSeedRand">🎲 Random draw</button></div>
       <p class="mute" id="bSeedNote" style="margin:0;font-size:14px">Seed by form puts the hottest store against the coldest, so the two best can only meet in the final. Or swap any store by hand.</p>
@@ -559,7 +559,7 @@ function hall(){
   for(const btn of $('plank').querySelectorAll('[data-paid]'))btn.onclick=()=>{const d=btn.dataset.paid;db.doc('duels/'+d).set({...duels[d],videoPaid:true}).catch(()=>{})}}
 
 /* ===== Armada Cup: all-eight-store bracket ===== */
-const RN=['Quarterfinals','Semifinals','Championship'];
+const RN=['Play-in','Quarterfinals','Semifinals','Championship']; // SW: 9 stores, so seeds 8 and 9 play in for the last quarterfinal spot
 let brOpen='',BRS={},BR=null,BD={},BRC=null,brArm=false,brTimer=null,brFilled=false,brBusy=false;
 const addDays=(ds,n)=>{const[y,m,d]=ds.split('-').map(Number);const t=new Date(y,m-1,d+n);return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')};
 const sm=n=>{for(const d of Object.keys(BD).sort().reverse()){const r=BD[d][n];if(r&&r.manager_name)return r.manager_name}return SC[n]&&SC[n].manager_name||''};
@@ -569,34 +569,37 @@ function setView(v){document.body.classList.toggle('br',v==='br');document.body.
   try{localStorage.setItem('fo-view',v)}catch(e){}if(v==='br'){if(mcp&&BR)brRefresh();else brDraw()}if(v==='bs'&&typeof bsRefresh==='function'){if(mcp&&BSG)bsRefresh();else bsDraw()}}
 $('tabDuel').onclick=()=>setView('duel');$('tabBr').onclick=()=>setView('br');$('tabBs').onclick=()=>setView('bs');
 $('bChat').innerHTML=$('chat').innerHTML;
-$('bSlots').innerHTML=[0,1,2,3].map(i=>`<div class="mrow"><span class="mlab">Duel ${i+1}</span><select id="bs${2*i}" aria-label="Duel ${i+1} red side">${opts}</select><span class="vsm">vs</span><select id="bs${2*i+1}" aria-label="Duel ${i+1} blue side">${opts}</select></div>`).join('');
-function brSetSlots(sl){sl.slice(0,8).forEach((n,i)=>{const e=$('bs'+i);if(e)e.value=n})} // 9 stores, 8 bracket slots: the 9th sits out
+$('bSlots').innerHTML=[0,1,2].map(i=>`<div class="mrow"><span class="mlab">Duel ${i+1}</span><select id="bs${2*i}" aria-label="Duel ${i+1} red side">${opts}</select><span class="vsm">vs</span><select id="bs${2*i+1}" aria-label="Duel ${i+1} blue side">${opts}</select></div>`).join('')
+  +`<div class="mrow"><span class="mlab">Duel 4</span><select id="bs6" aria-label="Duel 4 red side">${opts}</select><span class="vsm">vs</span><span class="mute" style="align-self:center">Play-in winner</span></div>`
+  +`<div class="mrow"><span class="mlab">Play-in</span><select id="bs7" aria-label="Play-in red side">${opts}</select><span class="vsm">vs</span><select id="bs8" aria-label="Play-in blue side">${opts}</select></div>`;
+function brSetSlots(sl){sl.slice(0,9).forEach((n,i)=>{const e=$('bs'+i);if(e)e.value=n})} // slots 0-6 quarterfinals, 7-8 play-in
 function brFillSetup(){const t=today();
-  if(BR&&!BR.champ){[0,1,2].forEach(i=>{$('bd'+(i+1)).value=BR.dates[i]});$('bmode').value=BR.mode||'pace';brSetSlots(BR.slots)}
-  else{$('bd1').value=t;$('bd2').value=addDays(t,1);$('bd3').value=addDays(t,2);$('bmode').value=mode;brSetSlots(Object.keys(STORES))}
+  if(BR&&!BR.champ){[0,1,2,3].forEach(i=>{$('bd'+i).value=BR.dates[i]||''});$('bmode').value=BR.mode||'pace';brSetSlots(BR.slots)}
+  else{$('bd0').value=t;$('bd1').value=addDays(t,1);$('bd2').value=addDays(t,2);$('bd3').value=addDays(t,3);$('bmode').value=mode;brSetSlots(Object.keys(STORES))}
   brRules()}
-$('bd1').onchange=()=>{const d=$('bd1').value;if(d){$('bd2').value=addDays(d,1);$('bd3').value=addDays(d,2)}brRules()};
+$('bd0').onchange=()=>{const d=$('bd0').value;if(d){$('bd1').value=addDays(d,1);$('bd2').value=addDays(d,2);$('bd3').value=addDays(d,3)}brRules()};
+$('bd1').onchange=
 $('bd2').onchange=$('bd3').onchange=$('bmode').onchange=()=>{if(!BR)brRules()};
 function brForm(n){const r=SC[n];if(!r||!r.days)return -1;const[yy,mm]=$('day').value.split('-').map(Number),dim=new Date(yy,mm,0).getDate();
   let t=0,c=0;for(const[k,g]of[['ppv','voice_goal'],['aia','internet_goal'],['accy','accy_goal'],['ups','ups_data_goal']]){const dg=r[g]/dim;if(dg>0){t+=r[k]/(dg*r.days);c++}}return c?t/c:-1}
 $('bSeedForm').onclick=()=>{if(!Object.keys(SC).length){brMsg('Form data loads with your Supabase connection. Try again once scores load.',1);return}
-  const r=Object.keys(STORES).sort((p,q)=>brForm(q)-brForm(p));brSetSlots([r[0],r[7],r[3],r[4],r[1],r[6],r[2],r[5]]);brMsg('');
-  $('bSeedNote').textContent='Seeded by the last 7 days’ average % to goal: '+r.slice(0,8).map((n,i)=>(i+1)+'. '+STORES[n]).join(' · ')+'.'+(r[8]?' Sitting out this cup: '+STORES[r[8]]+'.':'')};
-$('bSeedRand').onclick=()=>{const k=Object.keys(STORES);for(let i=k.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[k[i],k[j]]=[k[j],k[i]]}brSetSlots(k);brMsg('');$('bSeedNote').textContent='Random draw. Fortune favors the bold.'+(k[8]?' Sitting out this cup: '+STORES[k[8]]+'.':'')};
+  const r=Object.keys(STORES).sort((p,q)=>brForm(q)-brForm(p));brSetSlots([r[1],r[6],r[2],r[5],r[3],r[4],r[0],r[7],r[8]]);brMsg('');
+  $('bSeedNote').textContent='Seeded by the last 7 days’ average % to goal: '+r.map((n,i)=>(i+1)+'. '+STORES[n]).join(' · ')+'. Seeds 8 and 9 play in for the shot at the 1 seed.'};
+$('bSeedRand').onclick=()=>{const k=Object.keys(STORES);for(let i=k.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[k[i],k[j]]=[k[j],k[i]]}brSetSlots(k);brMsg('');$('bSeedNote').textContent='Random draw. Fortune favors the bold.'};
 async function brSave(){BRS[BR.id]=BR;if(db)try{await db.doc('brackets/'+BR.id).set(BR)}catch(e){}}
-$('bLaunch').onclick=async()=>{const sl=[...Array(8)].map((_,i)=>$('bs'+i).value);
-  if(new Set(sl).size!==8){brMsg('Every store needs exactly one spot in the bracket.',1);return}
-  const ds=[1,2,3].map(i=>$('bd'+i).value);if(ds.some(d=>!d)||!(ds[0]<ds[1]&&ds[1]<ds[2])){brMsg('Each round needs its own day, in order.',1);return}
+$('bLaunch').onclick=async()=>{const sl=[...Array(9)].map((_,i)=>$('bs'+i).value);
+  if(sl.some(x=>!x)||new Set(sl).size!==9){brMsg('Every store needs exactly one spot in the bracket.',1);return}
+  const ds=[0,1,2,3].map(i=>$('bd'+i).value);if(ds.some(d=>!d)||!(ds[0]<ds[1]&&ds[1]<ds[2]&&ds[2]<ds[3])){brMsg('Each round needs its own day, in order.',1);return}
   const ex=BRS[ds[0]];if(ex&&ex.done&&ex.done.some(Boolean)){brMsg(`The cup starting ${nice(ds[0])} already has results, so it won't be changed. Pick another start date.`,1);return}
-  BR={id:ds[0],dates:ds,slots:sl,mode:$('bmode').value,done:[false,false,false],champ:'',runnerUp:'',videoPaid:false,created:Date.now()};
+  BR={id:ds[0],dates:ds,slots:sl,mode:$('bmode').value,done:[false,false,false,false],champ:'',runnerUp:'',videoPaid:false,created:Date.now()};
   await brSave();$('bSetup').open=false;brMsg('');BD={};brRefresh()};
 
-function brCompute(){const t=today(),R=[];let pairs=[[0,1],[2,3],[4,5],[6,7]].map(([i,j])=>[BR.slots[i],BR.slots[j]]);
-  for(let k=0;k<3;k++){const d=BR.dates[k],fin=!!(BR.done&&BR.done[k])||d<t,day=BD[d]||{},st=fin?'final':d>t?'soon':'live';
+function brCompute(){const t=today(),R=[],S=BR.slots;let pairs=[[S[7],S[8]]];
+  for(let k=0;k<4;k++){const d=BR.dates[k],fin=!!(BR.done&&BR.done[k])||d<t,day=BD[d]||{},st=fin?'final':d>t?'soon':'live';
     const ms=pairs.map(([a,b])=>{if(!a||!b)return{a,b,s:null,w:''};const A=day[a],B=day[b];let s=null;
       if(A&&B){const[yy,mm]=d.split('-').map(Number),dim=new Date(yy,mm,0).getDate();let md=BR.mode||'pace';if(md==='pace'&&!(A.g&&B.g))md='straight';s=score(A,B,md,dim)}
       let w='';if(fin)w=s?(s.lead==='b'?b:a):A?a:B?b:'';return{a,b,s,w}});
-    R.push({k,d,st,fin,ms});const W=ms.map(m=>m.w);pairs=k===0?[[W[0],W[1]],[W[2],W[3]]]:[[W[0],W[1]]]}
+    R.push({k,d,st,fin,ms});const W=ms.map(m=>m.w);pairs=k===0?[[S[0],S[1]],[S[2],S[3]],[S[4],S[5]],[S[6],W[0]]]:k===1?[[W[0],W[1]],[W[2],W[3]]]:[[W[0],W[1]]]}
   return R}
 function brTaunt(r){const ms=r.ms.filter(m=>m.s);if(!ms.length)return '';
   const c=ms.reduce((p,q)=>Math.abs(q.s.a-q.s.b)<Math.abs(p.s.a-p.s.b)?q:p);
@@ -609,15 +612,15 @@ function brDraw(){
       const tag=m.s?`button type="button" data-bx="${key}" aria-expanded="${op}"`:'div';return `<${tag} class="tm ${c}"><span class="dot" style="background:var(--${x})"></span><span class="tn"><b>${n?esc(STORES[n]):'TBD'}</b><small>${n?esc(sm(n)||'—'):'Awaiting a winner'}</small></span><span class="tp num">${m.s?m.s[x]:''}</span></${m.s?'button':'div'}>`};
     const dd=op?`<div class="dd"><div class="dh"><span style="color:var(--a)">${esc(STORES[m.a])}</span><span style="color:var(--b)">${esc(STORES[m.b])}</span></div>${m.s.rounds.map(r=>`<div class="r"><b>${esc(r.n)}${r.w==='tie'?' · tied':r.w==='void'?' · misfire':''}</b><span class="${r.w==='a'?'win':''}">${esc(r.la)}</span><span class="${r.w==='b'?'win':''}">${esc(r.lb)}</span></div>`).join('')}</div>`:'';
     return `<div><div class="mt ${st}">${side(m.a,'a')}${side(m.b,'b')}</div>${dd}</div>`};
-  const ch=R[2].ms[0];
+  const ch=R[3].ms[0];
   $('bk').innerHTML=R.map(r=>`<div class="col c${r.k}"><div class="rh"><h3>${RN[r.k]}</h3><span class="chip ${r.st}">${r.st==='live'?'● Live':r.st==='final'?'Final':'Up next'} · ${esc(nice(r.d))}</span></div><div class="ms">${r.ms.map((m,i)=>card(m,r.st,r.k+'-'+i)).join('')}</div></div>`).join('')
-    +`<div class="col"><div class="rh"><h3>Champion</h3><span class="chip ${ch.w?'final':''}">${ch.w?'Flag flying':'Undecided'}</span></div><div class="champ">${trophy}<div class="cn">${ch.w?esc(STORES[ch.w]):'?'}</div><div class="mute">${ch.w?esc(sm(ch.w)||'—')+' and team':'Crowned '+esc(nice(BR.dates[2]))}</div></div></div>`;
+    +`<div class="col"><div class="rh"><h3>Champion</h3><span class="chip ${ch.w?'final':''}">${ch.w?'Crowned':'Undecided'}</span></div><div class="champ">${trophy}<div class="cn">${ch.w?esc(STORES[ch.w]):'?'}</div><div class="mute">${ch.w?esc(sm(ch.w)||'—')+' and team':'Crowned '+esc(nice(BR.dates[3]))}</div></div></div>`;
   const live=R.find(r=>r.st==='live'),nx=R.find(r=>!r.fin);
   $('bHead').textContent=ch.w?`${STORES[ch.w]} are the SW Cup champions! 🏆`:live?(brTaunt(live)||`${RN[live.k]} are live. Scores land with the first real-time pull.`):nx?`${RN[nx.k]} start ${nice(nx.d)}.`:'';
   if(ch.w&&BR.champ!==ch.w){BR={...BR,champ:ch.w,runnerUp:ch.w===ch.a?ch.b:ch.a};brSave();brHist()}
   brRules();$('bPrev').innerHTML=brTeams(null)}
-function brTeams(fk){const R=BRC;if(!R)return '—';const cur=fk!=null?R[fk]:(R.find(r=>!r.fin)||R[2]);
-  const time=new Date().toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}),ch=R[2].ms[0];
+function brTeams(fk){const R=BRC;if(!R)return '—';const cur=fk!=null?R[fk]:(R.find(r=>!r.fin)||R[3]);
+  const time=new Date().toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}),ch=R[3].ms[0];
   let h=`<h2>🏆 SW CUP · ${RN[cur.k]} · ${esc(nice(cur.d))} · ${fk!=null?'FINAL':'Update ('+esc(time)+')'}</h2>`;
   if(BR.mode!=='straight')h+=`<p>⚖️ Goal duels: every round is % of each store's own goal for the day.</p>`;
   for(const r of R){if(!r.ms.some(m=>m.a&&m.b))continue;
@@ -629,8 +632,8 @@ function brTeams(fk){const R=BRC;if(!R)return '—';const cur=fk!=null?R[fk]:(R.
   else if(fk!=null){const nx=R[fk+1];h+=`<p>➡️ Moving on: ${cur.ms.filter(m=>m.w).map(m=>esc(STORES[m.w])).join(', ')}.${nx?' '+RN[nx.k]+' start '+esc(nice(nx.d))+'.':''}</p>`}
   else{const tx=brTaunt(cur);if(tx)h+=`<p>💬 ${esc(tx)}</p>`}
   return h+`<p><i>Bragging rights only. Roast the numbers, never the person.</i></p>`}
-function brRules(){const d=BR?BR.dates:[1,2,3].map(i=>$('bd'+i).value),md=BR?BR.mode:$('bmode').value;if(d.some(x=>!x))return;
-  $('bRules').innerHTML=[`<b>Eight stores, three rounds.</b> Quarterfinals ${esc(nice(d[0]))}, semifinals ${esc(nice(d[1]))}, championship ${esc(nice(d[2]))}.`,
+function brRules(){const d=BR?BR.dates:[0,1,2,3].map(i=>$('bd'+i).value),md=BR?BR.mode:$('bmode').value;if(d.some(x=>!x))return;
+  $('bRules').innerHTML=[`<b>Nine stores, four rounds.</b> Play-in ${esc(nice(d[0]))} (the two bottom slots duel for the last quarterfinal spot), quarterfinals ${esc(nice(d[1]))}, semifinals ${esc(nice(d[2]))}, championship ${esc(nice(d[3]))}.`,
     `Every duel is scored like the daily Face-Off: ${md==='straight'?'straight up on raw numbers, six rounds':'% of each store’s own daily goal, four rounds plus the close-rate bonus'}.`,
     'Winners move on when the day ends, or when you ring the final bell. Tied on points? The Face-Off tiebreak decides it, and a dead tie goes to the top slot.',
     'The runner-up store posts a shout-out video to the champions in the team chat by noon the next day.',
