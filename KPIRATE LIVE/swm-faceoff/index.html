@@ -59,7 +59,7 @@ button.tm{width:100%;min-height:0;border:0;background:transparent;text-align:lef
 .mlab{font:800 14px 'Barlow Condensed',sans-serif;color:var(--mute)}.vsm{font-family:'Barlow Condensed',sans-serif;font-weight:800;color:var(--brass)}
 @media(max-width:420px){.mrow{grid-template-columns:1fr}.vsm{text-align:center}}
 </style>
-<nav class="tabs" role="tablist" aria-label="Game mode"><button role="tab" id="tabDuel" aria-selected="true">⚔️ Duel</button><button role="tab" id="tabBr" aria-selected="false">🏆 District Cup</button><button role="tab" id="tabBs" aria-selected="false" hidden>🚢 Battleship Week</button></nav>
+<nav class="tabs" role="tablist" aria-label="Game mode"><button role="tab" id="tabDuel" aria-selected="true">⚔️ Duel</button><button role="tab" id="tabBr" aria-selected="false">🏆 SW Cup</button><button role="tab" id="tabBs" aria-selected="false" hidden>🚢 Battleship Week</button></nav>
 <style>
 .vbs{display:none!important}
 body.bs .vd,body.bs .vb{display:none!important}body:not(.bs) .vbs{display:none!important}
@@ -131,7 +131,7 @@ body.bs .vd,body.bs .vb{display:none!important}body:not(.bs) .vbs{display:none!i
 
 
 <header class="band hero vb"><div class="wrap">
-  <div class="top"><div><h1>District Cup</h1><div class="mute">Eight stores. Three rounds. One champion.</div></div>
+  <div class="top"><div><h1>SW Cup</h1><div class="mute">Eight stores. Three rounds. One champion.</div></div>
     <div class="ctl"><button id="bRef" class="go">Refresh scores</button></div></div>
   <div id="bHead" class="taunt" style="margin:0 0 18px"></div>
   <div class="bk" id="bk"></div>
@@ -613,19 +613,19 @@ function brDraw(){
   $('bk').innerHTML=R.map(r=>`<div class="col c${r.k}"><div class="rh"><h3>${RN[r.k]}</h3><span class="chip ${r.st}">${r.st==='live'?'● Live':r.st==='final'?'Final':'Up next'} · ${esc(nice(r.d))}</span></div><div class="ms">${r.ms.map((m,i)=>card(m,r.st,r.k+'-'+i)).join('')}</div></div>`).join('')
     +`<div class="col"><div class="rh"><h3>Champion</h3><span class="chip ${ch.w?'final':''}">${ch.w?'Flag flying':'Undecided'}</span></div><div class="champ">${trophy}<div class="cn">${ch.w?esc(STORES[ch.w]):'?'}</div><div class="mute">${ch.w?esc(sm(ch.w)||'—')+' and team':'Crowned '+esc(nice(BR.dates[2]))}</div></div></div>`;
   const live=R.find(r=>r.st==='live'),nx=R.find(r=>!r.fin);
-  $('bHead').textContent=ch.w?`${STORES[ch.w]} are the District Cup champions! 🏆`:live?(brTaunt(live)||`${RN[live.k]} are live. Scores land with the first real-time pull.`):nx?`${RN[nx.k]} start ${nice(nx.d)}.`:'';
+  $('bHead').textContent=ch.w?`${STORES[ch.w]} are the SW Cup champions! 🏆`:live?(brTaunt(live)||`${RN[live.k]} are live. Scores land with the first real-time pull.`):nx?`${RN[nx.k]} start ${nice(nx.d)}.`:'';
   if(ch.w&&BR.champ!==ch.w){BR={...BR,champ:ch.w,runnerUp:ch.w===ch.a?ch.b:ch.a};brSave();brHist()}
   brRules();$('bPrev').innerHTML=brTeams(null)}
 function brTeams(fk){const R=BRC;if(!R)return '—';const cur=fk!=null?R[fk]:(R.find(r=>!r.fin)||R[2]);
   const time=new Date().toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}),ch=R[2].ms[0];
-  let h=`<h2>🏆 DISTRICT CUP · ${RN[cur.k]} · ${esc(nice(cur.d))} · ${fk!=null?'FINAL':'Update ('+esc(time)+')'}</h2>`;
+  let h=`<h2>🏆 SW CUP · ${RN[cur.k]} · ${esc(nice(cur.d))} · ${fk!=null?'FINAL':'Update ('+esc(time)+')'}</h2>`;
   if(BR.mode!=='straight')h+=`<p>⚖️ Goal duels: every round is % of each store's own goal for the day.</p>`;
   for(const r of R){if(!r.ms.some(m=>m.a&&m.b))continue;
     h+=`<h3>${RN[r.k]} ${r.fin?'(final)':r.st==='live'?'(live)':'('+esc(nice(r.d))+')'}</h3><table><tr><th>🟥 Red</th><th>Score</th><th>Blue 🟦</th></tr>`;
     for(const m of r.ms){if(!m.a||!m.b)continue;const nm=n=>{const x=esc(STORES[n])+' ('+esc(sm(n)||'—')+')';return m.w===n?'<b>🏆 '+x+'</b>':x};
       h+=`<tr><td>${nm(m.a)}</td><td>${m.s?m.s.a+' ⚔ '+m.s.b:'vs'}</td><td>${nm(m.b)}</td></tr>`}
     h+='</table>'}
-  if(ch.w){const lo=ch.w===ch.a?ch.b:ch.a;h+=`<h3>🏆 DISTRICT CUP CHAMPION: ${esc(STORES[ch.w])} — ${esc(sm(ch.w)||'')} and team!</h3><p>📹 ${esc(STORES[lo])} team (${esc(sm(lo)||'')}): your shout-out video to the champs is due in this chat by noon tomorrow. 🎬</p>`}
+  if(ch.w){const lo=ch.w===ch.a?ch.b:ch.a;h+=`<h3>🏆 SW CUP CHAMPION: ${esc(STORES[ch.w])} — ${esc(sm(ch.w)||'')} and team!</h3><p>📹 ${esc(STORES[lo])} team (${esc(sm(lo)||'')}): your shout-out video to the champs is due in this chat by noon tomorrow. 🎬</p>`}
   else if(fk!=null){const nx=R[fk+1];h+=`<p>➡️ Moving on: ${cur.ms.filter(m=>m.w).map(m=>esc(STORES[m.w])).join(', ')}.${nx?' '+RN[nx.k]+' start '+esc(nice(nx.d))+'.':''}</p>`}
   else{const tx=brTaunt(cur);if(tx)h+=`<p>💬 ${esc(tx)}</p>`}
   return h+`<p><i>Bragging rights only. Roast the numbers, never the person.</i></p>`}
