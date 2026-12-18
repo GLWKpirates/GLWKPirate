@@ -23,7 +23,10 @@ exports.handler = async function (event) {
     }
   } catch (e) { return json(502, { error: 'unavailable' }); }
   if (!cache.value || pw !== cache.value) return json(401, { ok: false });
-  return json(200, { ok: true });
+  // Short-lived token so the page can load Command Center-only data (atrisk.js) without keeping the password.
+  var d = new Date().toISOString().slice(0, 10);
+  var token = require('crypto').createHmac('sha256', cache.value).update('kp-cc|' + d).digest('hex');
+  return json(200, { ok: true, token: token });
 };
 
 function json(status, body) {

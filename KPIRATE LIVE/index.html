@@ -1693,178 +1693,35 @@ body.theme-command .ccv-note{font-size:13px;color:var(--muted);margin:10px 0 0}
   };
 
   /* =====================================================================
-     "$ At Risk" (Command Center) - static month-to-date snapshot, Dec 17, 2026.
-     Built from two Alliance Results reports Gil can see: the market-wide
-     Actuals CE report (New Voice + Internet/TV per CE, all 5 districts) and
-     the Cincinnati Personal Bonus Estimator (trending bonus $, Cincinnati only).
-     The other four districts' estimator is email-locked to each DM's own
-     login, so those sections show qualifier risk from Actuals (Gil's 7 New
-     Voice / 1 Internet bonus standard), not dollars. Load-once snapshot:
-     to refresh, re-pull both reports and replace ATR_ACT / ATR_EST below.
+     "$ At Risk": month-to-date snapshot from two Alliance Results reports Gil can see:
+     the market-wide Actuals CE report (New Voice + Internet/TV per seller, all 5 districts)
+     and the Cincinnati Personal Bonus Estimator (trending bonus $, Cincinnati only).
+     The data lives in Supabase (table atr_snapshot), NOT in this public page: it is loaded from
+     netlify/functions/atrisk.js. Names and counts load for everyone; Cincinnati dollars load
+     only with the Command Center token the server gives after the CC password checks out.
      ===================================================================== */
-  var ATR_SNAP = 'Dec 17, 2026';
-  var ATR_ACT = [
-["Aidan Howe","IN FRANKFORT PLAZA #1402",0,0],
-["Alex Stevens","MI COLDWATER #137",0,0],
-["Andrew Singh","MI THREE RIVERS #1061",0,0],
-["Aryana Neal","IN GLENBROOK SQ MALL #1403",0,0],
-["Ashlee Kelty","OH DEFIANCE #303",0,0],
-["Charles Schmidt","OH PIQUA #317",0,0],
-["Chase Thompson","KY MT WASHINGTON #1507",0,0],
-["Darren Ray Privett","KY DIXIE HIGHWAY #1501",0,0],
-["Douglas Childs","OH HOLLAND #314",0,0],
-["Jasmine Brents","IN NEW ALBANY #1406",0,0],
-["Kevin Johnson","MI BENTON HARBOR #1047",0,0],
-["Martieon Adams","OH DEFIANCE #303",0,0],
-["Tyler Rush","IN GLENBROOK SQ MALL #1403",0,0],
-["Alexis Cox","OH HAMILTON MAIN #1163",2,0],
-["Awbrey Morgan","KY TYLER CENTER #1512",1,0],
-["Billy Billiter","IN LAWRENCEBURG #401",0,0],
-["Brandon Carpenter","OH HAMILTON MAIN #1163",7,0],
-["Brianna Ellsworth","MI THREE RIVERS #1061",1,0],
-["Caleb Schrader","MI MONROE #108",0,0],
-["Cassidy Chapman","MI MONROE #108",3,0],
-["Christian Poncio","KY NEWPORT #501",11,0],
-["Christian Smith","IN NEW ALBANY #1406",6,0],
-["Christopher Cuamo","KY FACTORY LANE #1502",1,0],
-["Chynna Smith","MI THREE RIVERS #1061",2,0],
-["Cody Shepherd","OH TOLEDO FRANKLIN PARK MALL #311",9,0],
-["Darren Green","KY FACTORY LANE #1502",5,0],
-["Debbie Benoit","OH CINCINNATI 2 SYCAMORE #319",12,0],
-["Gavin Martinez","MI STURGIS #1060",2,0],
-["Halley Crager","MI THREE RIVERS #1061",6,0],
-["Jacob Evans","OH CINCINNATI 2 SYCAMORE #319",13,0],
-["Katilyn Robertson","IN CORYDON #1401",16,0],
-["Kaylee York","KY S HURSTBOURNE PKWY #1510",12,0],
-["Maurice Williams","KY DIXIE HIGHWAY #1501",1,0],
-["Nicholas Neitling","MI HILLSDALE #106",7,0],
-["Taylor Harner","OH LEBANON #327",1,0],
-["Tionna Stubblefield","IN GLENBROOK SQ MALL #1403",7,0],
-["Trenton Cockerell","IN JEFFERSONVILLE #1404",17,0],
-["Tristan Rocha","OH FINDLAY - TIFF AVE #1121",15,0],
-["Yians Valdes","KY LOUISVILLE #1506",0,0],
-["Aaron Barber","OH CINCINNATI 2 SYCAMORE #319",5,1],
-["Aaron Snider","OH LEBANON #327",3,1],
-["Alex Burns","IN CORYDON #1401",14,1],
-["Amanda Hilsenbeck","IN VETERANS PKWY #1407",11,1],
-["Amanda Jackson","MI KALAMAZOO #1051",3,1],
-["Andrew Bolin","KY MT WASHINGTON #1507",14,1],
-["Bernard Cuffee","KY RADCLIFF #1509",6,1],
-["Bradyn Gundle","IN NEW ALBANY #1406",13,1],
-["Brandon Terry","IN GLENBROOK SQ MALL #1403",6,1],
-["Clayton Jones","IN FRANKFORT PLAZA #1402",7,1],
-["Dalianny Pratts","KY HOLIDAY MANOR #1504",9,1],
-["David Richardson","KY NEWPORT #501",22,1],
-["Destinee Cantu","OH FREMONT #1123",9,1],
-["Devon Duncan","IN CORYDON #1401",2,1],
-["Elaina Waldmannstetter","MI MONROE #108",18,1],
-["Eric Puskac","MI HILLSDALE #106",0,1],
-["Eugene Seitz","IN LAWRENCEBURG #401",0,1],
-["Gabriel Cuellar","KY HOLIDAY MANOR #1504",4,1],
-["Hunter Andrew","IN CORYDON #1401",11,1],
-["Jaxon Owens","MI MONROE #108",4,1],
-["Jeffrey Bachman","MI BENTON HARBOR #1047",3,1],
-["Kailyn Bridge","OH OREGON #305",5,1],
-["Marlon Marshall","MI PLAINWELL #1058",0,1],
-["Melinda Spickenagel","MI PAW PAW #1057",4,1],
-["Michael Teixeira","MI HASTINGS #1069",0,1],
-["Nigel Kelly","MI BENTON HARBOR #1047",24,1],
-["Ramon Garcia","MI ADRIAN #101",3,1],
-["Raymond Castro","KY TYLER CENTER #1512",1,1],
-["Robert Hall","KY DIXIE HIGHWAY #1501",4,1],
-["Robert Willis","OH TOLEDO FRANKLIN PARK MALL #311",4,1],
-["Shayla Fleckenstein","MI COLDWATER #137",4,1],
-["Spencer Brayton","MI COLDWATER #137",17,1],
-["Ta'Shawn Welch","MI BENTON HARBOR #1047",9,1],
-["Vance Wiggins","KY FORT WRIGHT #502",8,1],
-["Zachary Parker","MI ADRIAN #101",5,1],
-["Zee Zeid","KY SHELBYVILLE RD #1511",1,1],
-["Alexis Risinger","KY LA GRANGE #1505",2,2],
-["Anthony Weaver","KY LOUISVILLE #1506",11,2],
-["Daniel Whitehead","IN NEW ALBANY #1406",5,2],
-["Eric Jordan","OH TIFFIN #1153",3,2],
-["JennaKay Newby","MI ADRIAN #101",10,2],
-["Jessy Son","KY S HURSTBOURNE PKWY #1510",12,2],
-["Joey Everidge","OH PIQUA #317",9,2],
-["John Arntson","KY SHELBYVILLE RD #1511",12,2],
-["Jonathan Schiller","KY FORT WRIGHT #502",7,2],
-["Julian Cerna","IN GLENBROOK SQ MALL #1403",18,2],
-["Kayla Freeman","OH CINCINNATI 2 SYCAMORE #319",5,2],
-["Lane Webster","KY LA GRANGE #1505",10,2],
-["Lucas Sells","OH TOLEDO FRANKLIN PARK MALL #311",15,2],
-["Mary Gorden","MI HASTINGS #1069",5,2],
-["Matt Pedersen","MI ADRIAN #101",10,2],
-["Matthew Shapiro","IN GLENBROOK SQ MALL #1403",10,2],
-["Meaghan Mattman","IN VETERANS PKWY #1407",5,2],
-["Sheila Angulo","MI STURGIS #1060",14,2],
-["Todd Norton","OH MAUMEE #329",6,2],
-["Tyler Runkle","OH OREGON #305",16,2],
-["Yio Mosqueda","KY S HURSTBOURNE PKWY #1510",6,2],
-["Alain Fabien","OH CINCINNATI 2 SYCAMORE #319",9,3],
-["Angela Marshall","MI COLDWATER #137",9,3],
-["Austin Navarro","OH FINDLAY - TIFF AVE #1121",10,3],
-["Brendy Wolfrum","OH FINDLAY - TIFF AVE #1121",19,3],
-["Charles Stevenson","OH FINDLAY - TIFF AVE #1121",9,3],
-["Dylan Case","OH TIFFIN #1153",11,3],
-["Jay Spicer","IN LAWRENCEBURG #401",8,3],
-["Joey Toensing","OH TOLEDO #306",11,3],
-["Joseph Harris","OH HOLLAND #314",9,3],
-["Kaitlyn Robertson","OH FREMONT #1123",12,3],
-["KaKeisha Ramos","KY FACTORY LANE #1502",5,3],
-["Kelsey Lawson","OH TIFFIN #1153",9,3],
-["Kyle Mattman","IN JEFFERSONVILLE #1404",19,3],
-["Logan Burns","KY RADCLIFF #1509",9,3],
-["Logan Dyess","OH OREGON #305",6,3],
-["Madelyn Campbell","IN FRANKFORT PLAZA #1402",7,3],
-["Maurice Bassett","KY S HURSTBOURNE PKWY #1510",9,3],
-["Maurice Watson","MI GRAND HAVEN #1041",3,3],
-["Michael Sander","OH LEBANON #327",7,3],
-["Michelle Ramirez","MI SOUTH HAVEN #1059",8,3],
-["Mitchell Howe","MI STURGIS #1060",15,3],
-["Nathan Kasten","KY NEWPORT #501",15,3],
-["Shawn Wright","OH HARRISON #325",12,3],
-["Siarah Johnson","KY MT WASHINGTON #1507",4,3],
-["Stephen Cardwell","KY FORT WRIGHT #502",10,3],
-["Sylvester Jones","IN GLENBROOK SQ MALL #1403",38,3],
-["Tuesday Pope","OH HAMILTON MAIN #1163",6,3],
-["Christopher Morrison","KY LA GRANGE #1505",17,4],
-["Cole Supplee","OH TOLEDO FRANKLIN PARK MALL #311",11,4],
-["David Shivlie","MI GRAND HAVEN #1041",18,4],
-["Dennis Murrie","OH MAUMEE #329",10,4],
-["Dylan Slone","IN VETERANS PKWY #1407",12,4],
-["Isaac Gallnitz","MI HILLSDALE #106",12,4],
-["John Deforest","MI GRAND HAVEN #1041",12,4],
-["Kobi Smith","MI SOUTH HAVEN #1059",8,4],
-["McKaila Reeves","MI PAW PAW #1057",21,4],
-["Noah Carriere","MI HASTINGS #1069",1,4],
-["Robert English","KY SHELBYVILLE RD #1511",12,4],
-["Ryan Combs","KY NEWPORT #501",32,4],
-["Arman Harris","MI PLAINWELL #1058",9,5],
-["Kendra Beaver","MI PAW PAW #1057",14,5],
-["Meagan Dooley","KY DIXIE HIGHWAY #1501",16,5],
-["Morgan Wadley","OH HOLLAND #314",15,5],
-["Pierts Bertiner","KY TYLER CENTER #1512",24,5],
-["Quenton Ellis","IN JEFFERSONVILLE #1404",8,5],
-["Sophia Frost","OH MAUMEE #329",9,5],
-["Tyler Burks","OH OREGON #305",2,5],
-["Andreas Muchmore","KY RADCLIFF #1509",8,6],
-["Danielle Domiano","OH FREMONT #1123",13,6],
-["Gavin Hall","OH DEFIANCE #303",41,6],
-["Jamie Freer","MI KALAMAZOO #1051",9,6],
-["Jay Isham","OH HARRISON #325",12,6],
-["Rickie Brouillard","OH FINDLAY - TIFF AVE #1121",4,6],
-["Stephanie Gendron","MI SOUTH HAVEN #1059",24,6],
-["Cameron Cline","OH PIQUA #317",19,7],
-["William Underwood","MI PLAINWELL #1058",21,7],
-["Bryan Cole","IN LAWRENCEBURG #401",5,8],
-["Daniel Lopez","OH TOLEDO #306",18,8],
-["Melody Martin","KY LOUISVILLE #1506",20,9]
-  ]; // [name, store, newVoice, internetTV]
-  var ATR_EST = {"Aaron Barber":[3,341.49,341.49,50,286.44],"Aaron Snider":[7,0,0,40,328.5],"Alain Fabien":[3,1288.08,1288.08,120,914.53],"Alexis Cox":[7,0,0,0,218.03],"Billy Billiter":[3,0,0,0,74.92],"Brandon Carpenter":[7,0,242.08,0,317.98],"Bryan Cole":[3,855.84,855.84,283.33,661.93],"Cameron Cline":[7,1486.86,1486.86,200,1010.73],"Christian Poncio":[7,0,507.79,0,729.83],"David Richardson":[7,0,1316.29,0,1008.94],"Debbie Benoit":[7,0,525.11,0,508.34],"Jacob Evans":[3,0,1021.08,0,748.07],"Jay Isham":[7,1242.89,1242.89,166.67,881.42],"Jay Spicer":[3,852.98,852.98,150,648.09],"Joey Everidge":[7,682.16,682.16,80,602.62],"Jonathan Schiller":[7,779.93,779.93,133.33,563.2],"Kayla Freeman":[7,0,0,80,844.88],"Michael Sander":[7,943.86,943.86,150,667.69],"Nathan Kasten":[7,1081.75,1081.75,85.71,966.04],"Ryan Combs":[7,2179.04,2179.04,114.29,1909.93],"Shawn Wright":[7,1016.87,1016.87,100,692.21],"Stephen Cardwell":[7,987.64,987.64,120,687.54],"Taylor Harner":[3,0,0,0,94.34],"Tuesday Pope":[7,0,0,120,425.23]}; // name:[voiceMin, trendingBonus$, estWithoutInternetMin$, internet%toGoal, baseBonus$]
+  var ATR_SNAP = '', ATR_ACT = [], ATR_EST = {}, ATR_DOLLARS = false, ATR_LOADING = true;
+  function atrLoad(){
+    var tok = ''; try { tok = sessionStorage.getItem('ccToken') || ''; } catch (e) {}
+    var opt = tok ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: tok }) } : { method: 'GET' };
+    return fetch('/.netlify/functions/atrisk', opt).then(function(r){ return r.ok ? r.json() : null; }).catch(function(){ return null; }).then(function(d){
+      ATR_LOADING = false;
+      if (!d) return;
+      ATR_SNAP = d.snap || ''; ATR_ACT = d.act || []; ATR_DOLLARS = !!d.dollars;
+      if (d.dollars && d.est) ATR_EST = d.est;
+      else { ATR_EST = {}; Object.keys(d.vmin || {}).forEach(function(n){ ATR_EST[n] = [d.vmin[n]]; }); }
+      if (d.tokenRejected) { try { sessionStorage.removeItem('ccToken'); } catch (e) {} }
+      if (window.KP_ATR) window.KP_ATR.snap = ATR_SNAP;
+      try { render(); } catch (e) {}
+    });
+  }
   function atrDistOf(store){ for (var k in DOR_DISTRICT_STORES){ if (DOR_DISTRICT_STORES[k].indexOf(store) !== -1) return k; } return null; }
   function atrShortStore(s){ return String(s).replace(/^[A-Z]{2}\s+/, '').replace(/\s+#\d+$/, '').replace(/\bMAIN\b/, '').replace(/\s{2,}/g, ' ').trim(); }
   function atrMoney(n){ return '$' + Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
   function viewCommandCenterAtRisk(){
+    if (ATR_LOADING) return '<p class="atr-note">Loading the at-risk snapshot…</p>';
+    if (!ATR_ACT.length) return '<p class="atr-note">The at-risk snapshot couldn\'t load. Refresh the page to try again.</p>';
+    if (!ATR_DOLLARS) return '<p class="atr-note">Bonus dollars need a fresh Command Center unlock. Lock and unlock the Command Center (or open it in a new tab) to load them.</p>';
     var byName = {}; ATR_ACT.forEach(function(r){ byName[r[0]] = r; });
 
     /* ---- Cincinnati: estimator-driven real dollars ---- */
@@ -1953,6 +1810,7 @@ body.theme-command .ccv-note{font-size:13px;color:var(--muted);margin:10px 0 0}
       }).join('') + '</tbody></table></div>';
   }
   function viewDistrictAtRisk(){
+    if (ATR_LOADING) return '<p class="note">Loading the at-risk snapshot…</p>';
     var people = atrPeople(DOR_DISTRICT_STORES[state.district] || []);
     var risk = people.filter(function(p){ return p.risk; }), ok = people.filter(function(p){ return !p.risk; });
     if (!people.length) return '<p class="note">No sellers found for this district in the ' + esc(ATR_SNAP) + ' snapshot.</p>';
@@ -2934,9 +2792,12 @@ body.theme-command .ccv-note{font-size:13px;color:var(--muted);margin:10px 0 0}
     var btn = f.querySelector('button[type="submit"]'); if (btn) { btn.disabled = true; btn.textContent = 'Checking…'; }
     // The password is checked on the server (netlify/functions/ccauth.js), never stored in this page.
     fetch('/.netlify/functions/ccauth', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pw: val }) })
-      .then(function(r){ return r.ok; }).catch(function(){ return false; })
-      .then(function(ok){
+      .then(function(r){ return r.ok ? r.json() : null; }).catch(function(){ return null; })
+      .then(function(d){
+        var ok = !!(d && d.ok);
         if (ok) {
+          try { if (d.token) sessionStorage.setItem('ccToken', d.token); } catch (err) {}
+          atrLoad();
           state.ccUnlocked = true;
           state.ccPwError = false;
           try { sessionStorage.setItem('ccUnlocked', '1'); } catch (err) {}
@@ -2952,6 +2813,7 @@ body.theme-command .ccv-note{font-size:13px;color:var(--muted);margin:10px 0 0}
   });
 
   render();
+  atrLoad();
   connect();
   setInterval(connect, 300000);
   document.addEventListener('visibilitychange', function(){ if (!document.hidden && Date.now() - loadedAt > 60000) connect(); });
