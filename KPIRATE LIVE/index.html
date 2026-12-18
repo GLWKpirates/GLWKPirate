@@ -362,6 +362,8 @@ body.theme-command::before{background:var(--bg)}
 .nav a{display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; min-height:50px; min-width:0; text-align:center; line-height:1.15; border-radius:8px; font-size:11px; font-weight:500; color:var(--muted); text-decoration:none}
 .nav a[aria-current="page"]{color:var(--accent)} .nav-in.n9{grid-template-columns:repeat(9, minmax(0,1fr))} .nav-in.n9 a{font-size:10px} .nav-in.n10{grid-template-columns:repeat(10, minmax(0,1fr))} .nav-in.n10 a{font-size:9.5px} .nav-in.n11{grid-template-columns:repeat(11, minmax(0,1fr))} .nav-in.n11 a{font-size:9px}
 .dsgrid{display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:10px; margin-top:6px; align-items:start}
+.dsgrid.ds4{grid-template-columns:repeat(4, minmax(0,1fr))}
+@media (max-width:900px){.dsgrid.ds4{grid-template-columns:repeat(2, minmax(0,1fr))}}
 @media (max-width:560px){.dsgrid{grid-template-columns:1fr}}
 .dscard{background:var(--card,rgba(255,255,255,.06)); border:1px solid var(--line,rgba(255,255,255,.14)); border-top:4px solid var(--accent); border-radius:12px; padding:10px 10px 12px; box-shadow:0 14px 28px -16px rgba(0,0,0,.6); min-width:0}
 .dscard.ok{border-top-color:#2f8f5b}
@@ -414,7 +416,7 @@ body.theme-command::before{background:var(--bg)}
     top3:     { tab: 'TOP 3', rows: 12, cols: 6 },
     daily:    { tab: 'KPIRATE Daily', rows: 30, cols: 10 },
     rt:       { tab: 'RealTime_Data', rows: 50, cols: 27 },
-    cescore:  { tab: 'CE ScoreCard', rows: 150, cols: 18 }, bounty: { tab: 'Bounty_Hunter', rows: 500, cols: 10 }, coaching: { tab: 'Coaching_Status', rows: 30, cols: 10 }, dss: { tab: 'Days_Since_Sold', rows: 80, cols: 6 }
+    cescore:  { tab: 'CE ScoreCard', rows: 150, cols: 18 }, bounty: { tab: 'Bounty_Hunter', rows: 500, cols: 10 }, coaching: { tab: 'Coaching_Status', rows: 30, cols: 10 }, dss: { tab: 'Days_Since_Sold', rows: 80, cols: 7 }
   };
   STORES.forEach(function(s){ SRC['s:' + s[1]] = { tab: s[0] + '🏴‍☠️', rows: 20, cols: 9 }; });
 
@@ -2034,10 +2036,10 @@ body.theme-command::before{background:var(--bg)}
     var v = data.dss || [], by = {}, at = '';
     v.forEach(function(r){ if (!r) return; var c0 = String(r[0] || '').trim();
       if (/last sold/i.test(c0)) { at = String(r[4] || '').trim(); return; }
-      var n = dssNum(c0); if (n) by[n] = { ppv: String(r[1] || '').trim(), aia: String(r[2] || '').trim(), htp: String(r[3] || '').trim() }; });
+      var n = dssNum(c0); if (n) by[n] = { ppv: String(r[1] || '').trim(), aia: String(r[2] || '').trim(), htp: String(r[3] || '').trim(), fiber: String(r[6] || '').trim() }; });
     var mgr = dssManagers(), out = [];
     keys.forEach(function(k){ (DOR_DISTRICT_STORES[k] || []).forEach(function(loc){ var n = dssNum(loc), d = by[n] || {};
-      out.push({ n: n, loc: loc, name: dssShort(loc), mgr: (k === 'cincinnati' && DSS_SM[n]) || mgr[n] || '', dist: k, has: !!by[n], ppv: d.ppv || '', aia: d.aia || '', htp: d.htp || '' }); }); });
+      out.push({ n: n, loc: loc, name: dssShort(loc), mgr: (k === 'cincinnati' && DSS_SM[n]) || mgr[n] || '', dist: k, has: !!by[n], ppv: d.ppv || '', aia: d.aia || '', htp: d.htp || '', fiber: d.fiber || '' }); }); });
     out.at = at; return out;
   }
   var DSS_K = [['ppv','📱','New Voice (PPV)'],['aia','🌐','AIA'],['htp','🛡️','HTP']];
@@ -2045,9 +2047,13 @@ body.theme-command::before{background:var(--bg)}
   function dssPill(n){ return n == null ? '<span class="dsd n">No sale</span>' : n === 0 ? '<span class="dsd g">Today</span>' : '<span class="dsd ' + (n >= 3 ? 'r' : 'y') + '">' + n + ' day' + (n > 1 ? 's' : '') + '</span>'; }
   function dssMd(d){ if (!d) return ''; var p = d.split('-').map(Number); return 'last ' + new Date(p[0], p[1] - 1, p[2]).toLocaleDateString('en-US', { weekday: 'short', month: 'numeric', day: 'numeric' }); }
   // three floating cards; showDist adds the district name under each store, limit caps the rows shown per card
-  function dssCards(stores, showDist, limit){
-    var N = stores.length;
-    return '<div class="dsgrid">' + DSS_K.map(function(k, j){
+  // Fiber gets a 4th card for KPOD, Michiana, Southwest Michigan and Toledo, counting only the stores that sell fiber.
+  var DSS_FIBER = ['fiber','🔌','Fiber'];
+  function dssCards(allStores, showDist, limit){
+    var fib = allStores.filter(function(s){ return s.dist !== 'cincinnati' && FIBER_STORES.indexOf(String(s.loc || '').trim()) !== -1; });
+    var KS = DSS_K.concat(fib.length ? [DSS_FIBER] : []);
+    return '<div class="dsgrid' + (KS.length > 3 ? ' ds4' : '') + '">' + KS.map(function(k, j){
+      var stores = k === DSS_FIBER ? fib : allStores, N = stores.length;
       var rows = stores.map(function(s){ return { s: s, d: s[k[0]], n: dssDays(s[k[0]]) }; })
         .sort(function(a, b){ var x = a.n == null ? 9999 : a.n, y = b.n == null ? 9999 : b.n; return y - x || a.s.name.localeCompare(b.s.name); });
       var w = rows[0], sold = rows.filter(function(r){ return r.n === 0; }).length, all = w && w.n === 0;
@@ -2061,7 +2067,7 @@ body.theme-command::before{background:var(--bg)}
     }).join('') + '</div>';
   }
   function dssWhen(at){ if (!at) return ''; var t = new Date(at); return isNaN(t) ? '' : t.toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); }
-  var DSS_NOTE = 'Days since each store last sold a New Voice line, an AIA and HTP. Longest drought first. Green = sold today, amber = 1–2 days, red = 3+ days.';
+  var DSS_NOTE = 'Days since each store last sold a New Voice line, an AIA and HTP (and fiber, for stores that sell it). Longest drought first. Green = sold today, amber = 1–2 days, red = 3+ days.';
   function viewDaysSince(){
     var v = data.dss; if (v == null) return sectionMissing('dss');
     var stores = dssStores([state.district]).filter(function(x){ return x.has; });
