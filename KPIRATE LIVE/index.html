@@ -355,6 +355,62 @@ body.theme-command .seg{background:#D6DED9}
 body.theme-command .seg button[aria-pressed="true"]{background:var(--navy);color:var(--onnavy)}
 body.theme-command .cc-lock{background:var(--card);border:1px solid var(--line);border-top:6px solid var(--signal);border-radius:14px;padding:22px 24px}
 body.theme-command .cc-lock h1{color:var(--navy);font-family:var(--display)}
+/* ---------- Command Center in Cincinnati's V2 layout (masthead + tabs, gauges, month bars, district list) ---------- */
+body.theme-command .ccv-mast{background:var(--navy);color:var(--onnavy);border-bottom:6px solid var(--signal);margin:0 calc(50% - 50vw);padding:0 calc(50vw - 50%)}
+body.theme-command .ccv-mast .in{display:flex;flex-wrap:wrap;align-items:center;gap:10px 22px;padding:14px 0}
+body.theme-command .ccv-brand{font-family:var(--display);font-weight:800;font-size:28px;letter-spacing:.02em;color:var(--onnavy)}
+body.theme-command .ccv-when{color:var(--onnavy2);font-size:14px;flex:1 1 200px}
+body.theme-command .ccv-back{min-height:44px;padding:0 16px;border-radius:22px;border:1px solid #5A7398;background:transparent;color:var(--onnavy);font:inherit;font-weight:600;cursor:pointer}
+body.theme-command .ccv-ref{min-height:44px;width:44px;border-radius:22px;border:1px solid #5A7398;background:transparent;color:var(--onnavy);cursor:pointer;display:grid;place-items:center}
+body.theme-command .ccv-ref svg{width:20px;height:20px}
+body.theme-command .ccv-tabs{display:flex;gap:4px;flex-wrap:wrap;width:100%}
+body.theme-command .ccv-tabs a{min-height:44px;display:inline-flex;align-items:center;padding:0 14px;border-radius:22px;text-decoration:none;color:var(--onnavy);font-weight:600;font-size:14px}
+body.theme-command .ccv-tabs a[aria-current="page"]{background:var(--signal);color:var(--navy)}
+body.theme-command .ccv-sec{margin-top:34px}body.theme-command .ccv-sec:first-child{margin-top:8px}
+body.theme-command .ccv-sechead{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 16px;margin-bottom:14px}
+body.theme-command .ccv-sechead h1,body.theme-command .ccv-sechead h2{font-family:var(--display);font-weight:800;margin:0;line-height:1.05;color:var(--navy)}
+body.theme-command .ccv-sechead h1{font-size:34px}body.theme-command .ccv-sechead h2{font-size:30px}
+body.theme-command .ccv-sechead p{margin:0;font-size:14px;color:var(--muted)}
+body.theme-command .ccv-num{font-family:var(--display);font-weight:800;line-height:1}
+body.theme-command .ccv-dcr{background:var(--navy);color:var(--onnavy);border-radius:16px;padding:4px 20px 18px;margin-bottom:16px}
+body.theme-command .ccv-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:16px}
+body.theme-command .ccv-stats span{display:block;font-size:12px;color:var(--onnavy2)}
+body.theme-command .ccv-stats .ccv-num{font-size:30px}
+body.theme-command .ccv-stats.cr{margin-top:14px;padding-top:14px;border-top:1px solid #2C4870}
+body.theme-command .ccv-stats .up{color:#7FD3A2}body.theme-command .ccv-stats .down{color:#FF9A90}
+body.theme-command .ccv-gauges{display:grid;grid-template-columns:repeat(auto-fit,minmax(196px,1fr));gap:14px}
+body.theme-command .ccv-gcard{background:var(--navy);color:var(--onnavy);border-radius:16px;padding:16px 18px 18px;display:flex;flex-direction:column;gap:6px}
+body.theme-command .ccv-gcard .ghead{display:flex;align-items:center;gap:10px}
+body.theme-command .ccv-gcard h3{font-family:var(--display);font-weight:800;font-size:22px;margin:0;color:var(--onnavy)}
+body.theme-command .ccv-gcard .status{font-weight:700}
+body.theme-command .ccv-gcard .needs{font-size:13px;color:var(--onnavy2)}
+body.theme-command .ccv-ico{width:26px;height:26px;flex:none;color:var(--signal)}
+body.theme-command .st-hit{color:#7FD3A2}body.theme-command .st-miss{color:#FF9A90}body.theme-command .st-slow{color:var(--signal)}
+body.theme-command .ccv-also{margin:14px 0 0;font-size:14px;color:var(--muted)}
+body.theme-command .ccv-mtg{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px 22px}
+body.theme-command .ccv-mrow{display:flex;flex-direction:column;gap:6px}
+body.theme-command .ccv-mrow .top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+body.theme-command .ccv-mrow .top b{font-weight:600}
+body.theme-command .ccv-track{position:relative;height:10px;border-radius:5px;background:#D3DBD6;display:block}
+body.theme-command .ccv-track .fill{position:absolute;left:0;top:0;bottom:0;border-radius:5px;display:block}
+body.theme-command .ccv-track .tick{position:absolute;top:-4px;width:2px;height:18px;background:var(--navy);display:block}
+body.theme-command .ccv-fleet{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+body.theme-command .ccv-frow{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,2fr) 130px;gap:6px 16px;align-items:center;padding:12px 18px;border:0;border-top:1px solid #DCE3DF;background:transparent;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer;min-height:64px}
+body.theme-command .ccv-frow:first-child{border-top:0}body.theme-command .ccv-frow:hover{background:#EEF2EF}
+body.theme-command .ccv-frow .who b{display:block;font-weight:700}body.theme-command .ccv-frow .who span{font-size:13px;color:var(--muted)}
+body.theme-command .ccv-frow .val{font-size:24px;text-align:right}
+body.theme-command .ccv-frow .ord{display:block;font-size:13px;font-weight:700;margin-top:6px}
+body.theme-command .c-hit{color:#1E7A4C}body.theme-command .c-miss{color:#B3261E}body.theme-command .c-slow{color:#8A6400}
+body.theme-command .ccv-note{font-size:13px;color:var(--muted);margin:10px 0 0}
+@media (prefers-reduced-motion:no-preference){body.theme-command .ccv-needle{transform-origin:160px 160px;animation:ccvswing .9s cubic-bezier(.2,.9,.25,1.15) both}}
+@keyframes ccvswing{from{transform:rotate(var(--from,0deg))}to{transform:rotate(0)}}
+@media (min-width:761px){body.theme-command .nav{display:none}}
+@media (max-width:760px){body.theme-command .ccv-tabs{display:none}body.theme-command .ccv-brand{font-size:24px}}
+@media (max-width:600px){body.theme-command .ccv-stats{grid-template-columns:repeat(2,minmax(0,1fr))}body.theme-command .ccv-stats .ccv-num{font-size:24px}
+  body.theme-command .ccv-gauges{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}body.theme-command .ccv-gcard{padding:12px 12px 14px}
+  body.theme-command .ccv-gcard h3{font-size:18px}body.theme-command .ccv-gcard .status{font-size:13px;line-height:1.3}body.theme-command .ccv-gcard .needs{display:none}
+  body.theme-command .ccv-frow{grid-template-columns:minmax(0,1fr) 110px}body.theme-command .ccv-frow .bar{grid-column:1/-1;order:3}}
+
 
 .cc-head{padding:18px 0 4px}
 .cc-head-row{display:flex; justify-content:space-between; align-items:flex-end; gap:12px; margin-top:8px}
@@ -1647,6 +1703,104 @@ body.theme-command .cc-lock h1{color:var(--navy);font-family:var(--display)}
       '<button class="icon-btn' + (state.refreshing ? ' spin' : '') + '" type="button" data-act="refresh" aria-label="Refresh numbers"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg></button></div>' +
       (u ? '<p class="cc-updated">Updated ' + esc(u) + '</p>' : '') + '</div>';
   }
+
+  /* ---------- Command Center, V2 layout (same look and layout as Cincinnati's board) ---------- */
+  var CCV_ICO = {
+    rev: '<svg class="ccv-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M15 9c-.5-1.2-1.6-1.9-3-1.9-1.8 0-3 .9-3 2.2 0 3.2 6.2 1.6 6.2 4.9 0 1.4-1.3 2.4-3.2 2.4-1.6 0-2.8-.7-3.3-1.9M12 5.4v1.7M12 16.9v1.7"/></svg>',
+    voice: '<svg class="ccv-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="2.5" width="10" height="19" rx="2.2"/><path d="M7.5 18.2h2"/><path d="M19 8.5v7M15.5 12h7"/></svg>',
+    ups: '<svg class="ccv-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="2.5" width="10" height="19" rx="2.2"/><path d="M7.5 18.2h2"/><path d="M19 18.5V6.5M15.8 9.7 19 6.5l3.2 3.2"/></svg>',
+    net: '<svg class="ccv-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 9.2a13.6 13.6 0 0 1 19 0M5.7 12.6a9 9 0 0 1 12.6 0M9 16a4.3 4.3 0 0 1 6 0"/><circle cx="12" cy="19.3" r="1.1" fill="currentColor"/></svg>',
+    accy: '<svg class="ccv-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15.5V12a8 8 0 0 1 16 0v3.5"/><rect x="2.8" y="13.8" width="4.4" height="7.2" rx="1.6"/><rect x="16.8" y="13.8" width="4.4" height="7.2" rx="1.6"/></svg>',
+    htp: '<svg class="ccv-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5 19.8 5.4v5.9c0 4.9-3.3 8.5-7.8 10.2-4.5-1.7-7.8-5.3-7.8-10.2V5.4z"/><path d="m8.6 12.1 2.4 2.4 4.5-4.7"/></svg>'
+  };
+  // [key, gauge/bar title, daily-needs label, scorecard KPI label, money?]
+  var CCV_KPI = [['rev','Revenue',/total revenue/i,'Total Revenue',true],['voice','New voice',/new voice/i,'New Voice',false],['ups','Upgrades',/prepaid|upgrade/i,'Prepaid / Data / Upgrades',false],
+                 ['net','Internet',/internet/i,'Internet / TV',false],['accy','Accessories',/accessor/i,'Accessory Sales Revenue',true],['htp','HTP',/htp/i,'HTP Sales',false]];
+  function ccvFmt(m, v){ return m ? '$' + Math.round(v).toLocaleString('en-US') : String(Math.round(v)); }
+  function ccvMast(tab){
+    var u = updated();
+    return '<header class="ccv-mast"><div class="in"><span class="ccv-brand">Command Center</span>' +
+      '<span class="ccv-when">Market Director · all districts' + (u ? ', updated ' + esc(u) : '') + '.</span>' +
+      '<button type="button" class="ccv-ref" data-act="refresh" aria-label="Refresh numbers"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg></button>' +
+      '<button type="button" class="ccv-back" data-act="switch-district">← Best Team In Wireless</button>' +
+      '<nav class="ccv-tabs" aria-label="Command Center sections">' + CC_NAV.map(function(n){ return '<a href="#' + n[0] + '"' + (n[0] === tab ? ' aria-current="page"' : '') + '>' + esc(n[1]) + '</a>'; }).join('') + '</nav></div></header>';
+  }
+  function ccvGauge(k, title, v, n90, n100, n120, m){
+    function P(r, a){ var t = a * Math.PI / 180; return [160 + r * Math.cos(t), 160 - r * Math.sin(t)]; }
+    function ang(p){ return 180 - Math.min(Math.max(p, 0), 140) / 140 * 180; }
+    function arc(a0, a1, col){ var x = P(111, a0), y = P(111, a1); return '<path d="M ' + x[0].toFixed(1) + ' ' + x[1].toFixed(1) + ' A 111 111 0 0 1 ' + y[0].toFixed(1) + ' ' + y[1].toFixed(1) + '" fill="none" stroke="' + col + '" stroke-width="34"/>'; }
+    var p100 = n100 || 1, a90 = ang(n90 / p100 * 100), a100 = ang(100), a120 = ang(n120 / p100 * 100), av = ang(v / p100 * 100);
+    var c = v >= n100 ? 'hit' : v >= n90 ? 'slow' : 'miss';
+    var status = (n100 > 0 ? (v / n100 * 100).toFixed(1) : '0.0') + '% of today’s need. ' +
+      (v < n90 ? ccvFmt(m, n90 - v) + ' short of 90%' : v < n100 ? ccvFmt(m, n100 - v) + ' more = 100%' : v < n120 ? ccvFmt(m, n120 - v) + ' more = 120%' : 'Past 120%');
+    var i0 = P(84, av), i1 = P(130, av), tl = P(136, av - 4), tr = P(136, av + 4), fv = ccvFmt(m, v);
+    var svg = '<svg viewBox="-8 0 336 176" width="100%" role="img" aria-label="' + esc(title + ': ' + fv + ' of ' + ccvFmt(m, n100) + ' needed. ' + status) + '">' +
+      arc(180, a90, '#2C4870') + arc(a90, a100, '#F2B705') + arc(a100, a120, '#3FA66B') + arc(a120, 0, '#7FD3A2') + '<circle cx="160" cy="160" r="86" fill="#0D1F3A"/>';
+    [[a90, '90'], [a100, '100'], [a120, '120']].filter(function(t, i, all){ return !all.slice(i + 1).some(function(u){ return Math.abs(u[0] - t[0]) < 10; }); }).forEach(function(t){ var q = P(146, t[0]); svg += '<text x="' + Math.min(q[0], 306).toFixed(1) + '" y="' + (q[1] + 4).toFixed(1) + '" text-anchor="middle" fill="#B9C6D6" font-family="Public Sans, sans-serif" font-size="11" font-weight="700">' + t[1] + '</text>'; });
+    svg += '<g class="ccv-needle" style="--from:' + (av - 180).toFixed(0) + 'deg"><line x1="' + i0[0].toFixed(1) + '" y1="' + i0[1].toFixed(1) + '" x2="' + i1[0].toFixed(1) + '" y2="' + i1[1].toFixed(1) + '" stroke="#0D1F3A" stroke-width="9" stroke-linecap="round"/>' +
+      '<line x1="' + i0[0].toFixed(1) + '" y1="' + i0[1].toFixed(1) + '" x2="' + i1[0].toFixed(1) + '" y2="' + i1[1].toFixed(1) + '" stroke="#F2B705" stroke-width="5" stroke-linecap="round"/>' +
+      '<path d="M ' + i1[0].toFixed(1) + ' ' + i1[1].toFixed(1) + ' L ' + tl[0].toFixed(1) + ' ' + tl[1].toFixed(1) + ' L ' + tr[0].toFixed(1) + ' ' + tr[1].toFixed(1) + ' Z" fill="#F2B705"/></g>' +
+      '<text x="160" y="134" text-anchor="middle" fill="#E8EDE9" font-family="Big Shoulders Display, sans-serif" font-weight="800" font-size="' + (fv.length > 6 ? 38 : 46) + '">' + esc(fv) + '</text>' +
+      '<text x="160" y="155" text-anchor="middle" fill="#B9C6D6" font-family="Public Sans, sans-serif" font-size="13">of ' + esc(ccvFmt(m, n100)) + ' needed</text></svg>';
+    return '<section class="ccv-gcard" aria-label="' + esc(title) + '"><div class="ghead">' + CCV_ICO[k] + '<h3>' + esc(title) + '</h3></div>' + svg +
+      '<span class="status st-' + c + '">' + esc(status) + '</span><span class="needs">90 / 100 / 120%: ' + esc(ccvFmt(m, n90)) + ' / ' + esc(ccvFmt(m, n100)) + ' / ' + esc(ccvFmt(m, n120)) + '</span></section>';
+  }
+  // Market daily needs: every district's own daily-needs total, summed (actual so far + need at each tier)
+  function ccvMarketNeeds(){
+    var ds = DISTRICTS.filter(function(d){ return d.key !== 'control-center'; }), out = {}, nd = 0;
+    ds.forEach(function(d){
+      var tiers = parseDaily(data[dailyCardKey(d.key)]); if (!tiers || !tiers.length) return; nd++;
+      tiers.forEach(function(t){ if ([90, 100, 120].indexOf(t.pct) === -1) return;
+        t.kpis.forEach(function(kp){ CCV_KPI.forEach(function(K){ if (!K[2].test(kp.label)) return; if (K[0] === 'ups' && /new voice/i.test(kp.label)) return;
+          var c = kp.cells[0] || {}, o = out[K[0]] = out[K[0]] || { a: {}, n: {} }, a = num(c.a), n = num(c.n);
+          if (!o.a[d.key] && !isNaN(a)) o.a[d.key] = a; o.n[t.pct] = (o.n[t.pct] || 0) + (isNaN(n) ? 0 : n); }); }); });
+    });
+    Object.keys(out).forEach(function(k){ var o = out[k]; o.v = Object.keys(o.a).reduce(function(t, x){ return t + o.a[x]; }, 0); });
+    out._n = nd; out._of = ds.length; return out;
+  }
+  function viewCommandCenterOverviewV2(){
+    var ds = DISTRICTS.filter(function(d){ return d.key !== 'control-center'; });
+    var entries = ds.map(function(d){ return { d: d, c: parseCard(data[districtCardKey(d.key)]) }; });
+    var days = null; entries.forEach(function(x){ if (days == null && x.c && x.c.days != null && !isNaN(x.c.days)) days = x.c.days; });
+    var rt = rtRow('Grand Total', 'rt') || rtTotalsForStores(null) || {};
+    var g = num(rt['Guests']) || 0, opps = num(rt['Total Opps']) || 0, ppv = num(rt['PPV']) || 0, as = num(rt['AIA Submits']) || 0, ag = num(rt['AIA Green']) || 0;
+    var rev = num(String(rt['Total Rev - Estimate'] || '').replace(/[$,]/g, '')) || 0;
+    var gap = function(n, d, p){ if (d <= 0) return { t: '—', c: '' }; var need = Math.ceil(p * d - n - 1e-9); return need <= 0 ? { t: 'Hit', c: 'up' } : { t: '+' + need, c: 'down' }; };
+    var gp = gap(ppv, g, 0.04), ga = gap(as, ag, 0.10), pc = function(n, d){ return d > 0 ? (n / d * 100).toFixed(1) + '%' : '—'; };
+    var dcr = '<div class="ccv-dcr"><div class="ccv-stats"><div><div class="ccv-num">' + ccvFmt(true, rev) + '</div><span>market revenue today</span></div><div><div class="ccv-num">' + g.toLocaleString('en-US') + '</div><span>guests</span></div><div><div class="ccv-num">' + pc(opps, g) + '</div><span>total close rate</span></div><div><div class="ccv-num">' + (num(rt['HTP']) || 0) + '</div><span>HTP sold</span></div></div>' +
+      '<div class="ccv-stats cr"><div><div class="ccv-num ' + (g > 0 && ppv / g >= 0.04 ? 'up' : 'down') + '">' + pc(ppv, g) + '</div><span>PPV CR (' + ppv + ' of ' + g + ' guests)</span></div><div><div class="ccv-num ' + gp.c + '">' + gp.t + (gp.t[0] === '+' ? ' PPV' : '') + '</div><span>gap to 4% PPV CR</span></div>' +
+      '<div><div class="ccv-num ' + (ag > 0 && as / ag >= 0.10 ? 'up' : 'down') + '">' + pc(as, ag) + '</div><span>AIA CR (' + as + ' of ' + ag + ' AIA green)</span></div><div><div class="ccv-num ' + ga.c + '">' + ga.t + (ga.t[0] === '+' ? ' AIA' : '') + '</div><span>gap to 10% AIA CR</span></div></div></div>';
+    var N = ccvMarketNeeds(), gauges = CCV_KPI.filter(function(K){ return K[0] !== 'htp'; }).map(function(K){ var o = N[K[0]]; if (!o || !o.n[100]) return '';
+      return ccvGauge(K[0], K[1], o.v, o.n[90] || 0, o.n[100], o.n[120] || o.n[100], K[4]); }).join('');
+    var todaySec = '<section class="ccv-sec"><div class="ccv-sechead"><h1>Today against the market’s needs</h1><p>' + (days == null ? '' : esc(days) + ' days left this month') + (N._n < N._of ? ' · ' + N._n + ' of ' + N._of + ' districts loaded' : '') + '</p></div>' + dcr +
+      (gauges ? '<div class="ccv-gauges">' + gauges + '</div>' : skeleton()) + '<p class="ccv-also">Needs are every district’s own daily need, added together.</p></section>';
+    var bars = CCV_KPI.map(function(K){
+      var p = K[0] === 'rev' ? (function(){ var A = 0, T = 0; entries.forEach(function(x){ var t = x.c && totalKpi(x.c); if (!t) return; var a = num(t.actual), it = impliedPacedTarget(t.actual, t.pct); if (!isNaN(a) && !isNaN(it) && it > 0) { A += a; T += it; } }); return T > 0 ? A / T * 100 : NaN; })() : marketKpiPct(entries, K[3]);
+      var A = 0, T = 0; entries.forEach(function(x){ if (!x.c) return; var k = K[0] === 'rev' ? totalKpi(x.c) : x.c.kpis.filter(function(k2){ return k2.label === K[3]; })[0]; if (!k) return; var a = num(k.actual), t = num(k.target); if (!isNaN(a)) A += a; if (!isNaN(t)) T += t; });
+      var ok = !isNaN(p) && p >= 90, w = isNaN(p) ? 0 : Math.min(100, p / 1.2);
+      return '<div class="ccv-mrow"><div class="top"><b>' + esc(K[1]) + '</b><span class="ccv-num" style="font-size:22px;color:' + (ok ? '#1E7A4C' : '#B3261E') + '">' + (isNaN(p) ? '—' : p.toFixed(1) + '%') + '</span></div>' +
+        '<div class="ccv-track"><div class="fill" style="width:' + w.toFixed(1) + '%;background:' + (ok ? '#1E7A4C' : '#B3261E') + '"></div><div class="tick" style="left:75%"></div><div class="tick" style="left:83.3%"></div></div>' +
+        '<span style="font-size:13px;color:var(--muted)">' + ccvFmt(K[4], A) + ' of ' + ccvFmt(K[4], T) + '</span></div>';
+    }).join('');
+    var monthSec = '<section class="ccv-sec"><div class="ccv-sechead"><h2>On track for the month</h2><p>Market % to goal, paced for the day of the month. Standard is 90%.</p></div><div class="ccv-mtg">' + bars + '</div></section>';
+    var ranked = entries.map(function(x){ var t = x.c && totalKpi(x.c); return { x: x, t: t, p: t ? num(t.pct) : NaN }; }).sort(function(a, b){ return (isNaN(b.p) ? -1 : b.p) - (isNaN(a.p) ? -1 : a.p); });
+    var made = ranked.filter(function(r){ return r.p >= 90; }).length;
+    var rows = ranked.map(function(r){ var x = r.x, mgr = x.c && x.c.manager ? titleCase(x.c.manager) : x.d.manager, p = r.p, c = isNaN(p) ? 'slow' : p >= 100 ? 'hit' : p >= 90 ? 'slow' : 'miss';
+      var col = c === 'hit' ? '#1E7A4C' : c === 'slow' ? '#F2B705' : '#B3261E', w = isNaN(p) ? 0 : Math.min(100, p / 1.2);
+      var pills = x.c ? x.c.kpis.filter(function(k){ return k !== r.t; }).map(function(k){ return esc(ccKpiShort(k.label)) + ' ' + esc(k.pct); }).join(' · ') : 'Loading…';
+      return '<button type="button" class="ccv-frow" data-act="pick-district" data-district="' + x.d.key + '"><span class="who"><b>' + esc(x.d.name) + '</b><span>' + esc(mgr || '') + '</span></span>' +
+        '<span class="bar"><span class="ccv-track"><span class="fill" style="width:' + w.toFixed(1) + '%;background:' + col + '"></span><span class="tick" style="left:75%"></span><span class="tick" style="left:83.3%"></span></span>' +
+        '<span class="ord c-' + c + '">' + pills + '</span></span><span class="val ccv-num">' + (isNaN(p) ? '—' : p.toFixed(1) + '%') + '</span></button>'; }).join('');
+    var distSec = '<section class="ccv-sec"><div class="ccv-sechead"><h2>The districts</h2><p>' + made + ' of ' + ranked.length + ' districts at 90%+ revenue to goal · tap one to open it</p></div><div class="ccv-fleet">' + rows + '</div>' +
+      '<p class="ccv-note">Each bar runs to 120% of that district’s revenue goal, paced for the day of the month, with marks at 90% and 100%.</p></section>';
+    var floorToggle = '<div class="seg" role="group" aria-label="Floor view" style="margin:0 0 10px;max-width:320px">' +
+      '<button type="button" data-ccfloor="market" aria-pressed="' + (state.ccFloorView !== 'district') + '">Market total</button>' +
+      '<button type="button" data-ccfloor="district" aria-pressed="' + (state.ccFloorView === 'district') + '">By district</button></div>';
+    var floorSec = '<section class="ccv-sec"><div class="ccv-sechead"><h2>On the floor today</h2><p>Close rates and floor numbers, market-wide or district by district</p></div>' + floorToggle +
+      (state.ccFloorView === 'district' ? ccFloorByDistrict() : closeRates(rt) + floorPanel(rt)) + '</section>';
+    return todaySec + monthSec + distSec + floorSec;
+  }
+
   function ccNav(tab){
     return '<nav class="nav" aria-label="Command Center sections"><div class="nav-in">' + CC_NAV.map(function(n){
       return '<a href="#' + n[0] + '"' + (n[0] === tab ? ' aria-current="page"' : '') + '>' + CC_ICON[n[0]] + '<span>' + n[1] + '</span></a>';
@@ -2277,8 +2431,9 @@ body.theme-command .cc-lock h1{color:var(--navy);font-family:var(--display)}
       var ccTab = (ccRoute === 'rankings' || ccRoute === 'needs' || ccRoute === 'crash-cart' || ccRoute === 'dailyops' || ccRoute === 'days-since' || CC_PLACEHOLDER_TABS.indexOf(ccRoute) !== -1) ? ccRoute : 'overview';
       var ccBody = ccTab === 'rankings' ? viewCommandCenterRankings() : ccTab === 'needs' ? viewCommandCenterNeeds() :
         ccTab === 'crash-cart' ? viewCommandCenterCrashCart() : ccTab === 'dailyops' ? viewCommandCenterDailyOps() : ccTab === 'days-since' ? viewCommandCenterDaysSince() :
-        CC_PLACEHOLDER_TABS.indexOf(ccTab) !== -1 ? viewCommandCenterPlaceholder(ccTab) : viewCommandCenterOverview();
-      app.innerHTML = '<div class="wrap">' + ccHead() + '<main>' + ccBody + '</main></div>' + ccNav(ccTab);
+        CC_PLACEHOLDER_TABS.indexOf(ccTab) !== -1 ? viewCommandCenterPlaceholder(ccTab) : viewCommandCenterOverviewV2();
+      if (ccTab !== 'overview') ccBody = '<section class="ccv-sec"><div class="ccv-sechead"><h1>' + esc((CC_NAV.filter(function(n){ return n[0] === ccTab; })[0] || ['', ''])[1]) + '</h1><p>All districts</p></div>' + ccBody + '</section>';
+      app.innerHTML = '<div class="wrap">' + ccvMast(ccTab) + '<main>' + ccBody + '</main></div>' + ccNav(ccTab);
       return;
     }
     var r = route(), body;
