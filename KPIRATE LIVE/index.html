@@ -399,7 +399,8 @@ body.theme-command .ccv-frow{display:grid;grid-template-columns:minmax(0,1.1fr) 
 body.theme-command .ccv-frow:first-child{border-top:0}body.theme-command .ccv-frow:hover{background:#EEF2EF}
 body.theme-command .ccv-frow .who b{display:block;font-weight:700}body.theme-command .ccv-frow .who span{font-size:13px;color:var(--muted)}
 body.theme-command .ccv-frow .val{font-size:24px;text-align:right}
-body.theme-command .ccv-frow .ord{display:block;font-size:13px;font-weight:700;margin-top:6px}
+body.theme-command .ccv-frow .ord{display:block;font-size:13px;font-weight:700;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.theme-command .ccv-frow .who b,body.theme-command .ccv-frow .who span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}body.theme-command .ccv-frow .bar,body.theme-command .ccv-frow .who{min-width:0}body.theme-command .ccv-frow .val{white-space:nowrap}
 body.theme-command .c-hit{color:#1E7A4C}body.theme-command .c-miss{color:#B3261E}body.theme-command .c-slow{color:#8A6400}
 body.theme-command .ccv-note{font-size:13px;color:var(--muted);margin:10px 0 0}
 @media (prefers-reduced-motion:no-preference){body.theme-command .ccv-needle{transform-origin:160px 160px;animation:ccvswing .9s cubic-bezier(.2,.9,.25,1.15) both}}
@@ -1786,7 +1787,8 @@ body.theme-command .ccv-note{font-size:13px;color:var(--muted);margin:10px 0 0}
     var made = ranked.filter(function(r){ return r.p >= 90; }).length;
     var rows = ranked.map(function(r){ var x = r.x, mgr = x.c && x.c.manager ? titleCase(x.c.manager) : x.d.manager, p = r.p, c = isNaN(p) ? 'slow' : p >= 100 ? 'hit' : p >= 90 ? 'slow' : 'miss';
       var col = c === 'hit' ? '#1E7A4C' : c === 'slow' ? '#F2B705' : '#B3261E', w = isNaN(p) ? 0 : Math.min(100, p / 1.2);
-      var pills = x.c ? x.c.kpis.filter(function(k){ return k !== r.t; }).map(function(k){ return esc(ccKpiShort(k.label)) + ' ' + esc(k.pct); }).join(' · ') : 'Loading…';
+      var SH = { 'Voice': 'Voice', 'Data/Upg': 'Upg', 'Internet': 'Net', 'Accessories': 'Accy', 'HTP': 'HTP' };
+      var pills = x.c ? x.c.kpis.filter(function(k){ return k !== r.t; }).map(function(k){ var sl = ccKpiShort(k.label), pv = num(k.pct); return esc(SH[sl] || sl) + ' ' + (isNaN(pv) ? esc(k.pct) : Math.round(pv) + '%'); }).join(' · ') : 'Loading…';
       return '<button type="button" class="ccv-frow" data-act="pick-district" data-district="' + x.d.key + '"><span class="who"><b>' + esc(x.d.name) + '</b><span>' + esc(mgr || '') + '</span></span>' +
         '<span class="bar"><span class="ccv-track"><span class="fill" style="width:' + w.toFixed(1) + '%;background:' + col + '"></span><span class="tick" style="left:75%"></span><span class="tick" style="left:83.3%"></span></span>' +
         '<span class="ord c-' + c + '">' + pills + '</span></span><span class="val ccv-num">' + (isNaN(p) ? '—' : p.toFixed(1) + '%') + '</span></button>'; }).join('');
