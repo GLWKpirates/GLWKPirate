@@ -630,6 +630,8 @@ body.theme-command::before{background:var(--bg)}
     { key: 'toledo', name: 'Toledo', manager: 'Olyvia W.', live: true, bg: 'toledo' },
     { key: 'control-center', name: 'Command Center', manager: 'Kris Keith', live: true, bg: 'arcade' }
   ];
+  // ?d=<district key> opens straight into that district (used by the Southwest Michigan Face-Off page's back link)
+  try { var dq = new URLSearchParams(location.search).get('d'); if (dq && DISTRICTS.some(function(x){ return x.key === dq && x.key !== 'control-center'; })) state.district = dq; } catch (e) {}
 
   // A small fleet of pirate ships sailing into a sunset, for the live Cincinnati card. One hull+mast+
   // sails shape reused at a few positions/scales so it reads as a fleet rather than one ship copy-pasted.
@@ -2286,9 +2288,12 @@ body.theme-command::before{background:var(--bg)}
       }).map(function(n){
         return '<a href="#' + n[0] + '"' + (r.tab === n[0] ? ' aria-current="page"' : '') + '>' + (isATT() ? ICON_STD : ICON)[n[0]] + '<span>' + n[1] + '</span></a>';
       }).join('') +
+      (state.district === 'sw-michigan' ? '<a href="/swm-faceoff/">' + ICON_FACEOFF + '<span>Face-Off</span></a>' : '') +
       '<a href="https://alliance.myshiftlab.app" target="_blank" rel="noopener noreferrer">' + ICON_SHIFT + '<span>Shiftlabs</span></a>' +
       '<a href="' + CALC_URL + '" target="commission-calc" rel="noopener noreferrer">' + ICON_CALC + '<span>Commission Calculator</span></a></div></nav>';
   }
+  // Southwest Michigan only: link to its password-protected Face-Off page (/swm-faceoff/)
+  var ICON_FACEOFF = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l9 9M4 4v4M4 4h4"/><path d="M20 4l-9 9M20 4v4M20 4h-4"/><path d="M7 14l3 3-3 3-3-3zM17 14l-3 3 3 3 3-3z"/></svg>';
   var pending = 0;
   function schedule(){ if (pending) return; pending = setTimeout(function(){ pending = 0; render(); }, 60); }
 
