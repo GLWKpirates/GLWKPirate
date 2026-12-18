@@ -364,7 +364,7 @@ body.theme-command::before{background:var(--bg)}
 .dsgrid{display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:10px; margin-top:6px; align-items:start}
 .dsgrid.ds4{grid-template-columns:repeat(4, minmax(0,1fr))}
 @media (max-width:900px){.dsgrid.ds4{grid-template-columns:repeat(2, minmax(0,1fr))}}
-@media (max-width:560px){.dsgrid{grid-template-columns:1fr}}
+@media (max-width:560px){.dsgrid,.dsgrid.ds4{grid-template-columns:1fr}}
 .dscard{background:var(--card,rgba(255,255,255,.06)); border:1px solid var(--line,rgba(255,255,255,.14)); border-top:4px solid var(--accent); border-radius:12px; padding:10px 10px 12px; box-shadow:0 14px 28px -16px rgba(0,0,0,.6); min-width:0}
 .dscard.ok{border-top-color:#2f8f5b}
 .dstop{display:flex; align-items:center; gap:6px; font-weight:700; font-size:13px; color:var(--muted); flex-wrap:wrap} .dstop .ok{margin-left:auto; color:#4cc283; font-size:11px}
