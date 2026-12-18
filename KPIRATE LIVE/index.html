@@ -1126,6 +1126,20 @@ body.theme-command::before{background:var(--bg)}
     } catch (e) { return ''; }
   }
 
+  // Fiber Top 3 (KPOD, Michiana, SW Michigan, Toledo): built here from today's real-time numbers, fiber stores only
+  function fiberTop3(){
+    if (!fiberOn()) return [];
+    var rows = storesFor().map(function(st){ var rt = rtRowFor(st[0]); return { name: st[0], rt: rt }; })
+      .filter(function(x){ return storeSellsFiber(x.name, x.rt); })
+      .map(function(x){ var sb = num(x.rt && x.rt['Fiber Submits']), gr = num(x.rt && x.rt['Fiber Green']);
+        return { name: x.name, sub: isNaN(sb) ? 0 : sb, green: isNaN(gr) ? 0 : gr }; });
+    if (!rows.length) return [];
+    var sold = rows.slice().sort(function(a, b){ return b.sub - a.sub || (b.green ? b.sub / b.green : 0) - (a.green ? a.sub / a.green : 0) || a.name.localeCompare(b.name); }).slice(0, 3)
+      .map(function(r){ return { name: r.name, val: String(r.sub) }; });
+    var cr = rows.filter(function(r){ return r.green > 0; }).sort(function(a, b){ return b.sub / b.green - a.sub / a.green || b.sub - a.sub || a.name.localeCompare(b.name); }).slice(0, 3)
+      .map(function(r){ return { name: r.name, val: (r.sub / r.green * 100).toFixed(1) + '%' }; });
+    return [{ title: 'Fiber Sold', ents: sold }, { title: 'Fiber Close Rate', ents: cr }];
+  }
   function viewRankings(){
     var b = beltFor(), t3 = top3Of();
     var out = '';
@@ -1142,6 +1156,7 @@ body.theme-command::before{background:var(--bg)}
     }
     if (!t3) out += sectionMissing('top3');
     else {
+      t3 = t3.concat(fiberTop3());
       out += '<h2 class="sec">Top 3 by category</h2><div class="cats">' + t3.map(function(c){
         return '<div class="cat"><h3>' + esc(c.title) + '</h3><ol>' + c.ents.map(function(e, i){
           var np = nameParts(e.name);
