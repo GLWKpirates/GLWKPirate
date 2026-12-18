@@ -132,7 +132,7 @@ body.bs .vd,body.bs .vb{display:none!important}body:not(.bs) .vbs{display:none!i
 
 <header class="band hero vb"><div class="wrap">
   <div class="top"><div><h1>SW Cup</h1><div class="mute">Nine stores. Four rounds. One champion.</div></div>
-    <div class="ctl"><button id="bRef" class="go">Refresh scores</button></div></div>
+    <div class="ctl"><button id="bRef" class="go">Refresh scores</button><button id="bReset" title="Remove the current cup">↺ Reset cup</button></div></div>
   <div id="bHead" class="taunt" style="margin:0 0 18px"></div>
   <div class="bk" id="bk"></div>
 </div></header>
@@ -194,7 +194,7 @@ body.bs .vd,body.bs .vb{display:none!important}body:not(.bs) .vbs{display:none!i
       <select id="sa" aria-label="Red store"></select><select id="sb" aria-label="Blue store"></select>
       <select id="preset" aria-label="Rivalry presets"><option value="">Rivalries…</option></select>
       <select id="mode" aria-label="Scoring mode"><option value="pace">⚖️ % to goal</option><option value="straight">Straight up</option></select>
-      <button id="draw">🎲 Random draw</button><button id="refresh" class="go">Refresh scores</button></div></div>
+      <button id="draw">🎲 Random draw</button><button id="refresh" class="go">Refresh scores</button><button id="dReset" title="Remove the duel saved for this date">↺ Reset duel</button></div></div>
   <div id="arena"><div class="empty mute">Pick two stores to start the duel.</div></div>
 </div></header>
 
@@ -654,6 +654,21 @@ async function brRefresh(){
     brStatus('')}catch(e){brStatus(errText(e,'Supabase'),1)}
   brBusy=false;$('bRef').disabled=false;$('bRef').textContent='Refresh scores';brDraw()}
 $('bRef').onclick=brRefresh;
+/* Reset: double-tap to remove a saved duel (for the selected date) or the current cup */
+let dArmR=false,bArmR=false;
+$('dReset').onclick=async()=>{const d=$('day').value;
+  if(!duels[d]&&!$('sa').value&&!$('sb').value){status('No duel saved for '+nice(d)+'.',1);return}
+  if(!dArmR){dArmR=true;$('dReset').textContent='Tap again to remove the '+nice(d)+' duel';setTimeout(()=>{dArmR=false;$('dReset').textContent='↺ Reset duel'},5000);return}
+  dArmR=false;$('dReset').textContent='↺ Reset duel';
+  try{if(db&&duels[d])await db.doc('duels/'+d).delete();delete duels[d];state=null;$('sa').value='';$('sb').value='';
+    $('arena').innerHTML='<div class="empty mute">Duel reset. Pick two stores to start a new one.</div>';$('prev').innerHTML='—';hall();drawScout();status('The '+nice(d)+' duel was removed.')}
+  catch(e){status('Could not reset the duel. Try again.',1)}};
+$('bReset').onclick=async()=>{if(!BR){brStatus('No cup to reset.',1);return}
+  if(!bArmR){bArmR=true;$('bReset').textContent='Tap again to remove this cup';setTimeout(()=>{bArmR=false;$('bReset').textContent='↺ Reset cup'},5000);return}
+  bArmR=false;$('bReset').textContent='↺ Reset cup';const id=BR.id;
+  try{if(db)await db.doc('brackets/'+id).delete();delete BRS[id];BR=null;BD={};brFilled=false;brFillSetup();brDraw();brHist();brStatus('Cup removed. Set it up again whenever you\'re ready.')}
+  catch(e){brStatus('Could not reset the cup. Try again.',1)}};
+
 $('bk').addEventListener('click',e=>{const b=e.target.closest('[data-bx]');if(!b)return;brOpen=brOpen===b.dataset.bx?'':b.dataset.bx;brDraw()});
 async function brPost(fk){if(!BRC){brStatus('Launch a cup first.',1);return}
   if(!mcp){brStatus('Unlock the page first.',1);return}
