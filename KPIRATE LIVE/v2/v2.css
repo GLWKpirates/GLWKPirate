@@ -30,7 +30,7 @@ h1,h2,h3{font-family:var(--display);font-weight:700;margin:0;line-height:1.05;le
 .bottomnav{display:none}
 @media (max-width:760px){
   .mast .tabs{display:none}
-  .bottomnav{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));position:sticky;bottom:0;z-index:5;background:var(--chart);border-top:1px solid var(--rule);padding-bottom:env(safe-area-inset-bottom,0px)}
+  .bottomnav{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));position:sticky;bottom:0;z-index:5;background:var(--chart);border-top:1px solid var(--rule);padding-bottom:env(safe-area-inset-bottom,0px)}
   .bottomnav a{min-height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-decoration:none;font-size:10.5px;font-weight:600;letter-spacing:-.01em;color:var(--muted);white-space:nowrap}
   .bottomnav a svg{width:22px;height:22px;flex:none}
   .bottomnav a[aria-current="page"]{color:var(--navy);box-shadow:inset 0 3px 0 var(--signal)}
@@ -538,3 +538,18 @@ select{min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--
 .xlinks{display:flex;flex-wrap:wrap;gap:10px;padding-top:4px;padding-bottom:96px}
 .xlinks a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid var(--rule);border-radius:22px;background:var(--paper);color:var(--navy);font-weight:600;text-decoration:none}
 @media (min-width:901px){.xlinks{padding-bottom:32px}}
+
+/* At Risk */
+.grid.atr{min-width:560px}
+.grid.atr .r{text-align:left}
+.grid.atr5 .r{grid-template-columns:minmax(130px,1.5fr) minmax(90px,1fr) 80px 70px minmax(160px,1.7fr)}
+.grid.atr4 .r{grid-template-columns:minmax(130px,1.6fr) 80px 70px minmax(160px,1.7fr)}
+.atrhot{margin:0 0 14px;padding:12px 16px;border-radius:12px;background:rgba(242,183,5,.16);border:1px solid rgba(242,183,5,.55)}
+@media (max-width:600px){
+  .grid.atr{min-width:0}
+  .grid.atr .r{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .grid.atr .r>span:nth-child(1){grid-column:1/-1}
+  .grid.atr .r>span:nth-child(3){grid-column:auto;grid-row:auto;text-align:left;font-weight:400;font-size:14px}
+  .grid.atr .r>span:nth-child(3)::before{content:attr(data-l);display:block;font-size:11px;font-weight:600;color:var(--muted);margin-bottom:1px}
+  .grid.atr .r>span:last-child{grid-column:1/-1}
+}

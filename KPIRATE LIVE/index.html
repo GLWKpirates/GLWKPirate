@@ -249,6 +249,8 @@ button.stat-chip.sel{border-color:var(--gold); box-shadow:inset 0 0 0 1px var(--
 .atr-hot span{font-size:13px; color:var(--muted)}
 .opstable td.atr-amt{text-align:right; font-weight:700; font-variant-numeric:tabular-nums; color:#B3261E; white-space:nowrap}
 .atr-note{font-size:12.5px; color:var(--muted); margin:10px 0 0; line-height:1.5}
+.atr-store{margin-top:24px}
+.atr-h{font-family:var(--display); font-weight:800; font-size:22px; margin:0 0 4px}
 .opslegend{display:flex; flex-wrap:wrap; gap:14px; padding:10px 14px 0; font-size:12px; color:var(--muted)}
 .opslegend-item{display:inline-flex; align-items:center; gap:5px}
 .opslegend-item b.chk{font-size:14px; font-weight:700}
@@ -483,8 +485,8 @@ body.theme-command .ccv-note{font-size:13px;color:var(--muted);margin:10px 0 0}
 </style>
 <!-- Cincinnati uses the V2 design (v2/); its styles are only switched on while Cincinnati is showing. -->
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/big-shoulders-display@5/700.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/big-shoulders-display@5/800.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/public-sans@5/400.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/public-sans@5/600.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/public-sans@5/700.css">
-<link rel="stylesheet" id="v2css" href="v2/v2.css" media="not all">
-<script src="v2/v2.js?v=20261211b"></script>
+<link rel="stylesheet" id="v2css" href="v2/v2.css?v=20261218a" media="not all">
+<script src="v2/v2.js?v=20261218a"></script>
 </head>
 <body>
 <div id="app"></div>
@@ -1127,7 +1129,7 @@ body.theme-command .ccv-note{font-size:13px;color:var(--muted);margin:10px 0 0}
     var back = '<a class="back" href="#stores">← All stores</a>';
     if (!c) return back + sectionMissing('s:' + slug);
     var np = nameParts(c.title);
-    return back + '<div class="storehead"><div class="eyebrow">' + esc((np.st + ' ' + np.id).trim()) + (c.manager ? ' · Manager ' + esc(titleCase(c.manager)) : '') + '</div><h1>' + esc(np.name) + '</h1></div>' + (function(){ var rt = rtRowFor(c.title); return scorecard(c, rt, fiberOn() && storeSellsFiber(c.title, rt) ? { note: 'Fiber counts toward the Internet / TV goal.' } : null, fiberOn()); })() + histSection(c.title);
+    return back + '<div class="storehead"><div class="eyebrow">' + esc((np.st + ' ' + np.id).trim()) + (c.manager ? ' · Manager ' + esc(titleCase(c.manager)) : '') + '</div><h1>' + esc(np.name) + '</h1></div>' + (function(){ var rt = rtRowFor(c.title); return scorecard(c, rt, fiberOn() && storeSellsFiber(c.title, rt) ? { note: 'Fiber counts toward the Internet / TV goal.' } : null, fiberOn()); })() + atrStoreSection(c.title) + histSection(c.title);
   }
 
   /* ---------- Last 30 days (store page) ----------
@@ -1925,6 +1927,62 @@ body.theme-command .ccv-note{font-size:13px;color:var(--muted);margin:10px 0 0}
     return cinSec + otherSecs + foot;
   }
 
+
+  /* ---------- At Risk on district + store pages (no dollars: these pages aren't password-gated) ----------
+     One roster function for every district. Cincinnati sellers in the estimator take their status
+     from it; everyone else is checked against 7 new voice / 1 internet from the Actuals snapshot.
+     Shared with Cincinnati's V2 pages through window.KP_ATR. */
+  function atrPeople(stores){
+    var out = [];
+    ATR_ACT.forEach(function(r){
+      if (stores.indexOf(r[1]) === -1 || r[0] === 'Eugene Seitz') return;
+      var e = ATR_EST[r[0]], p = { name: r[0], store: r[1], nv: r[2], intv: r[3], vmin: 7, risk: false, need: '' }, parts = [];
+      if (e) {
+        p.vmin = e[0];
+        if (e[1] <= 0) {
+          p.risk = true;
+          if (e[2] > 0) p.need = '1 internet (AIA)';
+          else { var v = Math.max(0, e[0] - r[2]); if (v) parts.push(v + ' new voice'); if (e[3] === 0) parts.push('1 internet'); p.need = parts.join(' + ') || 'quality/other'; }
+        }
+      } else {
+        if (r[2] < 7) parts.push((7 - r[2]) + ' new voice'); if (r[3] < 1) parts.push('1 internet');
+        p.risk = parts.length > 0; p.need = parts.join(' + ');
+      }
+      out.push(p);
+    });
+    return out.sort(function(a, b){ return (b.risk - a.risk) || (a.nv + a.intv) - (b.nv + b.intv) || a.name.localeCompare(b.name); });
+  }
+  function atrStoreByNum(num){
+    var all = []; Object.keys(DOR_DISTRICT_STORES).forEach(function(k){ all = all.concat(DOR_DISTRICT_STORES[k]); });
+    return all.filter(function(s){ return s.slice(-(String(num).length + 1)) === '#' + num; })[0] || null;
+  }
+  window.KP_ATR = { snap: ATR_SNAP, people: atrPeople, store: atrStoreByNum, district: function(k){ return DOR_DISTRICT_STORES[k] || []; } };
+  function atrTable(people, showStore){
+    var head = ['Seller'].concat(showStore ? ['Store'] : []).concat(['New voice', 'Internet', 'Status']);
+    return '<div class="opstable-wrap"><table class="opstable"><thead><tr>' + head.map(function(h){ return '<th>' + esc(h) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      people.map(function(p){
+        return '<tr><td>' + esc(p.name) + '</td>' + (showStore ? '<td>' + esc(atrShortStore(p.store)) + '</td>' : '') + '<td>' + p.nv + ' / ' + p.vmin + '</td><td>' + p.intv + '</td>' +
+          (p.risk ? '<td class="chk-no">Needs ' + esc(p.need) + '</td>' : '<td class="chk-yes">\u2713 On track</td>') + '</tr>';
+      }).join('') + '</tbody></table></div>';
+  }
+  function viewDistrictAtRisk(){
+    var people = atrPeople(DOR_DISTRICT_STORES[state.district] || []);
+    var risk = people.filter(function(p){ return p.risk; }), ok = people.filter(function(p){ return !p.risk; });
+    if (!people.length) return '<p class="note">No sellers found for this district in the ' + esc(ATR_SNAP) + ' snapshot.</p>';
+    return '<div class="atr-band"><div class="atr-big"><span class="atr-figure">' + risk.length + ' of ' + people.length + '</span><span class="atr-cap">sellers are short of a bonus qualifier this month &middot; snapshot ' + esc(ATR_SNAP) + '</span></div></div>' +
+      (risk.length ? atrTable(risk, true) : '<p class="note">Everyone meets the minimums.</p>') +
+      (ok.length ? '<p class="atr-note"><b>On track (' + ok.length + '):</b> ' + ok.map(function(p){ return esc(p.name); }).join(', ') + '.</p>' : '') +
+      '<p class="atr-note">' + (state.district === 'cincinnati' ? 'Status comes from the Personal Bonus Estimator.' : 'Based on posted new voice and internet in the market Actuals report, against the 7 new voice / 1 internet minimum.') +
+      ' A seller who is short of a minimum is not paid bonus for the month until they clear it.</p>';
+  }
+  function atrStoreSection(title){
+    var m = /#\s*(\d+)/.exec(String(title || '')); if (!m) return '';
+    var st = atrStoreByNum(m[1]); if (!st) return '';
+    var people = atrPeople([st]); if (!people.length) return '';
+    var risk = people.filter(function(p){ return p.risk; }).length;
+    return '<section class="atr-store"><h2 class="atr-h">At Risk</h2><p class="atr-note" style="margin:0 0 8px">' + risk + ' of ' + people.length + ' sellers short of a bonus qualifier &middot; snapshot ' + esc(ATR_SNAP) + '</p>' + atrTable(people, false) + '</section>';
+  }
+
   function viewCommandCenterPlaceholder(tab){
     var label = CC_PLACEHOLDER_LABEL[tab] || tab;
     return '<div class="cc-card" style="text-align:center;padding:40px 20px;cursor:default">' +
@@ -2049,7 +2107,7 @@ body.theme-command .ccv-note{font-size:13px;color:var(--muted);margin:10px 0 0}
   }
 
   function ccNav(tab){
-    return '<nav class="nav" aria-label="Command Center sections"><div class="nav-in">' + CC_NAV.map(function(n){
+    return '<nav class="nav" aria-label="Command Center sections"><div class="nav-in' + (CC_NAV.length > 8 ? ' n' + Math.min(CC_NAV.length, 11) : '') + '">' + CC_NAV.map(function(n){
       return '<a href="#' + n[0] + '"' + (n[0] === tab ? ' aria-current="page"' : '') + '>' + CC_ICON[n[0]] + '<span>' + n[1] + '</span></a>';
     }).join('') + '</div></nav>';
   }
@@ -2411,7 +2469,7 @@ body.theme-command .ccv-note{font-size:13px;color:var(--muted);margin:10px 0 0}
   var GLOBE = '<circle cx="12" cy="12" r="8.5"/><ellipse cx="12" cy="12" rx="3.6" ry="8.5"/>' +
     '<path d="M3.5 12h17M4.8 7.2h14.4M4.8 16.8h14.4"/>';
   var CHEST ='<svg class="chest" viewBox="0 0 24 24" role="img" aria-label="90% or more reached"><path d="M3 11V9a6 6 0 016-6h6a6 6 0 016 6v2"/><rect x="3" y="11" width="18" height="9" rx="1.5"/><path d="M3 14.5h18"/><rect x="10.3" y="12.6" width="3.4" height="4.2" rx=".7"/></svg>';
-  var ICON = { dayssince: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/><path d="M12 12v3.2l2 1.3"/></svg>', coaching: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h9a4 4 0 010 8H9l-3 3v-3.3A4 4 0 014 13z"/><circle cx="17" cy="6" r="2.5"/><path d="M14 13l1.5 1.5L19 11"/></svg>', bounty: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2.5h14v19H5z"/><path d="M8 5.5h8"/><circle cx="12" cy="11" r="3"/><path d="M8 18.5c.6-2 2.2-3.2 4-3.2s3.4 1.2 4 3.2"/></svg>',
+  var ICON = { 'at-risk': '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20z"/><path d="M12 10v4"/><path d="M12 17v.5"/></svg>', dayssince: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/><path d="M12 12v3.2l2 1.3"/></svg>', coaching: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h9a4 4 0 010 8H9l-3 3v-3.3A4 4 0 014 13z"/><circle cx="17" cy="6" r="2.5"/><path d="M14 13l1.5 1.5L19 11"/></svg>', bounty: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2.5h14v19H5z"/><path d="M8 5.5h8"/><circle cx="12" cy="11" r="3"/><path d="M8 18.5c.6-2 2.2-3.2 4-3.2s3.4 1.2 4 3.2"/></svg>',
     overview: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2"/><path d="M12 1.5v21M1.5 12h21M4.6 4.6l14.8 14.8M19.4 4.6L4.6 19.4"/></svg>',
     stores: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v9M12 5l5 2.5-5 2.5"/><path d="M3 15h18l-2.5 5.5h-13z"/><path d="M6 15l-1-4M18 15l1-4"/></svg>',
     rankings: '<svg viewBox="0 0 24 24" aria-hidden="true">' + SKULL + '</svg>',
@@ -2620,7 +2678,7 @@ body.theme-command .ccv-note{font-size:13px;color:var(--muted);margin:10px 0 0}
       return '<button type="button" data-ccdaysdist="' + k + '" aria-pressed="' + (k === pick) + '">' + esc(dssDistName(k)) + '</button>'; }).join('') + '</div>';
     return out + dssCards(all.filter(function(s){ return s.dist === pick; }), false, 0);
   }
-  var NAV = [['overview','Overview'],['stores','Stores'],['rankings','Rankings'],['needs','Daily needs'],['dailyops','Daily Ops Review'],['cescorecard','CE Scorecard'],['bounty','Bounty Hunter'],['coaching','Coachings'],['dayssince','Days Since Sold']];
+  var NAV = [['overview','Overview'],['stores','Stores'],['rankings','Rankings'],['needs','Daily needs'],['at-risk','At Risk'],['dailyops','Daily Ops Review'],['cescorecard','CE Scorecard'],['bounty','Bounty Hunter'],['coaching','Coachings'],['dayssince','Days Since Sold']];
   function route(){
     var h = (location.hash || '').replace(/^#/, '');
     if (/^store-/.test(h)) return { name: 'store', slug: h.slice(6), tab: 'stores' };
@@ -2698,13 +2756,14 @@ body.theme-command .ccv-note{font-size:13px;color:var(--muted);margin:10px 0 0}
     else if (r.name === 'cescorecard') body = viewCEScorecard();
     else if (r.name === 'cescorecard-store') body = viewCEScorecardStore(r.slug);
     else if (r.name === 'bounty') body = state.district === 'cincinnati' ? viewBounty() : viewOverview(); else if (r.name === 'coaching') body = state.district === 'cincinnati' ? viewCoaching() : viewOverview(); else if (r.name === 'dayssince') body = viewDaysSince(); else if (r.name === 'dailyops') body = viewDailyOps();
+    else if (r.name === 'at-risk') body = viewDistrictAtRisk();
     else body = viewNeeds();
     var u = isMock() ? '' : updated();
     app.innerHTML =
       '<header class="top"><div class="wrap"><div class="top-l"><div class="brand"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true">' + (state.district === 'kpod-goats' ? GOAT : isATT() ? GLOBE : SKULL) + '</svg>' + esc(districtDisplayName()) + '</div><div class="sub">' + esc(sectionLabel(r)) + (isMock() ? ' · Preview build' : '') + '</div>' + (state.cameFrom === 'control-center' ? '<button type="button" class="switch-district" data-act="back-to-cc">← Command Center</button>' : '<button type="button" class="switch-district" data-act="switch-district">← Best Team In Wireless</button>') + '</div>' +
       '<div class="tools">' + (isMock() ? '' : ((u ? '<span>Updated ' + esc(u) + '</span>' : '') + '<button class="icon-btn' + (state.refreshing ? ' spin' : '') + '" type="button" data-act="refresh" aria-label="Refresh numbers"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg></button>')) + '</div></div></header>' +
       '<main class="wrap">' + body + '</main>' +
-      '<nav class="nav" aria-label="Sections"><div class="nav-in' + (state.district === 'cincinnati' ? ' n11' : '') + '">' + NAV.filter(function(n){
+      '<nav class="nav" aria-label="Sections"><div class="nav-in' + (function(){ var n = NAV.filter(function(x){ return (x[0] !== 'cescorecard' && x[0] !== 'bounty' && x[0] !== 'coaching') || state.district === 'cincinnati'; }).length + (state.district === 'sw-michigan' ? 1 : 0) + 2; return n > 8 ? ' n' + Math.min(n, 11) : ''; })() + '">' + NAV.filter(function(n){
         return (n[0] !== 'cescorecard' && n[0] !== 'bounty' && n[0] !== 'coaching') || state.district === 'cincinnati';
       }).map(function(n){
         return '<a href="#' + n[0] + '"' + (r.tab === n[0] ? ' aria-current="page"' : '') + '>' + (isATT() ? ICON_STD : ICON)[n[0]] + '<span>' + n[1] + '</span></a>';

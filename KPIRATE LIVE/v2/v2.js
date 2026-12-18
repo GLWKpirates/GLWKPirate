@@ -89,10 +89,11 @@ var OPS_OBS_ITEMS = {
 var KP_LIVE = null;
 function KP_START() {
   'use strict';
-  var NAV = [['today', 'Today'], ['stores', 'Stores'], ['rankings', 'Rankings'], ['needs', 'Needs'], ['streaks', 'Streaks'], ['ops', 'Daily ops'], ['coaching', 'Coachings'], ['bounty', 'UKG']];
+  var NAV = [['today', 'Today'], ['stores', 'Stores'], ['rankings', 'Rankings'], ['needs', 'Needs'], ['atrisk', 'At Risk'], ['streaks', 'Streaks'], ['ops', 'Daily ops'], ['coaching', 'Coachings'], ['bounty', 'UKG']];
   // Phone tab bar: every section, with short labels.
-  var BNAV = [['today', 'Today'], ['stores', 'Stores'], ['rankings', 'Ranks'], ['needs', 'Needs'], ['streaks', 'Streaks'], ['ops', 'Ops'], ['coaching', 'Coach'], ['bounty', 'UKG']];
+  var BNAV = [['today', 'Today'], ['stores', 'Stores'], ['rankings', 'Ranks'], ['needs', 'Needs'], ['atrisk', 'Risk'], ['streaks', 'Streaks'], ['ops', 'Ops'], ['coaching', 'Coach'], ['bounty', 'UKG']];
   var BICON = {"today": "<svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 15a8 8 0 0 1 16 0\"/><path d=\"M12 15l4-5\"/><circle cx=\"12\" cy=\"15\" r=\"1.4\" fill=\"currentColor\"/></svg>", "stores": "<svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 10l1.5-5h13L20 10\"/><path d=\"M4 10h16v1a2.5 2.5 0 0 1-5 0 2.5 2.5 0 0 1-5 0 2.5 2.5 0 0 1-5 0z\"/><path d=\"M5.5 13v6h13v-6\"/><path d=\"M10 19v-4h4v4\"/></svg>", "rankings": "<svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M8 21h8\"/><path d=\"M12 17v4\"/><path d=\"M7 4h10v5a5 5 0 0 1-10 0z\"/><path d=\"M7 6H4.5a2.5 2.5 0 0 0 2.6 3.4M17 6h2.5a2.5 2.5 0 0 1-2.6 3.4\"/></svg>", "needs": "<svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"8\"/><circle cx=\"12\" cy=\"12\" r=\"4.5\"/><circle cx=\"12\" cy=\"12\" r=\"1.2\" fill=\"currentColor\"/></svg>", "streaks": "<svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2.2 1.2-3.6 2.3-4.6.2 1.5.9 2.6 2 3.1C11 9 11.2 5.7 12 3z\"/></svg>", "ops": "<svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"5\" y=\"4\" width=\"14\" height=\"17\" rx=\"2\"/><path d=\"M9 4.5V3h6v1.5\"/><path d=\"M8.5 11l2 2 4-4\"/><path d=\"M8.5 17h7\"/></svg>", "coaching": "<svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 6h10a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H9l-4 3z\"/><path d=\"M17 10h2a1 1 0 0 1 1 1v8l-3-2h-5\"/></svg>", "bounty": "<svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"8\"/><path d=\"M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4\"/><circle cx=\"12\" cy=\"12\" r=\"2\"/></svg>"};
+  BICON.atrisk = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 20h20z"/><path d="M12 10v4"/><path d="M12 17v.5"/></svg>';
   var MORE = ['rankings', 'needs', 'streaks', 'bounty'];
   var TP = TODAY.split('-'), DAYS_IN_MONTH = new Date(Date.UTC(+TP[0], +TP[1], 0)).getUTCDate(), DAY_OF_MONTH = +TP[2];
   var DLEFT = Math.max(1, DAYS_IN_MONTH - DAY_OF_MONTH + 1); // today through month end
@@ -613,6 +614,34 @@ function KP_START() {
       '</div></section>';
   }
 
+
+  /* ---------- At Risk (who's short of a bonus qualifier; data and rules shared from index.html via window.KP_ATR) ---------- */
+  function atrGrid(people, showStore) {
+    var head = '<div class="r h" role="row"><span>Seller</span>' + (showStore ? '<span>Store</span>' : '') + '<span>New voice</span><span>Internet</span><span>Status</span></div>';
+    return '<div class="tbl"><div class="grid atr ' + (showStore ? 'atr5' : 'atr4') + '" role="table" aria-label="Bonus qualifier status">' + head + people.map(function (p) {
+      var m = /#(\d+)$/.exec(p.store);
+      return '<div class="r" role="row"><span>' + esc(p.name) + '</span>' + (showStore ? '<span>' + esc(m ? SN(m[1]) : p.store) + '</span>' : '') + '<span>' + p.nv + ' / ' + p.vmin + '</span><span>' + p.intv + '</span>' +
+        (p.risk ? '<span class="rd">Needs ' + esc(p.need) + '</span>' : '<span class="g">On track</span>') + '</div>';
+    }).join('') + '</div></div>';
+  }
+  function viewAtRisk() {
+    var A = window.KP_ATR;
+    if (!A) return '<section class="sec"><p class="muted">At Risk isn\'t available right now.</p></section>';
+    var people = A.people(A.district('cincinnati')), risk = people.filter(function (p) { return p.risk; }), ok = people.filter(function (p) { return !p.risk; });
+    var oneNet = risk.filter(function (p) { return p.need === '1 internet (AIA)'; });
+    return '<section class="sec"><div class="sechead"><h1 style="font-size:34px">At Risk</h1><p>' + risk.length + ' of ' + people.length + ' sellers are short of a bonus qualifier. Snapshot ' + esc(A.snap) + '.</p></div>' +
+      (oneNet.length ? '<p class="atrhot"><b>' + oneNet.length + (oneNet.length === 1 ? ' seller is' : ' sellers are') + ' one internet away:</b> ' + oneNet.map(function (p) { return esc(p.name); }).join(', ') + '. A home internet check on every guest clears them.</p>' : '') +
+      (risk.length ? atrGrid(risk, true) : '<p class="muted">Everyone meets the minimums.</p>') + '</section>' +
+      (ok.length ? '<section class="sec"><div class="sechead"><h2>On track</h2><p>' + ok.length + ' sellers meet the minimums</p></div>' + atrGrid(ok, true) + '</section>' : '') +
+      '<p class="muted small" style="margin-top:18px">Status comes from the Personal Bonus Estimator. A seller who is short of the new voice or internet minimum is not paid bonus for the month until they clear it.</p>';
+  }
+  function atRiskStore(s) {
+    var A = window.KP_ATR; if (!A) return '';
+    var st = A.store(s); if (!st) return '';
+    var people = A.people([st]); if (!people.length) return '';
+    var risk = people.filter(function (p) { return p.risk; }).length;
+    return '<section class="sec"><div class="sechead"><h2>At Risk</h2><p>' + risk + ' of ' + people.length + ' sellers short of a bonus qualifier. Snapshot ' + esc(A.snap) + '.</p></div>' + atrGrid(people, false) + '</section>';
+  }
   /* ---------- router ---------- */
   function route() { var h = (location.hash || '#today').slice(1); return h; }
   function render() {
@@ -623,7 +652,7 @@ function KP_START() {
     if (opsStore) h = 'ops';
     var known = NAV.some(function (n) { return n[0] === h; }) || h === 'more';
     var tab = /^store-/.test(h) ? 'stores' : (known ? h : 'today');
-    var body = /^store-/.test(h) ? viewStore(h.slice(6)) : h === 'stores' ? viewStores() : h === 'rankings' ? viewRankings() : h === 'needs' ? viewNeeds() : h === 'streaks' ? viewStreaks() :
+    var body = /^store-/.test(h) ? viewStore(h.slice(6)) + (STORES[h.slice(6)] ? atRiskStore(h.slice(6)) : '') : h === 'atrisk' ? viewAtRisk() : h === 'stores' ? viewStores() : h === 'rankings' ? viewRankings() : h === 'needs' ? viewNeeds() : h === 'streaks' ? viewStreaks() :
       h === 'ops' ? viewOps() : h === 'coaching' ? viewCoaching() : h === 'bounty' ? viewBounty() : h === 'more' ? viewMore() : viewToday();
     document.getElementById('v2app').innerHTML = body;
     var link = function (n, cur) { return '<a href="#' + n[0] + '"' + (cur ? ' aria-current="page"' : '') + '>' + n[1] + '</a>'; };
