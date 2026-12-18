@@ -1042,7 +1042,7 @@ body.theme-command::before{background:var(--bg)}
     var back = '<a class="back" href="#stores">← All stores</a>';
     if (!c) return back + sectionMissing('s:' + slug);
     var np = nameParts(c.title);
-    return back + '<div class="storehead"><div class="eyebrow">' + esc((np.st + ' ' + np.id).trim()) + (c.manager ? ' · Manager ' + esc(titleCase(c.manager)) : '') + '</div><h1>' + esc(np.name) + '</h1></div>' + (function(){ var rt = rtRowFor(c.title); return scorecard(c, rt, fiberOn() && storeSellsFiber(c.title, rt) ? { note: 'Fiber counts toward the Internet / TV goal.' } : null); })() + histSection(c.title);
+    return back + '<div class="storehead"><div class="eyebrow">' + esc((np.st + ' ' + np.id).trim()) + (c.manager ? ' · Manager ' + esc(titleCase(c.manager)) : '') + '</div><h1>' + esc(np.name) + '</h1></div>' + (function(){ var rt = rtRowFor(c.title); return scorecard(c, rt, fiberOn() && storeSellsFiber(c.title, rt) ? { note: 'Fiber counts toward the Internet / TV goal.' } : null, fiberOn()); })() + histSection(c.title);
   }
 
   /* ---------- Last 30 days (store page) ----------
