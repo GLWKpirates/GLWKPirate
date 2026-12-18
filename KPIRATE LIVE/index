@@ -575,7 +575,7 @@ body.theme-command::before{background:var(--bg)}
   var app = document.getElementById('app');
   var data = {}, stamps = {}, errors = {};
   var state = { gate: 'loading', tier: 100, refreshing: false, cescOpen: {}, district: null, cameFrom: null, ccUnlocked: false, ccPwError: false, ccOpsDistrict: 'market', ccOpsCat: null, ccOpsTableDist: {}, ccFloorView: 'market' };
-  var CC_PASSWORD = 'BTIW2027';
+  var CC_PASSWORD = null; // old copy: Command Center unlock now happens on the live page only
   (function(){
     try { if (sessionStorage.getItem('ccUnlocked') === '1') state.ccUnlocked = true; } catch (e) {}
   })();

@@ -687,7 +687,6 @@ body.theme-command .ccv-note{font-size:13px;color:var(--muted);margin:10px 0 0}
   var app = document.getElementById('app');
   var data = {}, stamps = {}, errors = {};
   var state = { gate: 'loading', tier: 100, refreshing: false, cescOpen: {}, district: null, cameFrom: null, ccUnlocked: false, ccPwError: false, ccOpsDistrict: 'market', ccOpsCat: null, ccOpsTableDist: {}, ccFloorView: 'market', ccDaysView: 'market', ccDaysDist: 'cincinnati' };
-  var CC_PASSWORD = 'BTIW2027';
   (function(){
     try { if (sessionStorage.getItem('ccUnlocked') === '1') state.ccUnlocked = true; } catch (e) {}
   })();
@@ -2637,18 +2636,24 @@ body.theme-command .ccv-note{font-size:13px;color:var(--muted);margin:10px 0 0}
     e.preventDefault();
     var input = f.querySelector('#cc-pw');
     var val = input ? input.value : '';
-    if (val === CC_PASSWORD) {
-      state.ccUnlocked = true;
-      state.ccPwError = false;
-      try { sessionStorage.setItem('ccUnlocked', '1'); } catch (err) {}
-    } else {
-      state.ccPwError = true;
-    }
-    render();
-    if (state.ccUnlocked === false) {
-      var retry = document.getElementById('cc-pw');
-      if (retry) retry.focus();
-    }
+    var btn = f.querySelector('button[type="submit"]'); if (btn) { btn.disabled = true; btn.textContent = 'Checking…'; }
+    // The password is checked on the server (netlify/functions/ccauth.js), never stored in this page.
+    fetch('/.netlify/functions/ccauth', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pw: val }) })
+      .then(function(r){ return r.ok; }).catch(function(){ return false; })
+      .then(function(ok){
+        if (ok) {
+          state.ccUnlocked = true;
+          state.ccPwError = false;
+          try { sessionStorage.setItem('ccUnlocked', '1'); } catch (err) {}
+        } else {
+          state.ccPwError = true;
+        }
+        render();
+        if (state.ccUnlocked === false) {
+          var retry = document.getElementById('cc-pw');
+          if (retry) retry.focus();
+        }
+      });
   });
 
   render();
