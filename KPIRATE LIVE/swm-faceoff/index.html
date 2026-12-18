@@ -3,17 +3,14 @@
 <title>Face-Off · Southwest Michigan</title>
 <meta name="theme-color" content="#0b1622">
 
-<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Pirata+One&family=Barlow+Condensed:wght@600;800&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
 <style>
-/* VOICE: rowdy, game-night, pirate crew banter — but the numbers are exact
-   IDEA: a naval duel at night — two ships, one rope, broadsides fired round by round
-   PICTURE: the scoreboard as a tug-of-war rope with the anchor knot sliding toward the leader
-   COLOUR and TYPE: night sea #0b1622, port crimson vs starboard blue, brass accent; Pirata One + Barlow Condensed
-   LAYOUT: scoreboard first, rounds below, then the Teams cannon, rules, and the hall of plunder */
+/* Southwest Michigan Face-Off: same game as Cincinnati's, without the pirate theme (that's Cincinnati's own).
+   Two stores, one rope; red vs blue; Barlow Condensed headings. */
 :root{color-scheme:dark;--bg:#0b1622;--deep:#071019;--card:#12212f;--line:#22374a;--ink:#eef3f7;--mute:#8fa5b8;--a:#e0453a;--b:#2f8fe0;--brass:#e6b450}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:'Pirata One',serif;font-weight:400;line-height:1.05;margin:0;text-wrap:balance}
+h1,h2,h3{font-family:'Barlow Condensed',sans-serif;font-weight:800;letter-spacing:.01em;line-height:1.05;margin:0;text-wrap:balance}
 .band{padding:clamp(24px,4vw,56px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
 button,select,input{font:600 16px Barlow,sans-serif;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 14px}
 button{cursor:pointer}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
@@ -40,18 +37,18 @@ body.br .vd{display:none!important}body:not(.br) .vb{display:none!important}
 .tm+.tm{border-top:1px solid var(--line)}
 .tm .dot{width:10px;height:10px;border-radius:50%;flex:none}
 .tn{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.15}
-.tn b{font:400 21px/1.05 'Pirata One',serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tn small{color:var(--mute);font-size:13px}
+.tn b{font:800 21px/1.05 'Barlow Condensed',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tn small{color:var(--mute);font-size:13px}
 .tp{font-size:28px;min-width:2ch;text-align:right}
 .tm.w{background:linear-gradient(90deg,rgba(230,180,80,.18),transparent)}.tm.w .tp,.tm.w b{color:var(--brass)}
 .tm.l{opacity:.4}.tm.l b{text-decoration:line-through;text-decoration-thickness:1px}
 .tm.ld .tp{color:var(--brass)}.tm.tbd b{color:var(--mute)}
 button.tm{width:100%;min-height:0;border:0;background:transparent;text-align:left;font:inherit;color:inherit;border-radius:0}button.tm:hover{background:rgba(255,255,255,.04)}
 .dd{background:var(--deep);border:1px solid var(--line);border-radius:12px;margin-top:6px;padding:6px 12px;font-size:14px}
-.dd .dh{display:flex;justify-content:space-between;gap:8px;font:400 17px/1.2 'Pirata One',serif;padding:4px 0 6px}
+.dd .dh{display:flex;justify-content:space-between;gap:8px;font:800 17px/1.2 'Barlow Condensed',sans-serif;padding:4px 0 6px}
 .dd .r{display:grid;grid-template-columns:1fr 1fr;gap:0 8px;padding:5px 0;border-top:1px solid var(--line);line-height:1.3}
 .dd .r b{grid-column:1/-1;font:800 14px 'Barlow Condensed',sans-serif;color:var(--mute)}.dd .r span:last-child{text-align:right}.dd .win{color:var(--brass);font-weight:700}
 .champ{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:8px;padding:18px;border:1px solid #6b5420;border-radius:14px;background:radial-gradient(circle at 50% 35%,rgba(230,180,80,.2),transparent 70%)}
-.champ .cn{font:400 clamp(30px,3.4vw,42px)/1 'Pirata One',serif;color:var(--brass)}
+.champ .cn{font:800 clamp(30px,3.4vw,42px)/1 'Barlow Condensed',sans-serif;color:var(--brass)}
 @media(min-width:901px){.c0 .mt::after,.c1 .mt::after,.c2 .mt::after{content:'';position:absolute;left:100%;top:50%;width:clamp(14px,2.2vw,26px);border-top:2px solid var(--line)}}
 @media(max-width:900px){.bk{grid-template-columns:1fr 1fr}}@media(max-width:600px){.bk{grid-template-columns:1fr}}
 #bSetup summary{cursor:pointer;list-style:none;display:flex;flex-wrap:wrap;gap:10px;align-items:baseline;min-height:44px}
@@ -59,10 +56,10 @@ button.tm{width:100%;min-height:0;border:0;background:transparent;text-align:lef
 .setup{display:grid;gap:14px;margin-top:14px}.setup label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mute)}
 .slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
 .mrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center;background:var(--deep);border-radius:10px;padding:8px 10px}
-.mlab{font:800 14px 'Barlow Condensed',sans-serif;color:var(--mute)}.vsm{font-family:'Pirata One',serif;color:var(--brass)}
+.mlab{font:800 14px 'Barlow Condensed',sans-serif;color:var(--mute)}.vsm{font-family:'Barlow Condensed',sans-serif;font-weight:800;color:var(--brass)}
 @media(max-width:420px){.mrow{grid-template-columns:1fr}.vsm{text-align:center}}
 </style>
-<nav class="tabs" role="tablist" aria-label="Game mode"><button role="tab" id="tabDuel" aria-selected="true">⚔️ Duel</button><button role="tab" id="tabBr" aria-selected="false">🏆 Armada Cup</button><button role="tab" id="tabBs" aria-selected="false" hidden>🚢 Battleship Week</button></nav>
+<nav class="tabs" role="tablist" aria-label="Game mode"><button role="tab" id="tabDuel" aria-selected="true">⚔️ Duel</button><button role="tab" id="tabBr" aria-selected="false">🏆 District Cup</button><button role="tab" id="tabBs" aria-selected="false" hidden>🚢 Battleship Week</button></nav>
 <style>
 .vbs{display:none!important}
 body.bs .vd,body.bs .vb{display:none!important}body:not(.bs) .vbs{display:none!important}
@@ -81,7 +78,7 @@ body.bs .vd,body.bs .vb{display:none!important}body:not(.bs) .vbs{display:none!i
 .sea button:disabled{cursor:default}
 .gun{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .gun button{min-height:58px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;text-align:left;padding:6px 12px;line-height:1.15}
-.gun button b{font:400 20px 'Pirata One',serif}.gun button small{font-size:13px;color:var(--mute);font-weight:600}
+.gun button b{font:800 20px 'Barlow Condensed',sans-serif}.gun button small{font-size:13px;color:var(--mute);font-weight:600}
 .gun button.on{border-color:var(--brass);background:#2a2212}.gun button.zero{opacity:.55}
 .fleet{display:grid;gap:6px;margin-top:14px}
 .fleet div{display:flex;justify-content:space-between;gap:8px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 12px}
@@ -134,27 +131,27 @@ body.bs .vd,body.bs .vb{display:none!important}body:not(.bs) .vbs{display:none!i
 
 
 <header class="band hero vb"><div class="wrap">
-  <div class="top"><div><h1>Armada Cup</h1><div class="mute">All eight crews. Three rounds. One flag left flying.</div></div>
+  <div class="top"><div><h1>District Cup</h1><div class="mute">Eight stores. Three rounds. One champion.</div></div>
     <div class="ctl"><button id="bRef" class="go">Refresh scores</button></div></div>
   <div id="bHead" class="taunt" style="margin:0 0 18px"></div>
   <div class="bk" id="bk"></div>
 </div></header>
 
 <section class="band vb"><div class="wrap">
-  <details id="bSetup" class="card"><summary><span style="font:400 30px/1 'Pirata One',serif;color:var(--brass)">Cup setup</span><span class="mute">Dates, scoring and the opening duels</span></summary>
+  <details id="bSetup" class="card"><summary><span style="font:800 30px/1 'Barlow Condensed',sans-serif;color:var(--brass)">Cup setup</span><span class="mute">Dates, scoring and the opening duels</span></summary>
     <div class="setup">
       <div class="row"><label>Quarterfinals<input type="date" id="bd1"></label><label>Semifinals<input type="date" id="bd2"></label><label>Championship<input type="date" id="bd3"></label>
         <label>Scoring<select id="bmode"><option value="pace">⚖️ % to goal</option><option value="straight">Straight up</option></select></label></div>
       <div class="row"><button id="bSeedForm">📈 Seed by form</button><button id="bSeedRand">🎲 Random draw</button></div>
-      <p class="mute" id="bSeedNote" style="margin:0;font-size:14px">Seed by form puts the hottest crew against the coldest, so the two best can only meet in the final. Or swap any store by hand.</p>
+      <p class="mute" id="bSeedNote" style="margin:0;font-size:14px">Seed by form puts the hottest store against the coldest, so the two best can only meet in the final. Or swap any store by hand.</p>
       <div id="bSlots" class="slots"></div>
-      <div class="row"><button id="bLaunch" class="go">⚓ Launch the cup</button><span id="bSetMsg" class="mute"></span></div>
+      <div class="row"><button id="bLaunch" class="go">Launch the cup</button><span id="bSetMsg" class="mute"></span></div>
     </div></details>
 </div></section>
 
 <section class="band cannon vb"><div class="wrap cg">
   <div class="stack2">
-    <h2 style="font-size:34px">Fire the cannon</h2>
+    <h2 style="font-size:34px">Share the results</h2>
     <p class="mute" style="margin:0">Makes a picture of the whole bracket you can paste into Teams. Grab one through the day, then ring the final bell to close the round and send the winners through.</p>
     <select id="bChat" hidden></select>
     <div class="row"><button id="bPost" class="go">📸 Results image</button><button id="bFinal">🔔 Final bell</button><button id="bCopy">Copy text</button></div>
@@ -167,7 +164,7 @@ body.bs .vd,body.bs .vb{display:none!important}body:not(.bs) .vbs{display:none!i
 </div></section>
 
 <section class="band vb"><div class="wrap two">
-  <div class="card"><h3>Articles of the cup</h3><ol class="rules" id="bRules"></ol></div>
+  <div class="card"><h3>Cup rules</h3><ol class="rules" id="bRules"></ol></div>
   <div class="card"><h3>Cup winners</h3><div id="bHist"><span class="mute">No cups settled yet.</span></div></div>
 </div></section>
 
@@ -179,10 +176,10 @@ body.bs .vd,body.bs .vb{display:none!important}body:not(.bs) .vbs{display:none!i
 .board{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:clamp(10px,3vw,32px);align-items:center}
 .side{display:flex;gap:14px;align-items:center}.side.b{flex-direction:row-reverse;text-align:right}
 .side svg{width:clamp(46px,8vw,78px);flex:none}
-.sn{font-family:'Pirata One',serif;font-size:clamp(28px,4.4vw,48px);line-height:1}
+.sn{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:clamp(28px,4.4vw,48px);line-height:1}
 .sm{color:var(--mute);font-size:15px}
 .pts{font-size:clamp(64px,12vw,132px);line-height:.9}.a .pts{color:var(--a)}.b .pts{color:var(--b)}
-.vs{font-family:'Pirata One';font-size:30px;color:var(--brass);text-align:center}
+.vs{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:30px;color:var(--brass);text-align:center}
 .rope{position:relative;height:30px;margin:26px 0 8px;border-radius:15px;overflow:hidden;display:flex;background:var(--deep);border:1px solid var(--line)}
 .rope i{display:block;height:100%;transition:width .8s cubic-bezier(.3,1.4,.5,1)}
 .rope .ra{background:linear-gradient(90deg,#8e1f18,var(--a))}.rope .rb{background:linear-gradient(90deg,var(--b),#174e86)}
@@ -194,7 +191,7 @@ body.bs .vd,body.bs .vb{display:none!important}body:not(.bs) .vbs{display:none!i
 <header class="band hero vd"><div class="wrap">
   <div class="top"><div><h1>Face-Off</h1><div class="mute">Two stores. One day. Bragging rights only.</div></div>
     <div class="ctl"><input type="date" id="day" aria-label="Duel date">
-      <select id="sa" aria-label="Port side store"></select><select id="sb" aria-label="Starboard side store"></select>
+      <select id="sa" aria-label="Red store"></select><select id="sb" aria-label="Blue store"></select>
       <select id="preset" aria-label="Rivalry presets"><option value="">Rivalries…</option></select>
       <select id="mode" aria-label="Scoring mode"><option value="pace">⚖️ % to goal</option><option value="straight">Straight up</option></select>
       <button id="draw">🎲 Random draw</button><button id="refresh" class="go">Refresh scores</button></div></div>
@@ -209,7 +206,7 @@ body.bs .vd,body.bs .vb{display:none!important}body:not(.bs) .vbs{display:none!i
 .sc:hover{border-color:#3a5876}.sc.pa{border-color:var(--a);box-shadow:inset 0 0 0 1px var(--a)}.sc.pb{border-color:var(--b);box-shadow:inset 0 0 0 1px var(--b)}
 .sc .tag{position:absolute;top:10px;right:12px;font:800 13px 'Barlow Condensed';letter-spacing:.02em;padding:2px 8px;border-radius:6px}
 .sc.pa .tag{background:var(--a)}.sc.pb .tag{background:var(--b)}
-.sc .nm{font:400 26px/1 'Pirata One',serif}.sc .cap{color:var(--mute);font-size:14px;margin:2px 0 10px}
+.sc .nm{font:800 26px/1 'Barlow Condensed',sans-serif}.sc .cap{color:var(--mute);font-size:14px;margin:2px 0 10px}
 .kp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;text-align:center}
 .kp div{background:var(--deep);border-radius:8px;padding:6px 2px}.kp b{display:block;font:800 22px/1.1 'Barlow Condensed'}.kp small{display:block;font-size:12px;color:var(--mute)}
 .kp i{display:block;font-style:normal;font-size:13px;margin-top:2px}
@@ -218,7 +215,7 @@ body.bs .vd,body.bs .vb{display:none!important}body:not(.bs) .vbs{display:none!i
 .rec{display:flex;justify-content:space-between;gap:8px;margin-top:10px;font-size:14px;color:var(--mute)}
 </style>
 <section class="band scout vd"><div class="wrap">
-  <div class="sh"><div><button id="scoutTog" class="tog" aria-expanded="true" aria-controls="scoutBody"><span class="chev">▾</span><span style="font:400 34px/1 'Pirata One',serif">Scouting report</span></button><div class="mute" id="scoutSub">Today's goals, last 7 days' form (% to goal), and duel record. Tap a card for port, then starboard.</div></div>
+  <div class="sh"><div><button id="scoutTog" class="tog" aria-expanded="true" aria-controls="scoutBody"><span class="chev">▾</span><span style="font:800 34px/1 'Barlow Condensed',sans-serif">Scouting report</span></button><div class="mute" id="scoutSub">Today's goals, last 7 days' form (% to goal), and duel record. Tap a card for red, then blue.</div></div>
     <button id="clearPick">Clear picks</button></div>
   <div id="scoutBody"><div class="grid8" id="scout"><div class="empty mute" style="grid-column:1/-1">Scouting loads with your connection…</div></div></div>
 </div></section>
@@ -233,7 +230,7 @@ body.bs .vd,body.bs .vb{display:none!important}body:not(.bs) .vbs{display:none!i
 @media(max-width:600px){.rd{grid-template-columns:1fr 1fr}.rd .lab{grid-column:1/-1;order:-1}.bar.l{flex-direction:row}}
 </style>
 <section class="band vd" id="roundsBand" hidden><div class="wrap">
-  <h2 style="font-size:34px;margin-bottom:4px">The broadsides</h2><p class="mute" id="roundsSub" style="margin:0 0 14px"></p>
+  <h2 style="font-size:34px;margin-bottom:4px">Round by round</h2><p class="mute" id="roundsSub" style="margin:0 0 14px"></p>
   <div class="rounds" id="rounds"></div>
 </div></section>
 
@@ -249,7 +246,7 @@ body.bs .vd,body.bs .vb{display:none!important}body:not(.bs) .vbs{display:none!i
 </style>
 <section class="band cannon vd"><div class="wrap cg">
   <div class="stack2">
-    <h2 style="font-size:34px">Fire the cannon</h2>
+    <h2 style="font-size:34px">Share the results</h2>
     <p class="mute" style="margin:0">Makes a picture of the scoreboard you can paste into Teams. Grab one during the day, then ring the final bell at close to declare the victor.</p>
     <select id="chat" hidden><option value="img">image</option></select>
     <div class="row"><button id="postU" class="go">📸 Results image</button><button id="postF">🔔 Final bell</button><button id="copy">Copy text</button></div>
@@ -269,17 +266,17 @@ table.t{width:100%;border-collapse:collapse;font-size:15px}.t th,.t td{padding:7
 ol.rules{padding-left:20px;margin:0}ol.rules li{margin:4px 0}
 </style>
 <section class="band vd"><div class="wrap two">
-  <div class="card"><h3>Articles of the duel</h3><ol class="rules" id="rules"></ol>
+  <div class="card"><h3>Duel rules</h3><ol class="rules" id="rules"></ol>
     <p class="mute" id="rulesNote" style="font-size:14px;margin-bottom:0"></p></div>
-  <div class="card"><h3>Hall of plunder</h3>
+  <div class="card"><h3>Hall of fame</h3>
     <div class="scroll"><table class="t"><thead><tr><th>Store</th><th class="n">W</th><th class="n">L</th><th class="n">Streak</th></tr></thead><tbody id="hall"><tr><td colspan="4" class="mute">No duels settled yet.</td></tr></tbody></table></div>
-    <h3 style="margin-top:18px;font-size:24px">The plank — videos owed</h3><div id="plank" class="mute">No debts. Clean seas.</div></div>
+    <h3 style="margin-top:18px;font-size:24px">Videos owed</h3><div id="plank" class="mute">No videos owed.</div></div>
 </div></section>
 
 <style>
 #gate{position:fixed;inset:0;z-index:9999;background:#0b1622;display:flex;align-items:center;justify-content:center;padding:20px}
 #gate form{background:#12212f;border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:26px 24px;width:min(380px,100%);display:grid;gap:12px;text-align:center}
-#gate h1{font:400 38px/1 'Pirata One',serif;color:#e6b450;margin:0}#gate p{margin:0;color:#8fa5b8;font:15px Barlow,sans-serif}
+#gate h1{font:800 38px/1 'Barlow Condensed',sans-serif;color:#e6b450;margin:0}#gate p{margin:0;color:#8fa5b8;font:15px Barlow,sans-serif}
 #gate input{font:16px Barlow,sans-serif;padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,.2);background:#0b1622;color:#eef3f7}
 #gate button{font:700 16px Barlow,sans-serif;padding:12px;border-radius:10px;border:0;background:#e6b450;color:#0b1622;cursor:pointer}
 #gate .err{color:#ff8a7a;min-height:18px;font-size:14px}
@@ -292,11 +289,11 @@ ol.rules{padding-left:20px;margin:0}ol.rules li{margin:4px 0}
 #capStage h2,#capStage h3{font-weight:700;font-size:19px;margin:0 0 6px}
 .swmback{position:fixed;left:12px;bottom:12px;z-index:50;font:600 14px Barlow,sans-serif;color:#0b1622;background:#e6b450;border-radius:999px;padding:9px 14px;text-decoration:none;box-shadow:0 4px 14px rgba(0,0,0,.35)}
 </style>
-<div id="gate"><form id="gateForm" autocomplete="off"><h1>Face-Off</h1><p>Southwest Michigan · enter the password to come aboard</p>
+<div id="gate"><form id="gateForm" autocomplete="off"><h1>Face-Off</h1><p>Southwest Michigan · enter the password to continue</p>
 <input id="gatePw" type="password" placeholder="Password" aria-label="Password" autofocus><button type="submit">Unlock</button><div class="err" id="gateErr" role="alert"></div>
 <p><a href="/?d=sw-michigan" style="color:#8fa5b8">← Back to Southwest Michigan</a></p></form></div>
 <div id="cap" role="dialog" aria-modal="true" aria-label="Results image"><div class="box">
-<div class="row" style="justify-content:space-between"><b style="font:400 26px/1 'Pirata One',serif;color:#e6b450">Results image</b><button id="capClose">Close</button></div>
+<div class="row" style="justify-content:space-between"><b style="font:800 26px/1 'Barlow Condensed',sans-serif;color:#e6b450">Results image</b><button id="capClose">Close</button></div>
 <img id="capImg" alt="Results image">
 <div class="row"><button id="capCopy" class="go">📋 Copy image</button><button id="capDl">⬇ Download PNG</button></div>
 <div class="msg" id="capMsg">Copy it, then paste into your Teams chat.</div></div></div>
@@ -377,10 +374,10 @@ const nice=ds=>{const[y,m,d]=ds.split('-').map(Number);return new Date(y,m-1,d).
 let mcp=null,db=null,rows={},state=null,duels={},armF=false;
 $('day').value=today();
 const opts=Object.entries(STORES).map(([n,s])=>`<option value="${n}">${s}</option>`).join('');
-$('sa').innerHTML='<option value="">Port side…</option>'+opts;$('sb').innerHTML='<option value="">Starboard…</option>'+opts;
+$('sa').innerHTML='<option value="">Red store…</option>'+opts;$('sb').innerHTML='<option value="">Blue store…</option>'+opts;
 $('preset').innerHTML+=PRESETS.map((p,i)=>`<option value="${i}">${p[2]}: ${STORES[p[0]]} vs ${STORES[p[1]]}</option>`).join('');
 const flag=c=>`<svg viewBox="0 0 80 80" aria-hidden="true"><rect x="12" y="6" width="5" height="70" rx="2" fill="#c9a25a"/><path d="M17 10 Q45 2 72 12 Q60 24 72 36 Q45 28 17 34Z" fill="${c}"/><circle cx="40" cy="20" r="6" fill="#fff" opacity=".9"/><rect x="6" y="72" width="18" height="5" rx="2" fill="#7a5a2a"/></svg>`;
-const anchor=`<svg class="knot" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="#1a1206" stroke="#e6b450" stroke-width="3"/><path d="M20 9v20M13 14h14M11 23q9 10 18 0" stroke="#e6b450" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`;
+const anchor=`<svg class="knot" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="#0f1f2e" stroke="#e6b450" stroke-width="3"/><path d="M22 7l-9 15h7l-2 11 9-15h-7z" fill="#e6b450"/></svg>`;
 
 function score(A,B,md,dim){
   const s={a:0,b:0,rounds:[],ba:0,bb:0};
@@ -402,9 +399,9 @@ function score(A,B,md,dim){
 function taunt(L,T,m,final){
   if(final)return '';
   if(m===0)return `Dead even — one HTP swings this whole fight. ${L.sm} and ${T.sm}, who wants it more?`;
-  if(m>=5)return `${L.name} has ${T.name} walking the plank 🏴‍☠️ — ${T.sm}, rally the crew and fire back!`;
-  if(m>=3)return `${L.name} is taking on water in the other ship. ${T.name}, there's still time to turn the tide ⚓`;
-  return `Neck and neck on the high seas — ${L.name} up by ${m}. Every guest counts!`}
+  if(m>=5)return `${L.name} is running away with it — ${T.sm}, rally the team and answer back!`;
+  if(m>=3)return `${L.name} is building a lead. ${T.name}, there's still time to turn it around 💪`;
+  return `Neck and neck — ${L.name} up by ${m}. Every guest counts!`}
 
 async function sql(q){const r=await mcp.callTool('Supabase','execute_sql',{project_id:PROJ,query:q});
   const p=r.payload;const s=typeof p==='string'?p:(p&&typeof p.result==='string')?p.result:JSON.stringify(p);
@@ -430,16 +427,16 @@ async function refresh(){
 function render(){
   const a=$('sa').value,b=$('sb').value,A=rows[a],B=rows[b];
   if(!A||!B){const sa=$('sa').value,sb=$('sb').value;
-    $('arena').innerHTML=`<div class="empty"><div style="font:400 clamp(26px,4vw,40px)/1.1 'Pirata One',serif"><span style="color:var(--a)">${esc(STORES[sa])}</span> <span style="color:var(--brass)">vs</span> <span style="color:var(--b)">${esc(STORES[sb])}</span></div><p class="mute">Duel set for ${esc(nice($('day').value))}. Scoring starts with the day's first real-time pull.</p><button id="prevDay">See the day before</button></div>`;
+    $('arena').innerHTML=`<div class="empty"><div style="font:800 clamp(26px,4vw,40px)/1.1 'Barlow Condensed',sans-serif"><span style="color:var(--a)">${esc(STORES[sa])}</span> <span style="color:var(--brass)">vs</span> <span style="color:var(--b)">${esc(STORES[sb])}</span></div><p class="mute">Duel set for ${esc(nice($('day').value))}. Scoring starts with the day's first real-time pull.</p><button id="prevDay">See the day before</button></div>`;
     $('prevDay').onclick=()=>{const[y,m,dd]=$('day').value.split('-').map(Number);const t=new Date(y,m-1,dd-1);$('day').value=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');loadMatch();refresh();scout()};$('roundsBand').hidden=true;state=null;preview();return}
   const[yy,mm]=$('day').value.split('-').map(Number),dim=new Date(yy,mm,0).getDate();
   let md=mode;if(md==='pace'&&!(A.g&&B.g)){md='straight';status('No goals on file for this month yet — scoring straight up.',1)}
   const s=score(A,B,md,dim),sum=s.a+s.b,pa=sum?s.a/sum*100:50;s.md=md;
-  const sideA={name:STORES[a],sm:A.manager_name||'Captain'},sideB={name:STORES[b],sm:B.manager_name||'Captain'};
+  const sideA={name:STORES[a],sm:A.manager_name||'Manager'},sideB={name:STORES[b],sm:B.manager_name||'Manager'};
   const L=s.lead==='b'?sideB:sideA,T=s.lead==='b'?sideA:sideB,m=Math.abs(s.a-s.b);
   const asOf=new Date(Math.max(new Date(A.pulled_at),new Date(B.pulled_at)));
   state={a,b,A,B,s,sideA,sideB,L,T,m,asOf,d:$('day').value};rules(md);
-  const pane=(c,sd,r,pts,bon)=>`<div class="side ${c}">${flag(c==='a'?'#e0453a':'#2f8fe0')}<div><div class="sn">${esc(sd.name)}</div><div class="sm">Capt. ${esc(sd.sm)} · ${r.guests} guests${bon?` · +${bon} green flag`:''}</div><div class="pts num">${pts}</div></div></div>`;
+  const pane=(c,sd,r,pts,bon)=>`<div class="side ${c}">${flag(c==='a'?'#e0453a':'#2f8fe0')}<div><div class="sn">${esc(sd.name)}</div><div class="sm">${esc(sd.sm)} · ${r.guests} guests${bon?` · +${bon} green flag`:''}</div><div class="pts num">${pts}</div></div></div>`;
   $('arena').innerHTML=`<div class="board">${pane('a',sideA,A,s.a,s.ba)}<div class="vs">vs</div>${pane('b',sideB,B,s.b,s.bb)}</div>
    <div class="rope"><i class="ra" style="width:${pa}%"></i><i class="rb" style="width:${100-pa}%"></i>${anchor.replace('class="knot"',`class="knot" style="left:${pa}%"`)}</div>
    <div class="meta mute"><span>${esc(nice(state.d))}</span><span>Scores as of ${esc(asOf.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span></div>
@@ -453,17 +450,17 @@ function render(){
 function teamsHTML(final){
   const{s,sideA,sideB,L,T,m,asOf,d}=state;const sum=s.a+s.b,ca=sum?Math.round(s.a/sum*10):5;
   const time=asOf.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
-  let h=`<h2>🏴‍☠️ FACE-OFF · ${esc(nice(d))} · ${final?'FINAL':'Update ('+esc(time)+')'}</h2>`;
+  let h=`<h2>⚔️ FACE-OFF · ${esc(nice(d))} · ${final?'FINAL':'Update ('+esc(time)+')'}</h2>`;
   h+=s.md==='pace'?`<p>⚖️ Goal duel: every round is % of the store's own goal for the day.</p>`:'';
   h+=`<p><b>🟥 ${esc(sideA.name)} (${esc(sideA.sm)}) ${s.a}  ⚔  ${s.b} ${esc(sideB.name)} (${esc(sideB.sm)}) 🟦</b></p>`;
-  h+=`<p>${'🟥'.repeat(ca)}⚓${'🟦'.repeat(10-ca)}</p>`;
+  h+=`<p>${'🟥'.repeat(ca)}⚡${'🟦'.repeat(10-ca)}</p>`;
   h+=`<table><tr><th>Round</th><th>${esc(sideA.name)}</th><th>${esc(sideB.name)}</th><th>Point</th></tr>`;
   for(const r of s.rounds)h+=`<tr><td>${esc(r.n)}${r.p>1?' (x2)':''}</td><td>${r.w==='a'?'<b>':''}${esc(r.la)}${r.w==='a'?'</b>':''}</td><td>${r.w==='b'?'<b>':''}${esc(r.lb)}${r.w==='b'?'</b>':''}</td><td>${r.w==='a'?'🟥':r.w==='b'?'🟦':r.w==='tie'?'🤝':'💨'}</td></tr>`;
   h+='</table>';
   if(final){const W=s.lead==='b'?sideB:sideA,Lo=s.lead==='b'?sideA:sideB;
     if(s.lead&&s.a===s.b)h+=`<p>⚖️ Tied on points: decided by ${s.md==='pace'?'higher average % to goal':'total revenue'}.</p>`;
-    h+= s.lead?`<h3>🏆 VICTOR: ${esc(W.name)} — Captain ${esc(W.sm)} and crew!</h3><p>📹 ${esc(Lo.name)} crew (Capt. ${esc(Lo.sm)}): your shout-out video to ${esc(W.name)} is due in this chat by noon tomorrow. Make it loud. Make it proud. 🦜</p>`
-      :`<h3>🤝 A rare draw — both crews keep their dignity. Rematch tomorrow?</h3>`}
+    h+= s.lead?`<h3>🏆 VICTOR: ${esc(W.name)} — ${esc(W.sm)} and team!</h3><p>📹 ${esc(Lo.name)} team (${esc(Lo.sm)}): your shout-out video to ${esc(W.name)} is due in this chat by noon tomorrow. Make it loud. Make it proud. 🎬</p>`
+      :`<h3>🤝 A rare draw — both teams keep their dignity. Rematch tomorrow?</h3>`}
   else h+=`<p>💬 ${esc(taunt(L,T,m))}</p>`;
   return h+`<p><i>Scores as of ${esc(time)} · Bragging rights only.</i></p>`}
 
@@ -506,9 +503,9 @@ function rules(md){
    'A tied round splits the points. A round both stores leave at zero is a misfire, and nobody scores it. Tied at the final bell? The higher average % to goal across the four rounds wins.']
   :['<b>Raw numbers, head to head.</b> Six 1-point rounds: New Voice (PPV), Internet (AIA), Upgrades (UPG), Accessories (ACCY), Revenue and HTP. Most wins the round.',
    'A tied round splits the point. A round both stores leave at zero is a misfire, and nobody scores it. Tied at the final bell? Total revenue breaks it.'];
-  R.push('The losing crew posts a shout-out video to the winners in the team chat by noon the next day. Unpaid debts land on the Plank below.');
+  R.push('The losing store posts a shout-out video to the winners in the team chat by noon the next day. Anything unpaid shows under Videos owed below.');
   $('rules').innerHTML=R.map(x=>'<li>'+x+'</li>').join('');
-  $('rulesNote').textContent=md==='pace'?'Every crew chases its own target, so big and small, strong and struggling stores all have a real shot.':'Straight up favors the bigger store, so save it for evenly matched crews or a bragging-rights grudge match.';
+  $('rulesNote').textContent=md==='pace'?'Every store chases its own target, so big and small, strong and struggling stores all have a real shot.':'Straight up favors the bigger store, so save it for evenly matched stores or a bragging-rights grudge match.';
   $('roundsSub').textContent=md==='pace'?'Sold of today’s goal · % to goal (100% = goal hit for the day).':'Raw totals for the day, head to head.'}
 $('mode').value=mode;rules(mode);
 let prefs={};function savePref(k,v){prefs={...prefs,[k]:v};if(db)db.doc('settings/prefs').set(prefs).catch(()=>{})}
@@ -531,7 +528,7 @@ function drawScout(){
       const pct=r.days?r[k]/(dg*r.days):null,c=pct==null?'':pct>=.9?'g':pct>=.75?'y':'r';
       return `<div><small>${lab}</small><b>${goal}</b><i class="${c}">${pct==null?'—':(c==='g'?'● ':c==='y'?'● ':'● ')+Math.round(pct*100)+'%'}</i></div>`}).join('');
     const side=n===a?'pa':n===b?'pb':'';
-    return `<button class="sc ${side}" data-n="${n}">${side?`<span class="tag">${side==='pa'?'PORT':'STARBOARD'}</span>`:''}<div class="nm">${esc(STORES[n])}</div><div class="cap">Capt. ${esc(r.manager_name||'—')}</div><div class="kp">${cells}</div>
+    return `<button class="sc ${side}" data-n="${n}">${side?`<span class="tag">${side==='pa'?'RED':'BLUE'}</span>`:''}<div class="nm">${esc(STORES[n])}</div><div class="cap">${esc(r.manager_name||'—')}</div><div class="kp">${cells}</div>
       <div class="rec"><span>Record ${rc.w}-${rc.l}${rc.st>1?` · 🔥 W${rc.st}`:rc.st<-1?` · L${-rc.st}`:''}</span>${rc.owe?`<span>📹 owes ${rc.owe}</span>`:''}</div></button>`}).join('');
   for(const btn of $('scout').querySelectorAll('.sc'))btn.onclick=()=>{const n=btn.dataset.n;
     if(n===$('sa').value){$('sa').value=''}else if(n===$('sb').value){$('sb').value=''}
@@ -558,7 +555,7 @@ function hall(){
   const r=Object.entries(t).sort((p,q)=>q[1].w-p[1].w||p[1].l-q[1].l);
   $('hall').innerHTML=r.length?r.map(([n,v])=>`<tr><td>${esc(STORES[n]||n)}</td><td class="n num">${v.w}</td><td class="n num">${v.l}</td><td class="n">${v.st>0?'🔥 W'+v.st:'L'+(-v.st)}</td></tr>`).join(''):'<tr><td colspan="4" class="mute">No duels settled yet.</td></tr>';
   const owed=list.filter(x=>!x.videoPaid);for(const x of owed){const lo=x.winner===x.a?x.b:x.a;REC[lo]=REC[lo]||{w:0,l:0,st:0,owe:0};REC[lo].owe++}drawScout();
-  $('plank').innerHTML=owed.length?owed.map(x=>{const lo=x.winner===x.a?x.b:x.a;return `<div class="row" style="justify-content:space-between;border-bottom:1px solid var(--line);padding:6px 0"><span>📹 <b>${esc(STORES[lo])}</b> owes <b>${esc(STORES[x.winner])}</b> · ${esc(nice(x.date))}</span><button data-paid="${esc(x.date)}">Video posted ✔</button></div>`}).join(''):'No debts. Clean seas.';
+  $('plank').innerHTML=owed.length?owed.map(x=>{const lo=x.winner===x.a?x.b:x.a;return `<div class="row" style="justify-content:space-between;border-bottom:1px solid var(--line);padding:6px 0"><span>📹 <b>${esc(STORES[lo])}</b> owes <b>${esc(STORES[x.winner])}</b> · ${esc(nice(x.date))}</span><button data-paid="${esc(x.date)}">Video posted ✔</button></div>`}).join(''):'No videos owed.';
   for(const btn of $('plank').querySelectorAll('[data-paid]'))btn.onclick=()=>{const d=btn.dataset.paid;db.doc('duels/'+d).set({...duels[d],videoPaid:true}).catch(()=>{})}}
 
 /* ===== Armada Cup: all-eight-store bracket ===== */
@@ -572,7 +569,7 @@ function setView(v){document.body.classList.toggle('br',v==='br');document.body.
   try{localStorage.setItem('fo-view',v)}catch(e){}if(v==='br'){if(mcp&&BR)brRefresh();else brDraw()}if(v==='bs'&&typeof bsRefresh==='function'){if(mcp&&BSG)bsRefresh();else bsDraw()}}
 $('tabDuel').onclick=()=>setView('duel');$('tabBr').onclick=()=>setView('br');$('tabBs').onclick=()=>setView('bs');
 $('bChat').innerHTML=$('chat').innerHTML;
-$('bSlots').innerHTML=[0,1,2,3].map(i=>`<div class="mrow"><span class="mlab">Duel ${i+1}</span><select id="bs${2*i}" aria-label="Duel ${i+1} port side">${opts}</select><span class="vsm">vs</span><select id="bs${2*i+1}" aria-label="Duel ${i+1} starboard side">${opts}</select></div>`).join('');
+$('bSlots').innerHTML=[0,1,2,3].map(i=>`<div class="mrow"><span class="mlab">Duel ${i+1}</span><select id="bs${2*i}" aria-label="Duel ${i+1} red side">${opts}</select><span class="vsm">vs</span><select id="bs${2*i+1}" aria-label="Duel ${i+1} blue side">${opts}</select></div>`).join('');
 function brSetSlots(sl){sl.slice(0,8).forEach((n,i)=>{const e=$('bs'+i);if(e)e.value=n})} // 9 stores, 8 bracket slots: the 9th sits out
 function brFillSetup(){const t=today();
   if(BR&&!BR.champ){[0,1,2].forEach(i=>{$('bd'+(i+1)).value=BR.dates[i]});$('bmode').value=BR.mode||'pace';brSetSlots(BR.slots)}
@@ -603,40 +600,40 @@ function brCompute(){const t=today(),R=[];let pairs=[[0,1],[2,3],[4,5],[6,7]].ma
   return R}
 function brTaunt(r){const ms=r.ms.filter(m=>m.s);if(!ms.length)return '';
   const c=ms.reduce((p,q)=>Math.abs(q.s.a-q.s.b)<Math.abs(p.s.a-p.s.b)?q:p);
-  return c.s.a===c.s.b?`Dead even: ${STORES[c.a]} and ${STORES[c.b]} are tied ${c.s.a}–${c.s.b}. One guest swings it.`:`Closest fight on the water: ${STORES[c.a]} ${c.s.a}, ${STORES[c.b]} ${c.s.b}. Every guest counts!`}
+  return c.s.a===c.s.b?`Dead even: ${STORES[c.a]} and ${STORES[c.b]} are tied ${c.s.a}–${c.s.b}. One guest swings it.`:`Closest matchup: ${STORES[c.a]} ${c.s.a}, ${STORES[c.b]} ${c.s.b}. Every guest counts!`}
 const trophy=`<svg viewBox="0 0 64 64" width="72" aria-hidden="true"><path d="M18 8h28v14a14 14 0 0 1-28 0z" fill="#e6b450"/><path d="M18 12H8a10 10 0 0 0 12 12M46 12h10a10 10 0 0 1-12 12" stroke="#e6b450" stroke-width="4" fill="none"/><rect x="29" y="35" width="6" height="12" fill="#c9a25a"/><rect x="20" y="47" width="24" height="7" rx="2" fill="#7a5a2a"/></svg>`;
 function brDraw(){
-  if(!BR){BRC=null;$('bk').innerHTML='<div class="empty mute" style="grid-column:1/-1">No cup on the water yet. Set the opening duels in Cup setup below, then launch it.</div>';$('bHead').textContent='';$('bSetup').open=true;$('bPrev').innerHTML='—';brRules();return}
+  if(!BR){BRC=null;$('bk').innerHTML='<div class="empty mute" style="grid-column:1/-1">No cup running yet. Set the opening duels in Cup setup below, then launch it.</div>';$('bHead').textContent='';$('bSetup').open=true;$('bPrev').innerHTML='—';brRules();return}
   const R=brCompute();BRC=R;
   const card=(m,st,key)=>{const op=!!m.s&&brOpen===key,side=(n,x)=>{let c='';if(!n)c='tbd';else if(m.w)c=m.w===n?'w':'l';else if(st==='live'&&m.s&&m.s.lead===x)c='ld';
-      const tag=m.s?`button type="button" data-bx="${key}" aria-expanded="${op}"`:'div';return `<${tag} class="tm ${c}"><span class="dot" style="background:var(--${x})"></span><span class="tn"><b>${n?esc(STORES[n]):'TBD'}</b><small>${n?'Capt. '+esc(sm(n)||'—'):'Awaiting a winner'}</small></span><span class="tp num">${m.s?m.s[x]:''}</span></${m.s?'button':'div'}>`};
+      const tag=m.s?`button type="button" data-bx="${key}" aria-expanded="${op}"`:'div';return `<${tag} class="tm ${c}"><span class="dot" style="background:var(--${x})"></span><span class="tn"><b>${n?esc(STORES[n]):'TBD'}</b><small>${n?esc(sm(n)||'—'):'Awaiting a winner'}</small></span><span class="tp num">${m.s?m.s[x]:''}</span></${m.s?'button':'div'}>`};
     const dd=op?`<div class="dd"><div class="dh"><span style="color:var(--a)">${esc(STORES[m.a])}</span><span style="color:var(--b)">${esc(STORES[m.b])}</span></div>${m.s.rounds.map(r=>`<div class="r"><b>${esc(r.n)}${r.w==='tie'?' · tied':r.w==='void'?' · misfire':''}</b><span class="${r.w==='a'?'win':''}">${esc(r.la)}</span><span class="${r.w==='b'?'win':''}">${esc(r.lb)}</span></div>`).join('')}</div>`:'';
     return `<div><div class="mt ${st}">${side(m.a,'a')}${side(m.b,'b')}</div>${dd}</div>`};
   const ch=R[2].ms[0];
   $('bk').innerHTML=R.map(r=>`<div class="col c${r.k}"><div class="rh"><h3>${RN[r.k]}</h3><span class="chip ${r.st}">${r.st==='live'?'● Live':r.st==='final'?'Final':'Up next'} · ${esc(nice(r.d))}</span></div><div class="ms">${r.ms.map((m,i)=>card(m,r.st,r.k+'-'+i)).join('')}</div></div>`).join('')
-    +`<div class="col"><div class="rh"><h3>Champion</h3><span class="chip ${ch.w?'final':''}">${ch.w?'Flag flying':'Undecided'}</span></div><div class="champ">${trophy}<div class="cn">${ch.w?esc(STORES[ch.w]):'?'}</div><div class="mute">${ch.w?'Capt. '+esc(sm(ch.w)||'—')+' and crew':'Crowned '+esc(nice(BR.dates[2]))}</div></div></div>`;
+    +`<div class="col"><div class="rh"><h3>Champion</h3><span class="chip ${ch.w?'final':''}">${ch.w?'Flag flying':'Undecided'}</span></div><div class="champ">${trophy}<div class="cn">${ch.w?esc(STORES[ch.w]):'?'}</div><div class="mute">${ch.w?esc(sm(ch.w)||'—')+' and team':'Crowned '+esc(nice(BR.dates[2]))}</div></div></div>`;
   const live=R.find(r=>r.st==='live'),nx=R.find(r=>!r.fin);
-  $('bHead').textContent=ch.w?`${STORES[ch.w]} rule the seas! 🏆`:live?(brTaunt(live)||`${RN[live.k]} are live. Scores land with the first real-time pull.`):nx?`${RN[nx.k]} set sail ${nice(nx.d)}.`:'';
+  $('bHead').textContent=ch.w?`${STORES[ch.w]} are the District Cup champions! 🏆`:live?(brTaunt(live)||`${RN[live.k]} are live. Scores land with the first real-time pull.`):nx?`${RN[nx.k]} start ${nice(nx.d)}.`:'';
   if(ch.w&&BR.champ!==ch.w){BR={...BR,champ:ch.w,runnerUp:ch.w===ch.a?ch.b:ch.a};brSave();brHist()}
   brRules();$('bPrev').innerHTML=brTeams(null)}
 function brTeams(fk){const R=BRC;if(!R)return '—';const cur=fk!=null?R[fk]:(R.find(r=>!r.fin)||R[2]);
   const time=new Date().toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}),ch=R[2].ms[0];
-  let h=`<h2>🏴‍☠️ ARMADA CUP · ${RN[cur.k]} · ${esc(nice(cur.d))} · ${fk!=null?'FINAL':'Update ('+esc(time)+')'}</h2>`;
+  let h=`<h2>🏆 DISTRICT CUP · ${RN[cur.k]} · ${esc(nice(cur.d))} · ${fk!=null?'FINAL':'Update ('+esc(time)+')'}</h2>`;
   if(BR.mode!=='straight')h+=`<p>⚖️ Goal duels: every round is % of each store's own goal for the day.</p>`;
   for(const r of R){if(!r.ms.some(m=>m.a&&m.b))continue;
-    h+=`<h3>${RN[r.k]} ${r.fin?'(final)':r.st==='live'?'(live)':'('+esc(nice(r.d))+')'}</h3><table><tr><th>🟥 Port</th><th>Score</th><th>Starboard 🟦</th></tr>`;
+    h+=`<h3>${RN[r.k]} ${r.fin?'(final)':r.st==='live'?'(live)':'('+esc(nice(r.d))+')'}</h3><table><tr><th>🟥 Red</th><th>Score</th><th>Blue 🟦</th></tr>`;
     for(const m of r.ms){if(!m.a||!m.b)continue;const nm=n=>{const x=esc(STORES[n])+' ('+esc(sm(n)||'—')+')';return m.w===n?'<b>🏆 '+x+'</b>':x};
       h+=`<tr><td>${nm(m.a)}</td><td>${m.s?m.s.a+' ⚔ '+m.s.b:'vs'}</td><td>${nm(m.b)}</td></tr>`}
     h+='</table>'}
-  if(ch.w){const lo=ch.w===ch.a?ch.b:ch.a;h+=`<h3>🏆 ARMADA CUP CHAMPION: ${esc(STORES[ch.w])} — Captain ${esc(sm(ch.w)||'')} and crew!</h3><p>📹 ${esc(STORES[lo])} crew (Capt. ${esc(sm(lo)||'')}): your shout-out video to the champs is due in this chat by noon tomorrow. 🦜</p>`}
-  else if(fk!=null){const nx=R[fk+1];h+=`<p>⚓ Sailing on: ${cur.ms.filter(m=>m.w).map(m=>esc(STORES[m.w])).join(', ')}.${nx?' '+RN[nx.k]+' set sail '+esc(nice(nx.d))+'.':''}</p>`}
+  if(ch.w){const lo=ch.w===ch.a?ch.b:ch.a;h+=`<h3>🏆 DISTRICT CUP CHAMPION: ${esc(STORES[ch.w])} — ${esc(sm(ch.w)||'')} and team!</h3><p>📹 ${esc(STORES[lo])} team (${esc(sm(lo)||'')}): your shout-out video to the champs is due in this chat by noon tomorrow. 🎬</p>`}
+  else if(fk!=null){const nx=R[fk+1];h+=`<p>➡️ Moving on: ${cur.ms.filter(m=>m.w).map(m=>esc(STORES[m.w])).join(', ')}.${nx?' '+RN[nx.k]+' start '+esc(nice(nx.d))+'.':''}</p>`}
   else{const tx=brTaunt(cur);if(tx)h+=`<p>💬 ${esc(tx)}</p>`}
   return h+`<p><i>Bragging rights only. Roast the numbers, never the person.</i></p>`}
 function brRules(){const d=BR?BR.dates:[1,2,3].map(i=>$('bd'+i).value),md=BR?BR.mode:$('bmode').value;if(d.some(x=>!x))return;
-  $('bRules').innerHTML=[`<b>Eight crews, three rounds.</b> Quarterfinals ${esc(nice(d[0]))}, semifinals ${esc(nice(d[1]))}, championship ${esc(nice(d[2]))}.`,
+  $('bRules').innerHTML=[`<b>Eight stores, three rounds.</b> Quarterfinals ${esc(nice(d[0]))}, semifinals ${esc(nice(d[1]))}, championship ${esc(nice(d[2]))}.`,
     `Every duel is scored like the daily Face-Off: ${md==='straight'?'straight up on raw numbers, six rounds':'% of each store’s own daily goal, four rounds plus the close-rate bonus'}.`,
-    'Winners sail on when the day ends, or when you ring the final bell. Tied on points? The Face-Off tiebreak decides it, and a dead tie goes to the top slot.',
-    'The runner-up crew posts a shout-out video to the champions in the team chat by noon the next day.',
+    'Winners move on when the day ends, or when you ring the final bell. Tied on points? The Face-Off tiebreak decides it, and a dead tie goes to the top slot.',
+    'The runner-up store posts a shout-out video to the champions in the team chat by noon the next day.',
     '<b>Roast the numbers, never the person.</b>'].map(x=>'<li>'+x+'</li>').join('')}
 function brHist(){const list=Object.values(BRS).filter(x=>x.champ).sort((p,q)=>p.id<q.id?1:-1);
   $('bHist').innerHTML=list.length?list.map(x=>{const owe=x.runnerUp&&!x.videoPaid;return `<div class="row" style="justify-content:space-between;border-bottom:1px solid var(--line);padding:6px 0"><span>🏆 <b>${esc(STORES[x.champ])}</b> · cup of ${esc(nice(x.id))}${owe?` · 📹 ${esc(STORES[x.runnerUp])} owes a video`:''}</span>${owe?`<button data-bpaid="${esc(x.id)}">Video posted ✔</button>`:''}</div>`}).join(''):'<span class="mute">No cups settled yet.</span>';
