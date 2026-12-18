@@ -913,6 +913,37 @@ body.theme-command::before{background:var(--bg)}
       }).join('') + '</div>';
   }
 
+  /* ---------- Fiber (KPOD, Michiana, Southwest Michigan, Toledo) ----------
+     Not every store sells fiber. FIBER_STORES lists the ones that do (any fiber submits in Nov-Dec 2026,
+     from Alliance Results); a store not on it still shows fiber on a day it submits one. Fiber has no goal
+     of its own: it counts toward the Internet / TV goal. */
+  var FIBER_DISTRICTS = ['kpod-goats', 'michiana', 'sw-michigan', 'toledo'];
+  var FIBER_STORES = [
+    'IN JEFFERSONVILLE #1404','IN NEW ALBANY #1406','IN VETERANS PKWY #1407','KY DIXIE HIGHWAY #1501','KY FACTORY LANE #1502',
+    'KY HOLIDAY MANOR #1504','KY LA GRANGE #1505','KY LOUISVILLE #1506','KY S HURSTBOURNE PKWY #1510','KY SHELBYVILLE RD #1511','KY TYLER CENTER #1512',
+    'IN FRANKFORT PLAZA #1402',
+    'MI BENTON HARBOR #1047','MI GRAND HAVEN #1041','MI KALAMAZOO #1051','MI PLAINWELL #1058',
+    'MI MONROE #108','OH FINDLAY - TIFF AVE #1121','OH HOLLAND #314','OH MAUMEE #329','OH OREGON #305','OH TOLEDO #306','OH TOLEDO FRANKLIN PARK MALL #311'
+  ];
+  function fiberOn(){ return FIBER_DISTRICTS.indexOf(state.district) !== -1; }
+  function storeSellsFiber(title, rt){
+    var t = String(title || '').trim();
+    return FIBER_STORES.indexOf(t) !== -1 || num(rt && rt['Fiber Submits']) > 0;
+  }
+  function fiberPanel(rt, note){
+    var sub = num(rt && rt['Fiber Submits']), green = num(rt && rt['Fiber Green']);
+    sub = isNaN(sub) ? 0 : sub; green = isNaN(green) ? 0 : green;
+    var cr = String((rt && rt['Fiber Close Rate']) == null ? '' : rt['Fiber Close Rate']).trim() || ratio(sub, green) || '0%';
+    var items = [
+      { k: 'Fiber sold', v: String(sub), sub: 'submitted today' },
+      { k: 'Fiber green', v: String(green), sub: 'fiber-eligible guests' },
+      { k: 'Fiber close rate', v: cr, sub: sub + ' of ' + green + ' green' }
+    ];
+    return '<h2 class="sec">Fiber today</h2>' + (note ? '<p class="note">' + esc(note) + '</p>' : '') + '<div class="crs">' + items.map(function(i){
+      return '<div><span>' + esc(i.k) + '</span><b>' + esc(i.v) + '</b><small>' + esc(i.sub) + '</small></div>';
+    }).join('') + '</div>';
+  }
+
   function needCard(n){
     var rt = num(n.rt), next = -1;
     var chips = n.tiers.filter(function(t){ return t.pct !== 110; }).map(function(t, i){
@@ -929,7 +960,7 @@ body.theme-command::before{background:var(--bg)}
       }).join('') + '</div>' + (gtxt ? '<div class="row-f"><span>' + gtxt + '</span></div>' : '') + '</div>';
   }
 
-  function scorecard(c, rt){
+  function scorecard(c, rt, fiber){
     var tot = totalKpi(c), body = '';
     if (tot) {
       var st = status(tot), p = num(tot.pct);
@@ -939,6 +970,7 @@ body.theme-command::before{background:var(--bg)}
         '<div><b>' + (c.days == null || isNaN(c.days) ? '—' : esc(c.days)) + '</b><span>Days left</span></div></div></section>';
     }
     body += closeRates(rt);
+    if (fiber) body += fiberPanel(rt, fiber.note);
     var rest = c.kpis.filter(function(k){ return k !== tot; });
     if (rest.length) {
       body += '<h2 class="sec">Month to date</h2><div class="list">' + rest.map(function(k){
@@ -963,7 +995,12 @@ body.theme-command::before{background:var(--bg)}
   function viewOverview(){
     var c = cardFor('district');
     if (!c) return sectionMissing('district');
-    return scorecard(c, rtRowFor('Grand Total'));
+    var fib = null;
+    if (fiberOn()) {
+      var ds = storesFor().map(function(s){ return s[0]; }), n = ds.filter(function(t){ return FIBER_STORES.indexOf(t) !== -1; }).length;
+      if (n) fib = { note: n + ' of ' + ds.length + ' stores sell fiber. Fiber counts toward the Internet / TV goal.' };
+    }
+    return scorecard(c, rtRowFor('Grand Total'), fib);
   }
 
   function viewStores(){
@@ -986,7 +1023,7 @@ body.theme-command::before{background:var(--bg)}
     var back = '<a class="back" href="#stores">← All stores</a>';
     if (!c) return back + sectionMissing('s:' + slug);
     var np = nameParts(c.title);
-    return back + '<div class="storehead"><div class="eyebrow">' + esc((np.st + ' ' + np.id).trim()) + (c.manager ? ' · Manager ' + esc(titleCase(c.manager)) : '') + '</div><h1>' + esc(np.name) + '</h1></div>' + scorecard(c, rtRowFor(c.title)) + histSection(c.title);
+    return back + '<div class="storehead"><div class="eyebrow">' + esc((np.st + ' ' + np.id).trim()) + (c.manager ? ' · Manager ' + esc(titleCase(c.manager)) : '') + '</div><h1>' + esc(np.name) + '</h1></div>' + (function(){ var rt = rtRowFor(c.title); return scorecard(c, rt, fiberOn() && storeSellsFiber(c.title, rt) ? { note: 'Fiber counts toward the Internet / TV goal.' } : null); })() + histSection(c.title);
   }
 
   /* ---------- Last 30 days (store page) ----------
@@ -1610,8 +1647,10 @@ body.theme-command::before{background:var(--bg)}
       return rows.reduce(function(s, r){ var n = num(r[i]); return s + (isNaN(n) ? 0 : n); }, 0);
     }
     var opps = sum('Total Opps'), guests = sum('Guests'), ppv = sum('PPV'), ups = sum('Ups'), dataCt = sum('Data'),
-        aiaSub = sum('AIA Submits'), aiaGreen = sum('AIA Green'), rev = sum('Total Rev - Estimate'), accRev = sum('Acc Rev'), htp = sum('HTP');
+        aiaSub = sum('AIA Submits'), aiaGreen = sum('AIA Green'), rev = sum('Total Rev - Estimate'), accRev = sum('Acc Rev'), htp = sum('HTP'),
+        fibSub = sum('Fiber Submits'), fibGreen = sum('Fiber Green');
     return {
+      'Fiber Close Rate': ratio(fibSub, fibGreen), 'Fiber Submits': String(fibSub), 'Fiber Green': String(fibGreen),
       'Total Close Rate': ratio(opps, guests), 'Total Opps': String(opps), 'Guests': String(guests),
       'PPV CR': ratio(ppv, guests), 'PPV': String(ppv),
       'AIA Close Rate': ratio(aiaSub, aiaGreen), 'AIA Submits': String(aiaSub), 'AIA Green': String(aiaGreen),
