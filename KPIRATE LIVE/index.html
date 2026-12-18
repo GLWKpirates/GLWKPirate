@@ -946,6 +946,22 @@ body.theme-command::before{background:var(--bg)}
     }).join('') + '</div>';
   }
 
+  // PPV gap to 4% and AIA gap to 10% (district overview, KPOD / Michiana / SW Michigan / Toledo)
+  function gapPanel(rt){
+    function g(numK, denK, pct, unit, denUnit){
+      var n = num(rt && rt[numK]), d = num(rt && rt[denK]);
+      n = isNaN(n) ? 0 : n; d = isNaN(d) ? 0 : d;
+      if (d <= 0) return { v: '—', sub: 'no ' + denUnit + ' yet' };
+      var need = Math.ceil(pct * d - n - 1e-9);
+      return need <= 0 ? { v: '✓ Hit', sub: n + ' of ' + d + ' ' + denUnit + ' · ' + (n / d * 100).toFixed(1) + '%' }
+                       : { v: '+' + need + ' ' + unit, sub: n + ' of ' + d + ' ' + denUnit + ' · ' + (n / d * 100).toFixed(1) + '%' };
+    }
+    var items = [['PPV gap to 4%', g('PPV', 'Guests', 0.04, 'PPV', 'guests')], ['AIA gap to 10%', g('AIA Submits', 'AIA Green', 0.10, 'AIA', 'AIA green')]];
+    return '<h2 class="sec">Gaps to standard</h2><div class="crs">' + items.map(function(i){
+      return '<div><span>' + esc(i[0]) + '</span><b>' + esc(i[1].v) + '</b><small>' + esc(i[1].sub) + '</small></div>';
+    }).join('') + '</div>';
+  }
+
   function needCard(n){
     var rt = num(n.rt), next = -1;
     var chips = n.tiers.filter(function(t){ return t.pct !== 110; }).map(function(t, i){
@@ -962,7 +978,7 @@ body.theme-command::before{background:var(--bg)}
       }).join('') + '</div>' + (gtxt ? '<div class="row-f"><span>' + gtxt + '</span></div>' : '') + '</div>';
   }
 
-  function scorecard(c, rt, fiber){
+  function scorecard(c, rt, fiber, gaps){
     var tot = totalKpi(c), body = '';
     if (tot) {
       var st = status(tot), p = num(tot.pct);
@@ -972,6 +988,7 @@ body.theme-command::before{background:var(--bg)}
         '<div><b>' + (c.days == null || isNaN(c.days) ? '—' : esc(c.days)) + '</b><span>Days left</span></div></div></section>';
     }
     body += closeRates(rt);
+    if (gaps) body += gapPanel(rt);
     if (fiber) body += fiberPanel(rt, fiber.note);
     var rest = c.kpis.filter(function(k){ return k !== tot; });
     if (rest.length) {
@@ -1002,7 +1019,7 @@ body.theme-command::before{background:var(--bg)}
       var ds = storesFor().map(function(s){ return s[0]; }), n = ds.filter(function(t){ return FIBER_STORES.indexOf(t) !== -1; }).length;
       if (n) fib = { note: n + ' of ' + ds.length + ' stores sell fiber. Fiber counts toward the Internet / TV goal.' };
     }
-    return scorecard(c, rtRowFor('Grand Total'), fib);
+    return scorecard(c, rtRowFor('Grand Total'), fib, fiberOn());
   }
 
   function viewStores(){
