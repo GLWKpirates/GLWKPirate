@@ -1868,24 +1868,18 @@ body.theme-command .ccv-note{font-size:13px;color:var(--muted);margin:10px 0 0}
     var byName = {}; ATR_ACT.forEach(function(r){ byName[r[0]] = r; });
 
     /* ---- Cincinnati: estimator-driven real dollars ---- */
-    var cinAct = ATR_ACT.filter(function(r){ return atrDistOf(r[1]) === 'cincinnati' && r[0] !== 'Eugene Seitz'; });
+    // Who is at risk comes from Actuals (atrPeople); the estimator only supplies the dollars.
     var atrisk = [], qualified = [], noEst = [], cinTotal = 0, hotTotal = 0, hot = [];
-    cinAct.forEach(function(r){
-      var name = r[0], nv = r[2], e = ATR_EST[name];
-      if (!e){ noEst.push(r); return; }
-      var vmin = e[0], ttb = e[1], estNoInt = e[2], intPct = e[3], base = e[4];
-      if (ttb > 0){ qualified.push({ name: name, store: r[1], amt: ttb }); return; }
-      var amt, needTxt, hotOne = false;
-      if (estNoInt > 0){ amt = estNoInt; needTxt = '1 internet (AIA)'; hotOne = true; hot.push({ name: name, store: r[1], amt: estNoInt }); hotTotal += estNoInt; }
-      else {
-        amt = base;
-        var nvNeed = Math.max(0, vmin - nv), parts = [];
-        if (nvNeed) parts.push(nvNeed + ' new voice');
-        if (intPct === 0) parts.push('1 internet');
-        needTxt = parts.join(' + ') || 'quality/other';
-      }
+    atrPeople(DOR_DISTRICT_STORES.cincinnati).forEach(function(p){
+      var e = ATR_EST[p.name];
+      if (!e){ noEst.push([p.name, p.store, p.nv, p.intv]); return; }
+      if (!p.risk){ qualified.push({ name: p.name, store: p.store }); return; }
+      var ttb = e[1], estNoInt = e[2], base = e[4], voiceOk = p.nv >= p.vmin;
+      // what they stand to lose: their trending bonus if they have one, else what unlocks once they qualify
+      var amt = ttb > 0 ? ttb : (voiceOk && estNoInt > 0 ? estNoInt : base), hotOne = voiceOk && p.intv < 1;
+      if (hotOne){ hot.push({ name: p.name, store: p.store, amt: amt }); hotTotal += amt; }
       cinTotal += amt;
-      atrisk.push({ name: name, store: r[1], nv: nv, intv: r[3], vmin: vmin, amt: amt, need: needTxt, hot: hotOne });
+      atrisk.push({ name: p.name, store: p.store, nv: p.nv, intv: p.intv, vmin: p.vmin, amt: amt, need: p.need, hot: hotOne });
     });
     atrisk.sort(function(a, b){ return b.amt - a.amt; });
 
@@ -1901,10 +1895,10 @@ body.theme-command .ccv-note{font-size:13px;color:var(--muted);margin:10px 0 0}
     var cinTable = '<div class="opstable-wrap"><table class="opstable"><thead><tr>' + cinHead.map(function(h){ return '<th>' + esc(h) + '</th>'; }).join('') + '</tr></thead><tbody>' +
       cinRows.map(function(row){ return '<tr>' + row.map(cinCells).join('') + '</tr>'; }).join('') + '</tbody></table></div>';
 
-    var qLine = qualified.length ? '<p class="atr-note"><b>' + qualified.length + ' already qualified</b> (bonus secured): ' + qualified.map(function(q){ return esc(nameParts(q.name).name || q.name); }).join(', ') + '.</p>' : '';
+    var qLine = qualified.length ? '<p class="atr-note"><b>' + qualified.length + ' meet both minimums</b>: ' + qualified.map(function(q){ return esc(nameParts(q.name).name || q.name); }).join(', ') + '.</p>' : '';
     var noEstLine = noEst.length ? '<p class="atr-note">Not in this month\'s bonus estimator: ' + noEst.map(function(r){ return esc(nameParts(r[0]).name || r[0]) + ' (' + esc(atrShortStore(r[1])) + ', ' + r[2] + ' NV / ' + r[3] + ' int)'; }).join(', ') + '.</p>' : '';
 
-    var cinSec = '<section class="ccv-sec"><div class="ccv-sechead"><h2>Cincinnati KPIrates</h2><p>Real trending bonus $, from the Personal Bonus Estimator</p></div>' +
+    var cinSec = '<section class="ccv-sec"><div class="ccv-sechead"><h2>Cincinnati KPIrates</h2><p>Who is short comes from Actuals; dollars from the Personal Bonus Estimator</p></div>' +
       summary + cinTable + qLine + noEstLine + '</section>';
 
     /* ---- Other four districts: qualifier risk from Actuals (no $ visible) ---- */
@@ -1922,7 +1916,7 @@ body.theme-command .ccv-note{font-size:13px;color:var(--muted);margin:10px 0 0}
       return '<section class="ccv-sec"><div class="ccv-sechead"><h2>' + esc(d[1]) + '</h2><p>' + risk.length + ' of ' + ppl.length + ' sellers below a bonus qualifier</p></div>' + table + '</section>';
     }).join('');
 
-    var foot = '<p class="atr-note" style="margin-top:22px">Snapshot pulled ' + esc(ATR_SNAP) + '. Cincinnati dollars are each seller\'s trending bonus that unlocks once they clear the voice and internet minimums. The other four districts\' bonus estimator is locked to each DM\'s own login, so those sections flag sellers under the standard of 7 new voice and 1 internet from the market Actuals report rather than showing dollars.</p>';
+    var foot = '<p class="atr-note" style="margin-top:22px">Snapshot pulled ' + esc(ATR_SNAP) + '. Who is short comes from posted new voice and internet in the Actuals report for every district. Cincinnati dollars come from the Personal Bonus Estimator: each short seller\'s bonus that unlocks once they clear the minimums. The other four districts\' bonus estimator is locked to each DM\'s own login, so those sections flag sellers under the standard of 7 new voice and 1 internet from the market Actuals report rather than showing dollars.</p>';
 
     return cinSec + otherSecs + foot;
   }
@@ -1936,19 +1930,12 @@ body.theme-command .ccv-note{font-size:13px;color:var(--muted);margin:10px 0 0}
     var out = [];
     ATR_ACT.forEach(function(r){
       if (stores.indexOf(r[1]) === -1 || r[0] === 'Eugene Seitz') return;
-      var e = ATR_EST[r[0]], p = { name: r[0], store: r[1], nv: r[2], intv: r[3], vmin: 7, risk: false, need: '' }, parts = [];
-      if (e) {
-        p.vmin = e[0];
-        if (e[1] <= 0) {
-          p.risk = true;
-          if (e[2] > 0) p.need = '1 internet (AIA)';
-          else { var v = Math.max(0, e[0] - r[2]); if (v) parts.push(v + ' new voice'); if (e[3] === 0) parts.push('1 internet'); p.need = parts.join(' + ') || 'quality/other'; }
-        }
-      } else {
-        if (r[2] < 7) parts.push((7 - r[2]) + ' new voice'); if (r[3] < 1) parts.push('1 internet');
-        p.risk = parts.length > 0; p.need = parts.join(' + ');
-      }
-      out.push(p);
+      // Status comes from Actuals counts for everyone (Gil, Dec 18). The estimator only supplies a
+      // seller's own voice minimum (3 or 7); anyone not in it uses 7.
+      var e = ATR_EST[r[0]], vmin = e ? e[0] : 7, parts = [];
+      if (r[2] < vmin) parts.push((vmin - r[2]) + ' new voice');
+      if (r[3] < 1) parts.push(parts.length ? '1 internet' : '1 internet (AIA)');
+      out.push({ name: r[0], store: r[1], nv: r[2], intv: r[3], vmin: vmin, risk: parts.length > 0, need: parts.join(' + ') });
     });
     return out.sort(function(a, b){ return (b.risk - a.risk) || (a.nv + a.intv) - (b.nv + b.intv) || a.name.localeCompare(b.name); });
   }
@@ -1972,7 +1959,7 @@ body.theme-command .ccv-note{font-size:13px;color:var(--muted);margin:10px 0 0}
     return '<div class="atr-band"><div class="atr-big"><span class="atr-figure">' + risk.length + ' of ' + people.length + '</span><span class="atr-cap">sellers are short of a bonus qualifier this month &middot; snapshot ' + esc(ATR_SNAP) + '</span></div></div>' +
       (risk.length ? atrTable(risk, true) : '<p class="note">Everyone meets the minimums.</p>') +
       (ok.length ? '<p class="atr-note"><b>On track (' + ok.length + '):</b> ' + ok.map(function(p){ return esc(p.name); }).join(', ') + '.</p>' : '') +
-      '<p class="atr-note">' + (state.district === 'cincinnati' ? 'Status comes from the Personal Bonus Estimator.' : 'Based on posted new voice and internet in the market Actuals report, against the 7 new voice / 1 internet minimum.') +
+      '<p class="atr-note">' + 'Based on posted new voice and internet in the Actuals report' + (state.district === 'cincinnati' ? ', against each seller\'s voice minimum and 1 internet.' : ', against the 7 new voice / 1 internet minimum.') +
       ' A seller who is short of a minimum is not paid bonus for the month until they clear it.</p>';
   }
   function atrStoreSection(title){

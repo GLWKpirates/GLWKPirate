@@ -633,7 +633,7 @@ function KP_START() {
       (oneNet.length ? '<p class="atrhot"><b>' + oneNet.length + (oneNet.length === 1 ? ' seller is' : ' sellers are') + ' one internet away:</b> ' + oneNet.map(function (p) { return esc(p.name); }).join(', ') + '. A home internet check on every guest clears them.</p>' : '') +
       (risk.length ? atrGrid(risk, true) : '<p class="muted">Everyone meets the minimums.</p>') + '</section>' +
       (ok.length ? '<section class="sec"><div class="sechead"><h2>On track</h2><p>' + ok.length + ' sellers meet the minimums</p></div>' + atrGrid(ok, true) + '</section>' : '') +
-      '<p class="muted small" style="margin-top:18px">Status comes from the Personal Bonus Estimator. A seller who is short of the new voice or internet minimum is not paid bonus for the month until they clear it.</p>';
+      '<p class="muted small" style="margin-top:18px">Based on posted new voice and internet in the Actuals report, against each seller\'s voice minimum and 1 internet. A seller who is short of the new voice or internet minimum is not paid bonus for the month until they clear it.</p>';
   }
   function atRiskStore(s) {
     var A = window.KP_ATR; if (!A) return '';
