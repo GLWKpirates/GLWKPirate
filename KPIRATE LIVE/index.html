@@ -25,7 +25,7 @@
 <title>KPIrates</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pirata+One&family=Big+Shoulders+Display:wght@700;800&family=IBM+Plex+Sans:wght@400;500;600&family=Barlow+Condensed:wght@700;800;900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pirata+One&family=Big+Shoulders+Display:wght@700;800&family=IBM+Plex+Sans:wght@400;500;600&family=Public+Sans:wght@400;600;700&family=Barlow+Condensed:wght@700;800;900&display=swap">
 <style id="v1css">
 :root{color-scheme:light; padding-top:env(safe-area-inset-top, 0px); padding-bottom:env(safe-area-inset-bottom, 0px)}
 [hidden]{display:none!important}
@@ -323,20 +323,38 @@ body.theme-mock::before{background:var(--bg)}
    grid stands in for a map table/console readout; brass/gold accents tie back to var(--gold)'s role
    everywhere else in the app. Only applied while state.district === 'control-center'. */
 body.theme-command{
-  --ink:#F4E9D8; --muted:#A99C86; --line:rgba(217,164,65,.22);
-  --accent:#D9A441; --accent-ink:#1A1410; --gold:#D9A441; --gold-ink:#1A1410;
-  --good:#5FC38A; --warn:#EDAA45; --bad:#FF7A6B; --neutral:#A99C86;
-  --card:rgba(26,32,38,.82); --bar:rgba(14,18,22,.92); --bg:#10151A; --surface:#1A2129;
-  --pirate:'Big Shoulders Display',var(--display);
-  background:
-    radial-gradient(900px 560px at 50% -8%, rgba(217,164,65,.22), transparent 62%),
-    repeating-linear-gradient(0deg, rgba(217,164,65,.05) 0 1px, transparent 1px 44px),
-    repeating-linear-gradient(90deg, rgba(217,164,65,.05) 0 1px, transparent 1px 44px),
-    linear-gradient(180deg, #10151A 0%, #0B0E12 60%, #07090B 100%);
-  background-attachment:fixed;
+  /* Same look as Cincinnati's V2 board: light chart paper, navy, signal gold; Big Shoulders + Public Sans */
+  --ink:#12284A; --muted:#4A5D78; --line:#C7D0CB;
+  --accent:#12284A; --accent-ink:#E8EDE9; --gold:#12284A; --gold-ink:#E8EDE9;
+  --good:#1E7A4C; --warn:#8A6400; --bad:#B3261E; --neutral:#4A5D78;
+  --card:#F7F9F7; --bar:#F7F9F7; --bg:#E8EDE9; --surface:#F7F9F7;
+  --display:'Big Shoulders Display','Arial Narrow',sans-serif; --pirate:'Big Shoulders Display','Arial Narrow',sans-serif;
+  --body:'Public Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --navy:#12284A; --signal:#F2B705; --onnavy:#E8EDE9; --onnavy2:#B9C6D6;
+  background:#E8EDE9; color:#12284A; font-family:var(--body);
 }
 body.theme-command::after{content:none}
 body.theme-command::before{background:var(--bg)}
+body.theme-command main{padding-top:22px}
+body.theme-command .cc-head{background:var(--navy);color:var(--onnavy);margin:0 calc(50% - 50vw);padding:16px calc(50vw - 50%) 18px;border-bottom:6px solid var(--signal)}
+body.theme-command .cc-head h1{color:var(--onnavy);font-size:clamp(30px,7vw,42px);letter-spacing:.02em}
+body.theme-command .cc-head p,body.theme-command .cc-updated{color:var(--onnavy2)}
+body.theme-command .cc-head .switch-district{color:var(--signal)}
+body.theme-command .cc-head .icon-btn{background:transparent;border-color:#5A7398;color:var(--onnavy)}
+body.theme-command .cc-hero{background:var(--navy);color:var(--onnavy);border:0;border-radius:16px}
+body.theme-command .cc-hero .big{color:var(--signal)}
+body.theme-command .cc-hero .muted,body.theme-command .cc-hero small,body.theme-command .cc-hero span{color:var(--onnavy2)}
+body.theme-command .cc-card{background:var(--card);border:1px solid var(--line);border-radius:14px}
+body.theme-command .cc-card:hover,body.theme-command .cc-card:focus-visible{border-color:var(--navy)}
+body.theme-command h2.sec{font-family:var(--display);font-size:26px;letter-spacing:.01em;color:var(--navy)}
+body.theme-command .nav{background:var(--bg);border-top:1px solid var(--line);box-shadow:none;backdrop-filter:none}
+body.theme-command .nav a{color:var(--muted);border-radius:0}
+body.theme-command .nav a[aria-current="page"]{color:var(--navy);box-shadow:inset 0 3px 0 var(--signal);font-weight:700}
+body.theme-command .btn{background:var(--navy);color:var(--onnavy)}
+body.theme-command .seg{background:#D6DED9}
+body.theme-command .seg button[aria-pressed="true"]{background:var(--navy);color:var(--onnavy)}
+body.theme-command .cc-lock{background:var(--card);border:1px solid var(--line);border-top:6px solid var(--signal)}
+body.theme-command .cc-lock h1{color:var(--navy);font-family:var(--display)}
 
 .cc-head{padding:18px 0 4px}
 .cc-head-row{display:flex; justify-content:space-between; align-items:flex-end; gap:12px; margin-top:8px}
