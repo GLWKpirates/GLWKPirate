@@ -321,16 +321,20 @@ function KP_START() {
         return '<li><span class="medal' + (r.rank === 1 ? ' m1' : '') + '">' + r.rank + '</span><span><b>' + esc(STORES[r.x.s][0]) + '</b><span class="small muted"> ' + esc(STORES[r.x.s][1]) + '</span></span><span class="num" style="font-size:20px">' + f(r.x.v) + '</span></li>';
       }).join('') + '</ol></div>';
     }).join('');
-    // Top Store Score, as in the original app: each metric's month-end pace to goal, weighted.
-    var W = [['voice', 'Voice', 0.35], ['net', 'Internet', 0.35], ['ups', 'Upgrades', 0.10], ['rev', 'Revenue', 0.20]];
-    var belt = ORDER.map(function (s) { var parts = W.map(function (w) { var t = trending(s, w[0]); return { k: w[0], l: w[1], w: w[2], t: t, pts: t * w[2] }; });
+    // Top Store Score (Gil, Dec 19): Voice 30%, Internet/AIA 25%, Revenue 29%, Upgrade/Data 10% (each metric's
+    // month-end pace to goal) and Accy per opp 15% (month-to-date accessory sale price per opp against $55).
+    // The weights add to 109%, so every point is divided by 1.09 to keep the score on a 100-point scale.
+    var W = [['voice', 'Voice', 0.30], ['net', 'Internet/AIA', 0.25], ['rev', 'Revenue', 0.29], ['ups', 'Upgrade/Data', 0.10], ['accyopp', 'Accy/opp', 0.15]];
+    var WSUM = 1.09, AO_GOAL = 55, mon = TODAY.slice(0, 7);
+    var accyOpp = function (s) { var o = 0, a = 0; (rowsBy[s] || []).forEach(function (r) { if (r.d.slice(0, 7) === mon) { o += +r.opps || 0; a += +r.accy || 0; } }); return o ? a / o : 0; };
+    var belt = ORDER.map(function (s) { var parts = W.map(function (w) { var ao = w[0] === 'accyopp' ? accyOpp(s) : null, t = ao != null ? ao / AO_GOAL : trending(s, w[0]); return { k: w[0], l: w[1], w: w[2], t: t, ao: ao, pts: t * w[2] / WSUM }; });
       return { s: s, parts: parts, score: parts.reduce(function (x, p) { return x + p.pts; }, 0) }; }).sort(function (a, b) { return b.score - a.score; });
     var col = function (t) { return t >= 0.9 ? '#7FD3A2' : '#FF9A90'; };
     return '<section class="sec"><div class="sechead"><h1 style="font-size:34px">Top store belt</h1><p>Top Store Score: each metric’s pace to goal, weighted. Tap a store for its breakdown.</p></div><div class="belt">' +
       belt.map(function (b, i) { return '<details class="bd"' + (i === 0 ? ' data-first' : '') + '><summary class="brow"><span class="rk">' + (i + 1) + '</span><span><b>' + esc(STORES[b.s][0]) + (i === 0 ? ' <span class="btag">Belt</span>' : '') + '</b><span class="small" style="display:block;color:var(--onnavy2)">' + esc(STORES[b.s][1]) + '</span></span>' +
         '<span class="btrack"><span class="fill" style="display:block;width:' + Math.min(100, b.score / 1.6 * 100).toFixed(1) + '%;background:' + col(b.score) + '"></span></span><span class="pct">' + (b.score * 100).toFixed(1) + '%</span></summary>' +
-        '<div class="bbreak">' + b.parts.map(function (p) { return '<div><span>' + p.l + ' <i>' + Math.round(p.w * 100) + '%</i></span><b style="color:' + col(p.t) + '">' + (p.t * 100).toFixed(1) + '%</b><small>' + (p.pts * 100).toFixed(1) + ' pts</small></div>'; }).join('') + '</div></details>'; }).join('') +
-      '</div><p class="note">Weights: Voice 35%, Internet 35%, Upgrades 10%, Revenue 20%. Each metric is where the month lands at its current pace, against its goal.</p></section>' +
+        '<div class="bbreak">' + b.parts.map(function (p) { return '<div><span>' + p.l + ' <i>' + Math.round(p.w * 100) + '%</i></span><b style="color:' + col(p.t) + '">' + (p.ao != null ? money(p.ao, 2) : (p.t * 100).toFixed(1) + '%') + '</b><small>' + (p.pts * 100).toFixed(1) + ' pts</small></div>'; }).join('') + '</div></details>'; }).join('') +
+      '</div><p class="note">Weights: Voice 30%, Internet/AIA 25%, Revenue 29%, Upgrade/Data 10%, Accy per opp 15% (against a $55/opp goal). Voice, Internet, Revenue and Upgrade are where the month lands at its current pace, against its goal; the total is scaled to 100 points.</p></section>' +
       '<section class="sec"><div class="sechead"><h2>Top 3 today</h2><p>Zeros don’t count. Ties share a place.</p></div><div class="top3">' + cards + '</div></section>';
   }
 

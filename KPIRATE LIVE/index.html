@@ -185,7 +185,7 @@ button.stat-chip.sel{border-color:var(--gold); box-shadow:inset 0 0 0 1px var(--
 .belt .rk{font-family:var(--display); font-weight:800; font-size:28px; text-align:center; color:var(--muted)}
 .belt.holder .rk{color:var(--gold)}
 .belt .score{font-family:var(--display); font-weight:800; font-size:30px; line-height:1; font-variant-numeric:tabular-nums}
-.belt .mini{grid-column:2 / 4; display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:8px; margin-top:4px}
+.belt .mini{grid-column:2 / 4; display:grid; grid-template-columns:repeat(5, minmax(0,1fr)); gap:8px; margin-top:4px}
 .belt .mini span{font-size:11px; color:var(--muted); display:block}
 .belt .mini b{font-size:13px; font-weight:600; font-variant-numeric:tabular-nums}
 .holder-tag{display:inline-block; margin-left:6px; padding:1px 7px; border-radius:99px; font-size:11px; font-weight:600; color:var(--gold-ink); background:var(--gold); vertical-align:2px}
@@ -485,8 +485,8 @@ body.theme-command .ccv-note{font-size:13px;color:var(--muted);margin:10px 0 0}
 </style>
 <!-- Cincinnati uses the V2 design (v2/); its styles are only switched on while Cincinnati is showing. -->
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/big-shoulders-display@5/700.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/big-shoulders-display@5/800.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/public-sans@5/400.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/public-sans@5/600.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/public-sans@5/700.css">
-<link rel="stylesheet" id="v2css" href="v2/v2.css?v=20261218a" media="not all">
-<script src="v2/v2.js?v=20261218a"></script>
+<link rel="stylesheet" id="v2css" href="v2/v2.css?v=20261219a" media="not all">
+<script src="v2/v2.js?v=20261219a"></script>
 </head>
 <body>
 <div id="app"></div>
@@ -856,6 +856,30 @@ body.theme-command .ccv-note{font-size:13px;color:var(--muted);margin:10px 0 0}
     });
     return out;
   }
+  /* Top Store Score (Gil, Dec 19): Voice 30%, Internet/AIA 25%, Revenue 29%, Upgrade/Data 10%, Accy per opp 15%.
+     Those add to 109%, so the total is divided by 1.09 to stay on a 100-point scale (the order is the same).
+     Voice/Upgrade/Internet/Revenue are each store's % to goal from the belt tab; accy per opp is month-to-date
+     accessory sale price per opp (netlify/functions/accyopp.js) scored against the $55 goal. Every belt view
+     (district Rankings, market Rankings, Crash Cart) reads rows through parseBelt, so all of them use this. */
+  var BELT_W = { voice: 30, internet: 25, revenue: 29, upgrade: 10, accy: 15 }, BELT_SUM = 109, ACCY_OPP_GOAL = 55;
+  var ACCY_OPP = null;
+  function accyOppLoad(){
+    return fetch('/.netlify/functions/accyopp').then(function(r){ return r.ok ? r.json() : null; }).catch(function(){ return null; }).then(function(d){
+      if (!d || !d.stores) return; ACCY_OPP = d; try { render(); } catch (e) {}
+    });
+  }
+  function accyOppOf(store){ var x = ACCY_OPP && ACCY_OPP.stores[String(store)]; return x ? x.perOpp : null; }
+  window.KP_BELT = { w: BELT_W, sum: BELT_SUM, goal: ACCY_OPP_GOAL, accyOpp: accyOppOf, ready: function(){ return !!ACCY_OPP; } };
+  var BELT_NOTE = 'Score weights: Voice 30% · Internet/AIA 25% · Revenue 29% · Upgrade/Data 10% · Accy per opp 15% (against a $' + ACCY_OPP_GOAL + '/opp goal). Voice, Internet, Upgrade and Revenue are % to goal; the total is scaled to 100 points.';
+  function beltRescore(rows){
+    return rows.map(function(r){
+      var m = /#\s*(\d+)/.exec(String(r.name || '')), ao = m ? accyOppOf(m[1]) : null;
+      var p = { voice: num(r.voice), internet: num(r.internet), revenue: num(r.revenue), upgrade: num(r.upgrade), accy: ao == null ? NaN : ao / ACCY_OPP_GOAL * 100 };
+      var sc = 0; Object.keys(BELT_W).forEach(function(k){ if (!isNaN(p[k])) sc += p[k] * BELT_W[k]; });
+      sc = sc / BELT_SUM;
+      return { name: r.name, voice: r.voice, upgrade: r.upgrade, internet: r.internet, revenue: r.revenue, accy: ao == null ? '—' : '$' + ao.toFixed(2), score: sc.toFixed(1) + '%', _s: sc };
+    }).sort(function(a, b){ return b._s - a._s; });
+  }
   function parseBelt(v){
     if (!v) return null;
     var rows = [], i = 1;
@@ -872,7 +896,7 @@ body.theme-command .ccv-note{font-size:13px;color:var(--muted);margin:10px 0 0}
       rows.push({ name: clean(r[0]), voice: r[1], upgrade: r[2], internet: r[3], revenue: r[4], score: r[5] });
     }
     var notes = v.slice(i).map(function(r){ return String((r && r[0]) || '').trim(); }).filter(function(t){ return /worth/i.test(t); });
-    return { rows: rows, notes: notes };
+    return { rows: beltRescore(rows), notes: notes };
   }
   function parseTop3(v){
     if (!v) return null;
@@ -1237,9 +1261,9 @@ body.theme-command .ccv-note{font-size:13px;color:var(--muted);margin:10px 0 0}
         return '<div class="belt' + (i === 0 ? ' holder' : '') + '"><span class="rk">' + (i + 1) + '</span>' +
           '<span class="lbl">' + esc(np.name) + (i === 0 ? '<span class="holder-tag">Belt</span>' : '') + '<small>' + esc((np.st + ' ' + np.id).trim()) + '</small></span>' +
           '<span class="score">' + esc(r.score) + '</span>' +
-          '<div class="mini"><div><span>Voice</span><b>' + esc(r.voice) + '</b></div><div><span>Upgrade</span><b>' + esc(r.upgrade) + '</b></div><div><span>Internet</span><b>' + esc(r.internet) + '</b></div><div><span>Revenue</span><b>' + esc(r.revenue) + '</b></div></div></div>';
+          '<div class="mini"><div><span>Voice</span><b>' + esc(r.voice) + '</b></div><div><span>Upgrade</span><b>' + esc(r.upgrade) + '</b></div><div><span>Internet</span><b>' + esc(r.internet) + '</b></div><div><span>Revenue</span><b>' + esc(r.revenue) + '</b></div><div><span>Accy/opp</span><b>' + esc(r.accy || '—') + '</b></div></div></div>';
       }).join('') + '</div>';
-      if (b.notes.length) out += '<p class="note" style="margin-top:10px">Score weights: ' + b.notes.map(function(n){ return esc(n.replace(/\s+is worth\s+/i, ' ')); }).join(' · ') + '</p>';
+      out += '<p class="note" style="margin-top:10px">' + esc(BELT_NOTE) + (ACCY_OPP ? '' : ' Accy per opp is still loading.') + '</p>';
     }
     if (!t3) out += sectionMissing('top3');
     else {
@@ -2163,7 +2187,7 @@ body.theme-command .ccv-note{font-size:13px;color:var(--muted);margin:10px 0 0}
     return '<div class="belt" style="--c:var(--bad)"><span class="rk" style="color:var(--bad)">' + rank + '</span>' +
       '<span class="lbl">' + esc(np.name) + '<small>' + esc((np.st + ' ' + np.id).trim()) + (x.showDistrict ? ' · ' + esc(x.district) : '') + '</small></span>' +
       '<span class="score" style="color:var(--bad)">' + esc(r.score) + '</span>' +
-      '<div class="mini"><div><span>Voice</span><b>' + esc(r.voice) + '</b></div><div><span>Upgrade</span><b>' + esc(r.upgrade) + '</b></div><div><span>Internet</span><b>' + esc(r.internet) + '</b></div><div><span>Revenue</span><b>' + esc(r.revenue) + '</b></div></div></div>';
+      '<div class="mini"><div><span>Voice</span><b>' + esc(r.voice) + '</b></div><div><span>Upgrade</span><b>' + esc(r.upgrade) + '</b></div><div><span>Internet</span><b>' + esc(r.internet) + '</b></div><div><span>Revenue</span><b>' + esc(r.revenue) + '</b></div><div><span>Accy/opp</span><b>' + esc(r.accy || '—') + '</b></div></div></div>';
   }
   function viewCommandCenterCrashCart(){
     var all = allBeltRows();
@@ -2198,7 +2222,7 @@ body.theme-command .ccv-note{font-size:13px;color:var(--muted);margin:10px 0 0}
       return '<div class="belt' + (i === 0 ? ' holder' : '') + '"><span class="rk">' + (i + 1) + '</span>' +
         '<span class="lbl">' + esc(np.name) + (i === 0 ? '<span class="holder-tag">Belt</span>' : '') + '<small>' + esc((np.st + ' ' + np.id).trim()) + ' · ' + esc(x.district) + '</small></span>' +
         '<span class="score">' + esc(r.score) + '</span>' +
-        '<div class="mini"><div><span>Voice</span><b>' + esc(r.voice) + '</b></div><div><span>Upgrade</span><b>' + esc(r.upgrade) + '</b></div><div><span>Internet</span><b>' + esc(r.internet) + '</b></div><div><span>Revenue</span><b>' + esc(r.revenue) + '</b></div></div></div>';
+        '<div class="mini"><div><span>Voice</span><b>' + esc(r.voice) + '</b></div><div><span>Upgrade</span><b>' + esc(r.upgrade) + '</b></div><div><span>Internet</span><b>' + esc(r.internet) + '</b></div><div><span>Revenue</span><b>' + esc(r.revenue) + '</b></div><div><span>Accy/opp</span><b>' + esc(r.accy || '—') + '</b></div></div></div>';
     }).join('') + '</div>';
 
     var top3 = '<h2 class="sec" style="margin-top:26px">Market Top 3 by category</h2><div class="cats">' + CC_CATS.map(function(cat){
@@ -2814,6 +2838,7 @@ body.theme-command .ccv-note{font-size:13px;color:var(--muted);margin:10px 0 0}
 
   render();
   atrLoad();
+  accyOppLoad();
   connect();
   setInterval(connect, 300000);
   document.addEventListener('visibilitychange', function(){ if (!document.hidden && Date.now() - loadedAt > 60000) connect(); });
