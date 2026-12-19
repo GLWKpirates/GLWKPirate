@@ -486,7 +486,7 @@ body.theme-command .ccv-note{font-size:13px;color:var(--muted);margin:10px 0 0}
 <!-- Cincinnati uses the V2 design (v2/); its styles are only switched on while Cincinnati is showing. -->
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/big-shoulders-display@5/700.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/big-shoulders-display@5/800.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/public-sans@5/400.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/public-sans@5/600.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/public-sans@5/700.css">
 <link rel="stylesheet" id="v2css" href="v2/v2.css?v=20261219a" media="not all">
-<script src="v2/v2.js?v=20261219a"></script>
+<script src="v2/v2.js?v=20261219b"></script>
 </head>
 <body>
 <div id="app"></div>
@@ -856,12 +856,11 @@ body.theme-command .ccv-note{font-size:13px;color:var(--muted);margin:10px 0 0}
     });
     return out;
   }
-  /* Top Store Score (Gil, Dec 19): Voice 30%, Internet/AIA 25%, Revenue 29%, Upgrade/Data 10%, Accy per opp 15%.
-     Those add to 109%, so the total is divided by 1.09 to stay on a 100-point scale (the order is the same).
+  /* Top Store Score (Gil, Dec 19): Voice 30%, Internet/AIA 25%, Revenue 20%, Upgrade/Data 10%, Accy per opp 15%.
      Voice/Upgrade/Internet/Revenue are each store's % to goal from the belt tab; accy per opp is month-to-date
      accessory sale price per opp (netlify/functions/accyopp.js) scored against the $55 goal. Every belt view
      (district Rankings, market Rankings, Crash Cart) reads rows through parseBelt, so all of them use this. */
-  var BELT_W = { voice: 30, internet: 25, revenue: 29, upgrade: 10, accy: 15 }, BELT_SUM = 109, ACCY_OPP_GOAL = 55;
+  var BELT_W = { voice: 30, internet: 25, revenue: 20, upgrade: 10, accy: 15 }, BELT_SUM = 100, ACCY_OPP_GOAL = 55;
   var ACCY_OPP = null;
   function accyOppLoad(){
     return fetch('/.netlify/functions/accyopp').then(function(r){ return r.ok ? r.json() : null; }).catch(function(){ return null; }).then(function(d){
@@ -870,7 +869,7 @@ body.theme-command .ccv-note{font-size:13px;color:var(--muted);margin:10px 0 0}
   }
   function accyOppOf(store){ var x = ACCY_OPP && ACCY_OPP.stores[String(store)]; return x ? x.perOpp : null; }
   window.KP_BELT = { w: BELT_W, sum: BELT_SUM, goal: ACCY_OPP_GOAL, accyOpp: accyOppOf, ready: function(){ return !!ACCY_OPP; } };
-  var BELT_NOTE = 'Score weights: Voice 30% · Internet/AIA 25% · Revenue 29% · Upgrade/Data 10% · Accy per opp 15% (against a $' + ACCY_OPP_GOAL + '/opp goal). Voice, Internet, Upgrade and Revenue are % to goal; the total is scaled to 100 points.';
+  var BELT_NOTE = 'Score weights: Voice 30% · Internet/AIA 25% · Revenue 20% · Upgrade/Data 10% · Accy per opp 15% (against a $' + ACCY_OPP_GOAL + '/opp goal). Voice, Internet, Upgrade and Revenue are % to goal.';
   function beltRescore(rows){
     return rows.map(function(r){
       var m = /#\s*(\d+)/.exec(String(r.name || '')), ao = m ? accyOppOf(m[1]) : null;
