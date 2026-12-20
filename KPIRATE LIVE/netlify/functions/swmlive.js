@@ -28,10 +28,16 @@ exports.handler = async function (event) {
     var cup = latest(byColl.brackets); if (cup && !(cup.dates && cup.dates[2] >= yday)) cup = null;
     var one = latest(byColl.oneshots); if (one && !(one.date >= yday)) one = null;
     var mode = (byColl.settings.prefs && byColl.settings.prefs.mode) || 'pace';
+    // Every saved game (for the stores' W-L records) and every day any of them was played.
+    var hist = {
+      duels: Object.keys(byColl.duels).filter(function (d) { return /^\d{4}-\d{2}-\d{2}$/.test(d) && d <= today; }).map(function (d) { var x = byColl.duels[d]; return { date: d, a: x.a, b: x.b, final: !!x.final, winner: x.winner || '' }; }),
+      cups: byColl.brackets.filter(function (x) { return x && x.id && x.dates && x.slots; }).map(function (x) { return { id: x.id, dates: x.dates, slots: x.slots, mode: x.mode, done: x.done || [] }; }),
+      oneshots: byColl.oneshots.filter(function (x) { return x && x.id && x.slots; }).map(function (x) { return { id: x.id, date: x.date, slots: x.slots, mode: x.mode, done: !!x.done }; })
+    };
     var dates = {};
-    if (duel) dates[duel.date] = 1;
-    if (cup) cup.dates.forEach(function (d) { if (d <= today) dates[d] = 1; });
-    if (one && one.date <= today) dates[one.date] = 1;
+    hist.duels.forEach(function (x) { dates[x.date] = 1; });
+    hist.cups.forEach(function (x) { x.dates.forEach(function (d) { if (d <= today) dates[d] = 1; }); });
+    hist.oneshots.forEach(function (x) { if (x.date <= today) dates[x.date] = 1; });
     var dl = Object.keys(dates), rows = [], goals = [];
     if (dl.length) {
       var sl = '(' + STORES.join(',') + ')';
@@ -40,7 +46,7 @@ exports.handler = async function (event) {
       goals = await sb(key, '/rest/v1/store_goals?select=goal_month,store_num,voice_goal,internet_goal,ups_data_goal,accy_goal,revenue_goal&goal_month=in.(' + Object.keys(months).join(',') + ')&store_num=in.' + sl);
     }
     var pick = function (x) { return x ? JSON.parse(JSON.stringify(x)) : null; };
-    var body = { today: today, mode: mode, duel: pick(duel), cup: pick(cup), oneshot: pick(one), rows: rows || [], goals: goals || [], at: new Date().toISOString() };
+    var body = { today: today, mode: mode, duel: pick(duel), cup: pick(cup), oneshot: pick(one), hist: hist, rows: rows || [], goals: goals || [], at: new Date().toISOString() };
     cache = { at: Date.now(), body: body };
     return json(200, body);
   } catch (e) { return json(502, { error: 'unavailable' }); }

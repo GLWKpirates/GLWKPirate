@@ -76,6 +76,12 @@ h1{font-size:clamp(36px,6vw,64px)}h2{font-size:clamp(28px,3.6vw,40px)}
 .rd .k{text-align:center;font:800 16px 'Barlow Condensed',sans-serif;color:var(--mute)}.rd span:last-child{text-align:right}.rd .win{color:var(--brass);font-weight:700}
 .empty{background:var(--card);border:1px dashed var(--line);border-radius:14px;padding:22px;text-align:center}
 .foot{font-size:14px}
+.rec{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.rc{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.rc .rk{font:800 22px 'Barlow Condensed',sans-serif;color:var(--mute);min-width:1.6ch}.rc:first-child .rk{color:var(--brass)}
+.rc .nm{font:800 21px/1.05 'Barlow Condensed',sans-serif}.rc .wl{font:800 26px 'Barlow Condensed',sans-serif}
+.rc small{grid-column:2/-1;color:var(--mute);font-size:13px;margin-top:-4px}
+.wlt{color:var(--brass);font-weight:600}
 @media(max-width:560px){.rd{grid-template-columns:1fr 1fr}.rd .k{grid-column:1/-1;order:-1}}
 </style></head><body>
 <header class="band" style="padding-bottom:8px"><div class="wrap top">
@@ -86,9 +92,10 @@ h1{font-size:clamp(36px,6vw,64px)}h2{font-size:clamp(28px,3.6vw,40px)}
 <section class="band" id="sDuel" hidden><div class="wrap"><div class="sec"><h2>Today's Duel</h2><span class="chip" id="duelChip"></span></div><div id="duel"></div></div></section>
 <section class="band" id="sOne" hidden><div class="wrap"><div class="sec"><h2>1-Shot</h2><span class="chip" id="oneChip"></span></div><div class="osg" id="one"></div></div></section>
 <section class="band" id="sCup" hidden><div class="wrap"><div class="sec"><h2>SW Cup</h2><span class="mute" id="cupHead"></span></div><div class="bk" id="cup"></div></div></section>
+<section class="band" id="sRec" hidden><div class="wrap"><div class="sec"><h2>Records</h2><span class="mute">Every finished Duel, 1-Shot and SW Cup matchup</span></div><div class="rec" id="rec"></div></div></section>
 <section class="band" id="sNone" hidden><div class="wrap"><div class="empty"><h2>No duels live right now</h2><p class="mute">Check back when the next Face-Off, 1-Shot or SW Cup starts.</p></div></div></section>
 </main>
-<footer class="band foot mute"><div class="wrap">Scores update on their own every 2 minutes. Each duel is scored like the daily Face-Off: % of each store's own daily goal (or straight up when there's no goal on file). Bragging rights only. Roast the numbers, never the person.</div></footer>
+<footer class="band foot mute"><div class="wrap">Scores update on their own every 2 minutes. Records (wins-losses, plus ties if any) count every finished Duel, 1-Shot and SW Cup matchup, and include today's results once the day is final. Each duel is scored like the daily Face-Off: % of each store's own daily goal (or straight up when there's no goal on file). Bragging rights only. Roast the numbers, never the person.</div></footer>
 <script>
 (function(){
 const STORES={'1041':'Grand Haven','1069':'Hastings','1051':'Kalamazoo','1057':'Paw Paw','1058':'Plainwell','1059':'South Haven','1060':'Sturgis','1061':'Three Rivers'};
@@ -128,13 +135,13 @@ function drawDuel(){const x=D.duel;$('sDuel').hidden=!x;if(!x)return;
   const st=x.final?'final':status(x.date),day=dayRows(x.date),s=duelScore(x.a,x.b,x.date,D.mode,day);
   $('duelChip').className='chip '+st;$('duelChip').textContent=chip(st,x.date);
   const w=st==='final'&&s?(s.lead==='b'?x.b:x.a):'';
-  const side=(n,c,p)=>`<div class="side ${c}${w?(w===n?' win':' lose'):''}"><span class="nm">${esc(STORES[n]||n)}${w===n?' 🏆':''}</span><span class="mute">${esc(sm(n,day)||x[c==='as'?'aSM':'bSM']||'')}</span><span class="pts">${p}</span></div>`;
+  const side=(n,c,p)=>`<div class="side ${c}${w?(w===n?' win':' lose'):''}"><span class="nm">${esc(STORES[n]||n)}${w===n?' 🏆':''}</span><span class="mute">${esc(sm(n,day)||x[c==='as'?'aSM':'bSM']||'')}${wl(n)?' · <span class="wlt">'+wl(n)+'</span>':''}</span><span class="pts">${p}</span></div>`;
   let h=`<div class="duel">${side(x.a,'as',s?s.a:(x.final?x.aPts:'–'))}<div class="vs">VS</div>${side(x.b,'bs',s?s.b:(x.final?x.bPts:'–'))}</div>`;
   if(s)h+=`<div class="rounds">${s.rounds.map(r=>`<div class="rd"><span class="${r.w==='a'?'win':''}">${esc(r.la)}</span><span class="k">${esc(r.n)}${r.w==='tie'?' · tied':r.w==='void'?' · no score':''}</span><span class="${r.w==='b'?'win':''}">${esc(r.lb)}</span></div>`).join('')}</div>`;
   else h+=`<p class="mute">Scoring starts with the day's first real-time pull.</p>`;
   $('duel').innerHTML=h}
 function teamCard(m,st,key,day){const op=!!m.s&&open===key,side=(n,c)=>{let k='';if(!n)k='tbd';else if(m.w)k=m.w===n?'w':'l';else if(st==='live'&&m.s&&m.s.lead===c)k='ld';
-    const tag=m.s?`button type="button" data-k="${key}" aria-expanded="${op}"`:'div';return `<${tag} class="tm ${k}"><span class="dot" style="background:var(--${c})"></span><span class="tn"><b>${n?esc(STORES[n]):'TBD'}</b><small>${n?esc(sm(n,day)||'—'):'Awaiting a winner'}</small></span><span class="tp num">${m.s?m.s[c]:''}</span></${m.s?'button':'div'}>`};
+    const tag=m.s?`button type="button" data-k="${key}" aria-expanded="${op}"`:'div';return `<${tag} class="tm ${k}"><span class="dot" style="background:var(--${c})"></span><span class="tn"><b>${n?esc(STORES[n]):'TBD'}</b><small>${n?esc(sm(n,day)||'—')+(wl(n)?' · <span class="wlt">'+wl(n)+'</span>':''):'Awaiting a winner'}</small></span><span class="tp num">${m.s?m.s[c]:''}</span></${m.s?'button':'div'}>`};
   return `<div><div class="mt ${st}">${side(m.a,'a')}${side(m.b,'b')}</div>${op?roundsHtml(m.s,m.a,m.b):''}</div>`}
 function drawCup(){const C=D.cup;$('sCup').hidden=!C;if(!C)return;
   const R=[];let pairs=[[0,1],[2,3],[4,5],[6,7]].map(([i,j])=>[C.slots[i],C.slots[j]]);
@@ -149,7 +156,26 @@ function drawOne(){const O=D.oneshot;$('sOne').hidden=!O;if(!O)return;
   const st=O.done?'final':status(O.date),day=dayRows(O.date);$('oneChip').className='chip '+st;$('oneChip').textContent=chip(st,O.date);
   $('one').innerHTML=[0,1,2,3].map(i=>{const a=O.slots[2*i],b=O.slots[2*i+1],s=duelScore(a,b,O.date,O.mode||'pace',day);let w='';if(st==='final')w=s?(s.lead==='b'?b:a):day[a]?a:day[b]?b:'';
     return `<div class="col"><div class="mlab2">Duel ${i+1} · ${OSEED[i][0]} vs ${OSEED[i][1]} seed</div>${teamCard({a,b,s,w},st,'o'+i,day)}</div>`}).join('')}
-function draw(){if(!D)return;drawDuel();drawOne();drawCup();$('sNone').hidden=!!(D.duel||D.cup||D.oneshot);
+let REC={};
+function records(){const R={};for(const n in STORES)R[n]={w:0,l:0,t:0,d:{w:0,l:0,t:0},o:{w:0,l:0,t:0},c:{w:0,l:0,t:0}};
+  const add=(w,l,k,tie)=>{if(!R[w]||!R[l])return;if(tie){R[w].t++;R[l].t++;R[w][k].t++;R[l][k].t++}else{R[w].w++;R[l].l++;R[w][k].w++;R[l][k].l++}};
+  for(const x of (D.hist&&D.hist.duels)||[]){if(!x.a||!x.b)continue;const fin=x.final||x.date<D.today;if(!fin)continue;
+    let w=x.final?x.winner:'';if(!x.final){const s=duelScore(x.a,x.b,x.date,D.mode,dayRows(x.date));if(!s)continue;w=s.lead==='a'?x.a:s.lead==='b'?x.b:''}
+    if(w)add(w,w===x.a?x.b:x.a,'d');else add(x.a,x.b,'d',true)}
+  for(const O of (D.hist&&D.hist.oneshots)||[]){if(!(O.done||O.date<D.today))continue;const day=dayRows(O.date);
+    for(let i=0;i<4;i++){const a=O.slots[2*i],b=O.slots[2*i+1],s=duelScore(a,b,O.date,O.mode||'pace',day);if(!s&&!day[a]&&!day[b])continue;const w=s?(s.lead==='b'?b:a):day[a]?a:b;add(w,w===a?b:a,'o')}}
+  for(const C of (D.hist&&D.hist.cups)||[]){let pairs=[[0,1],[2,3],[4,5],[6,7]].map(([i,j])=>[C.slots[i],C.slots[j]]);
+    for(let k=0;k<3;k++){const d=C.dates[k];if(!(C.done[k]||d<D.today))break;const day=dayRows(d);
+      const W=pairs.map(([a,b])=>{if(!a||!b)return '';const s=duelScore(a,b,d,C.mode||'pace',day);if(!s&&!day[a]&&!day[b])return '';const w=s?(s.lead==='b'?b:a):day[a]?a:b;add(w,w===a?b:a,'c');return w});
+      pairs=k===0?[[W[0],W[1]],[W[2],W[3]]]:[[W[0],W[1]]]}}
+  return R}
+const wl=n=>{const r=REC[n];return r?r.w+'-'+r.l+(r.t?'-'+r.t:''):''};
+function drawRec(){const list=Object.keys(STORES).map(n=>({n,...REC[n]})).filter(r=>r.w+r.l+r.t>0)
+    .sort((a,b)=>(b.w-b.l)-(a.w-a.l)||b.w-a.w||STORES[a.n].localeCompare(STORES[b.n]));
+  $('sRec').hidden=!list.length;if(!list.length)return;
+  const part=(lab,x)=>x.w+x.l+x.t?lab+' '+x.w+'-'+x.l+(x.t?'-'+x.t:''):'';
+  $('rec').innerHTML=list.map((r,i)=>`<div class="rc"><span class="rk">${i+1}</span><span class="nm">${esc(STORES[r.n])}</span><span class="wl num">${r.w}-${r.l}${r.t?'-'+r.t:''}</span><small>${[part('Duels',r.d),part('1-Shot',r.o),part('Cup',r.c)].filter(Boolean).join(' · ')}</small></div>`).join('')}
+function draw(){if(!D)return;REC=records();drawDuel();drawOne();drawCup();drawRec();$('sNone').hidden=!!(D.duel||D.cup||D.oneshot);
   const t=new Date(D.at);$('sub').textContent='Updated '+t.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})+' · tap a matchup to see every round'}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;open=open===b.dataset.k?'':b.dataset.k;draw()});
 async function load(){try{const r=await fetch('/.netlify/functions/swmlive',{cache:'no-store'});if(!r.ok)throw 0;D=await r.json();draw()}catch(e){if(!D)$('sub').textContent='Couldn’t load the scores. Trying again shortly.'}}
