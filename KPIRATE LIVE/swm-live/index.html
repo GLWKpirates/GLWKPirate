@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SW Michigan Face-Off · Live scoreboard</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* Southwest Michigan Face-Off: same game as Cincinnati's, without the pirate theme (that's Cincinnati's own).
+   Two stores, one rope; red vs blue; Barlow Condensed headings. */
+:root{color-scheme:dark;--bg:#0b1622;--deep:#071019;--card:#12212f;--line:#22374a;--ink:#eef3f7;--mute:#8fa5b8;--a:#e0453a;--b:#2f8fe0;--brass:#e6b450}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:'Barlow Condensed',sans-serif;font-weight:800;letter-spacing:.01em;line-height:1.05;margin:0;text-wrap:balance}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+button,select,input{font:600 16px Barlow,sans-serif;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 14px}
+button{cursor:pointer}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
+button.go{background:var(--brass);color:#1a1206;border:0}button:disabled{opacity:.5;cursor:default}
+.mute{color:var(--mute)}.num{font-family:'Barlow Condensed',sans-serif;font-weight:800}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+body.br .vd{display:none!important}body:not(.br) .vb{display:none!important}
+body.os .vd,body.os .vb,body.os .vbs{display:none!important}body:not(.os) .vos{display:none!important}
+.osg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(12px,2vw,22px)}@media(max-width:900px){.osg{grid-template-columns:1fr 1fr}}@media(max-width:560px){.osg{grid-template-columns:1fr}}
+.osg .mlab2{font:800 15px 'Barlow Condensed',sans-serif;color:var(--mute);margin-bottom:6px}
+.tabs{position:sticky;top:0;z-index:5;display:flex;gap:8px;padding:10px max(5vw,16px);background:rgba(7,16,25,.94);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.tabs button{border-radius:999px;background:transparent;font:800 18px 'Barlow Condensed',sans-serif;letter-spacing:.02em;padding:0 18px}
+.tabs button[aria-selected=true]{background:var(--brass);color:#1a1206;border-color:var(--brass)}
+.bk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,.85fr);gap:clamp(14px,2.2vw,26px)}
+.col{display:flex;flex-direction:column;gap:12px}
+.col .ms{flex:1;display:flex;flex-direction:column;justify-content:space-around;gap:12px}
+.rh{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline}.rh h3{font-size:26px;color:var(--brass)}
+.chip{font:800 13px 'Barlow Condensed',sans-serif;padding:2px 8px;border-radius:6px;background:var(--deep);color:var(--mute)}
+.chip.live{background:#3a1512;color:#ff9a8f}.chip.final{color:var(--brass)}
+.mt{position:relative;background:var(--card);border:1px solid var(--line);border-radius:12px}
+.mt.live{border-color:#6a2e29}
+.tm{display:flex;align-items:center;gap:10px;padding:9px 12px}
+.tm:first-child{border-radius:12px 12px 0 0}.tm:last-child{border-radius:0 0 12px 12px}
+.tm+.tm{border-top:1px solid var(--line)}
+.tm .dot{width:10px;height:10px;border-radius:50%;flex:none}
+.tn{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.15}
+.tn b{font:800 21px/1.05 'Barlow Condensed',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tn small{color:var(--mute);font-size:13px}
+.tp{font-size:28px;min-width:2ch;text-align:right}
+.tm.w{background:linear-gradient(90deg,rgba(230,180,80,.18),transparent)}.tm.w .tp,.tm.w b{color:var(--brass)}
+.tm.l{opacity:.4}.tm.l b{text-decoration:line-through;text-decoration-thickness:1px}
+.tm.ld .tp{color:var(--brass)}.tm.tbd b{color:var(--mute)}
+button.tm{width:100%;min-height:0;border:0;background:transparent;text-align:left;font:inherit;color:inherit;border-radius:0}button.tm:hover{background:rgba(255,255,255,.04)}
+.dd{background:var(--deep);border:1px solid var(--line);border-radius:12px;margin-top:6px;padding:6px 12px;font-size:14px}
+.dd .dh{display:flex;justify-content:space-between;gap:8px;font:800 17px/1.2 'Barlow Condensed',sans-serif;padding:4px 0 6px}
+.dd .r{display:grid;grid-template-columns:1fr 1fr;gap:0 8px;padding:5px 0;border-top:1px solid var(--line);line-height:1.3}
+.dd .r b{grid-column:1/-1;font:800 14px 'Barlow Condensed',sans-serif;color:var(--mute)}.dd .r span:last-child{text-align:right}.dd .win{color:var(--brass);font-weight:700}
+.champ{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:8px;padding:18px;border:1px solid #6b5420;border-radius:14px;background:radial-gradient(circle at 50% 35%,rgba(230,180,80,.2),transparent 70%)}
+.champ .cn{font:800 clamp(30px,3.4vw,42px)/1 'Barlow Condensed',sans-serif;color:var(--brass)}
+@media(min-width:901px){.c0 .mt::after,.c1 .mt::after,.c2 .mt::after{content:'';position:absolute;left:100%;top:50%;width:clamp(14px,2.2vw,26px);border-top:2px solid var(--line)}}
+@media(max-width:900px){.bk{grid-template-columns:1fr 1fr}}@media(max-width:600px){.bk{grid-template-columns:1fr}}
+#bSetup summary{cursor:pointer;list-style:none;display:flex;flex-wrap:wrap;gap:10px;align-items:baseline;min-height:44px}
+#bSetup summary::-webkit-details-marker{display:none}
+.setup{display:grid;gap:14px;margin-top:14px}.setup label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mute)}
+.slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
+.mrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center;background:var(--deep);border-radius:10px;padding:8px 10px}
+.mlab{font:800 14px 'Barlow Condensed',sans-serif;color:var(--mute)}.vsm{font-family:'Barlow Condensed',sans-serif;font-weight:800;color:var(--brass)}
+@media(max-width:420px){.mrow{grid-template-columns:1fr}.vsm{text-align:center}}
+
+/* Participant scoreboard: view only. */
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:10px 20px}
+h1{font-size:clamp(36px,6vw,64px)}h2{font-size:clamp(28px,3.6vw,40px)}
+.sec{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 14px;margin-bottom:16px}
+.pill{font:800 14px 'Barlow Condensed',sans-serif;letter-spacing:.04em;text-transform:uppercase;color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:3px 10px}
+.duel{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:clamp(10px,3vw,32px);align-items:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:clamp(16px,3vw,28px)}
+.side{display:flex;flex-direction:column;gap:2px}.side.bs{text-align:right;align-items:flex-end}
+.side .nm{font:800 clamp(28px,4.4vw,48px)/1 'Barlow Condensed',sans-serif}
+.side .pts{font:800 clamp(56px,9vw,104px)/1 'Barlow Condensed',sans-serif}
+.side.as .nm,.side.as .pts{color:var(--a)}.side.bs .nm,.side.bs .pts{color:var(--b)}
+.side.win .pts{text-shadow:0 0 24px rgba(230,180,80,.45)}.side.lose{opacity:.55}
+.vs{font:800 28px 'Barlow Condensed',sans-serif;color:var(--brass);text-align:center}
+.rounds{margin-top:14px;display:grid;gap:8px}
+.rd{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) minmax(0,1fr);gap:8px;align-items:center;background:var(--deep);border-radius:10px;padding:8px 12px;font-size:15px}
+.rd .k{text-align:center;font:800 16px 'Barlow Condensed',sans-serif;color:var(--mute)}.rd span:last-child{text-align:right}.rd .win{color:var(--brass);font-weight:700}
+.empty{background:var(--card);border:1px dashed var(--line);border-radius:14px;padding:22px;text-align:center}
+.foot{font-size:14px}
+@media(max-width:560px){.rd{grid-template-columns:1fr 1fr}.rd .k{grid-column:1/-1;order:-1}}
+</style></head><body>
+<header class="band" style="padding-bottom:8px"><div class="wrap top">
+  <div><div class="pill" style="display:inline-block;margin-bottom:10px">View only · Live scoreboard</div><h1>SW Michigan Face-Off</h1><div class="mute" id="sub">Loading the live scores…</div></div>
+  <a href="/?d=sw-michigan" class="mute" style="color:var(--ink)">← Back to the KPIrates app</a>
+</div></header>
+<main>
+<section class="band" id="sDuel" hidden><div class="wrap"><div class="sec"><h2>Today's Duel</h2><span class="chip" id="duelChip"></span></div><div id="duel"></div></div></section>
+<section class="band" id="sOne" hidden><div class="wrap"><div class="sec"><h2>1-Shot</h2><span class="chip" id="oneChip"></span></div><div class="osg" id="one"></div></div></section>
+<section class="band" id="sCup" hidden><div class="wrap"><div class="sec"><h2>SW Cup</h2><span class="mute" id="cupHead"></span></div><div class="bk" id="cup"></div></div></section>
+<section class="band" id="sNone" hidden><div class="wrap"><div class="empty"><h2>No duels live right now</h2><p class="mute">Check back when the next Face-Off, 1-Shot or SW Cup starts.</p></div></div></section>
+</main>
+<footer class="band foot mute"><div class="wrap">Scores update on their own every 2 minutes. Each duel is scored like the daily Face-Off: % of each store's own daily goal (or straight up when there's no goal on file). Bragging rights only. Roast the numbers, never the person.</div></footer>
+<script>
+(function(){
+const STORES={'1041':'Grand Haven','1069':'Hastings','1051':'Kalamazoo','1057':'Paw Paw','1058':'Plainwell','1059':'South Haven','1060':'Sturgis','1061':'Three Rivers'};
+const STRAIGHT=[['ppv','New Voice (PPV)','int'],['aia_submits','Internet (AIA)','int'],['upg','Upgrades (UPG)','int'],['acc_sale_price','Accessories (ACCY)','usd0'],['total_rev','Revenue','usd0'],['htp','HTP','int']];
+const PACE=[['ppv','New Voice (PPV)','voice_goal'],['aia_submits','Internet (AIA)','internet_goal'],['acc_sale_price','Accessories (ACCY)','accy_goal'],['upg','Upgrades (UPG)','ups_data_goal']];
+const PBONUS=[['ppv_cr','Bonus: PPV close rate'],['aia_close_rate','Bonus: AIA close rate']];
+const RN=['Quarterfinals','Semifinals','Championship'],OSEED=[[1,8],[4,5],[3,6],[2,7]];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=(v,f)=>f==='usd0'?'$'+Math.round(v).toLocaleString('en-US'):f==='pace'?Math.round(v*100)+'%':f==='dec'?v.toFixed(1):f==='pct'?(v*100).toFixed(1)+'%':f==='usd'?'$'+v.toFixed(2):String(Math.round(v));
+const nice=ds=>{const[y,m,d]=ds.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})};
+function score(A,B,md,dim){
+  const s={a:0,b:0,rounds:[],ba:0,bb:0};
+  const win=(n,p,x,y,la,lb,bonus)=>{let w='';
+    if(x===0&&y===0)w='void';else if(Math.abs(x-y)<1e-9){s.a+=p/2;s.b+=p/2;w='tie'}else if(x>y){s.a+=p;w='a'}else{s.b+=p;w='b'}
+    s.rounds.push({n,p,x,y,w,la,lb,bonus})};
+  if(md==='pace'){
+    const dg=(r,gk,money)=>{const v=Number(r.g[gk])/dim;return money?Math.round(v):Math.max(1,Math.round(v))};
+    let ta=0,tb=0;
+    for(const[k,n,gk]of PACE){const money=k==='acc_sale_price',ga=dg(A,gk,money),gb=dg(B,gk,money),xa=A[k],xb=B[k],x=xa/ga,y=xb/gb;ta+=x;tb+=y;
+      const lab=(v,g,pct)=>(money?'$'+Math.round(v)+' of $'+g:v+' of '+g)+' · '+Math.round(pct*100)+'%';
+      win(n,1,x,y,lab(xa,ga,x),lab(xb,gb,y))}
+    for(const[k,n]of PBONUS)win(n,1,A[k],B[k],fmt(A[k],'pct'),fmt(B[k],'pct'),true);
+    s.lead=s.a>s.b?'a':s.b>s.a?'b':ta>tb?'a':tb>ta?'b':'';return s}
+  for(const[k,n,f]of STRAIGHT){const x=Number(A[k]||0),y=Number(B[k]||0);win(n,1,x,y,fmt(x,f),fmt(y,f))}
+  s.lead=s.a>s.b?'a':s.b>s.a?'b':(A.total_rev>B.total_rev?'a':B.total_rev>A.total_rev?'b':'');
+  return s}
+
+let D=null,open='';
+const dayRows=d=>{const o={};for(const r of D.rows){if(r.business_date!==d)continue;const x={...r};for(const k in x)if(!['store_num','manager_name','pulled_at','business_date'].includes(k))x[k]=Number(x[k]||0);x.upg=x.ups+x.data;const g=D.goals.find(g=>g.store_num===x.store_num&&g.goal_month===d.slice(0,8)+'01');if(g)x.g=g;o[x.store_num]=x}return o};
+const sm=(n,day)=>(day&&day[n]&&day[n].manager_name)||'';
+function duelScore(a,b,d,md,day){const A=day[a],B=day[b];if(!A||!B)return null;const[yy,mm]=d.split('-').map(Number),dim=new Date(yy,mm,0).getDate();if(md==='pace'&&!(A.g&&B.g))md='straight';return score(A,B,md,dim)}
+const status=d=>d<D.today?'final':d>D.today?'soon':'live';
+const chip=(st,d)=>(st==='live'?'● Live':st==='final'?'Final':'Up next')+(d?' · '+nice(d):'');
+const roundsHtml=(s,a,b)=>`<div class="dd"><div class="dh"><span style="color:var(--a)">${esc(STORES[a])}</span><span style="color:var(--b)">${esc(STORES[b])}</span></div>${s.rounds.map(r=>`<div class="r"><b>${esc(r.n)}${r.w==='tie'?' · tied':r.w==='void'?' · no score':''}</b><span class="${r.w==='a'?'win':''}">${esc(r.la)}</span><span class="${r.w==='b'?'win':''}">${esc(r.lb)}</span></div>`).join('')}</div>`;
+function drawDuel(){const x=D.duel;$('sDuel').hidden=!x;if(!x)return;
+  const st=x.final?'final':status(x.date),day=dayRows(x.date),s=duelScore(x.a,x.b,x.date,D.mode,day);
+  $('duelChip').className='chip '+st;$('duelChip').textContent=chip(st,x.date);
+  const w=st==='final'&&s?(s.lead==='b'?x.b:x.a):'';
+  const side=(n,c,p)=>`<div class="side ${c}${w?(w===n?' win':' lose'):''}"><span class="nm">${esc(STORES[n]||n)}${w===n?' 🏆':''}</span><span class="mute">${esc(sm(n,day)||x[c==='as'?'aSM':'bSM']||'')}</span><span class="pts">${p}</span></div>`;
+  let h=`<div class="duel">${side(x.a,'as',s?s.a:(x.final?x.aPts:'–'))}<div class="vs">VS</div>${side(x.b,'bs',s?s.b:(x.final?x.bPts:'–'))}</div>`;
+  if(s)h+=`<div class="rounds">${s.rounds.map(r=>`<div class="rd"><span class="${r.w==='a'?'win':''}">${esc(r.la)}</span><span class="k">${esc(r.n)}${r.w==='tie'?' · tied':r.w==='void'?' · no score':''}</span><span class="${r.w==='b'?'win':''}">${esc(r.lb)}</span></div>`).join('')}</div>`;
+  else h+=`<p class="mute">Scoring starts with the day's first real-time pull.</p>`;
+  $('duel').innerHTML=h}
+function teamCard(m,st,key,day){const op=!!m.s&&open===key,side=(n,c)=>{let k='';if(!n)k='tbd';else if(m.w)k=m.w===n?'w':'l';else if(st==='live'&&m.s&&m.s.lead===c)k='ld';
+    const tag=m.s?`button type="button" data-k="${key}" aria-expanded="${op}"`:'div';return `<${tag} class="tm ${k}"><span class="dot" style="background:var(--${c})"></span><span class="tn"><b>${n?esc(STORES[n]):'TBD'}</b><small>${n?esc(sm(n,day)||'—'):'Awaiting a winner'}</small></span><span class="tp num">${m.s?m.s[c]:''}</span></${m.s?'button':'div'}>`};
+  return `<div><div class="mt ${st}">${side(m.a,'a')}${side(m.b,'b')}</div>${op?roundsHtml(m.s,m.a,m.b):''}</div>`}
+function drawCup(){const C=D.cup;$('sCup').hidden=!C;if(!C)return;
+  const R=[];let pairs=[[0,1],[2,3],[4,5],[6,7]].map(([i,j])=>[C.slots[i],C.slots[j]]);
+  for(let k=0;k<3;k++){const d=C.dates[k],fin=!!(C.done&&C.done[k])||d<D.today,st=fin?'final':d>D.today?'soon':'live',day=dayRows(d);
+    const ms=pairs.map(([a,b])=>{if(!a||!b)return{a,b,s:null,w:''};const s=duelScore(a,b,d,C.mode||'pace',day);let w='';if(fin)w=s?(s.lead==='b'?b:a):day[a]?a:day[b]?b:'';return{a,b,s,w}});
+    R.push({k,d,st,ms,day});const W=ms.map(m=>m.w);pairs=k===0?[[W[0],W[1]],[W[2],W[3]]]:[[W[0],W[1]]]}
+  const ch=R[2].ms[0];
+  $('cup').innerHTML=R.map(r=>`<div class="col c${r.k}"><div class="rh"><h3>${RN[r.k]}</h3><span class="chip ${r.st}">${chip(r.st,r.d)}</span></div><div class="ms">${r.ms.map((m,i)=>teamCard(m,r.st,'c'+r.k+'-'+i,r.day)).join('')}</div></div>`).join('')
+   +`<div class="col"><div class="rh"><h3>Champion</h3><span class="chip ${ch.w?'final':''}">${ch.w?'Crowned':'Undecided'}</span></div><div class="champ"><div style="font-size:52px">🏆</div><div class="cn">${ch.w?esc(STORES[ch.w]):'?'}</div><div class="mute">${ch.w?esc(sm(ch.w,R[2].day)||'')+' and team':'Crowned '+esc(nice(C.dates[2]))}</div></div></div>`;
+  const live=R.find(r=>r.st==='live');$('cupHead').textContent=ch.w?STORES[ch.w]+' are the SW Cup champions!':live?RN[live.k]+' are live today.':''}
+function drawOne(){const O=D.oneshot;$('sOne').hidden=!O;if(!O)return;
+  const st=O.done?'final':status(O.date),day=dayRows(O.date);$('oneChip').className='chip '+st;$('oneChip').textContent=chip(st,O.date);
+  $('one').innerHTML=[0,1,2,3].map(i=>{const a=O.slots[2*i],b=O.slots[2*i+1],s=duelScore(a,b,O.date,O.mode||'pace',day);let w='';if(st==='final')w=s?(s.lead==='b'?b:a):day[a]?a:day[b]?b:'';
+    return `<div class="col"><div class="mlab2">Duel ${i+1} · ${OSEED[i][0]} vs ${OSEED[i][1]} seed</div>${teamCard({a,b,s,w},st,'o'+i,day)}</div>`}).join('')}
+function draw(){if(!D)return;drawDuel();drawOne();drawCup();$('sNone').hidden=!!(D.duel||D.cup||D.oneshot);
+  const t=new Date(D.at);$('sub').textContent='Updated '+t.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})+' · tap a matchup to see every round'}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;open=open===b.dataset.k?'':b.dataset.k;draw()});
+async function load(){try{const r=await fetch('/.netlify/functions/swmlive',{cache:'no-store'});if(!r.ok)throw 0;D=await r.json();draw()}catch(e){if(!D)$('sub').textContent='Couldn’t load the scores. Trying again shortly.'}}
+load();setInterval(load,120000);
+})();
+</script>
+</body></html>
