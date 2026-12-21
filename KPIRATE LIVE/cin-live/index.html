@@ -96,7 +96,7 @@ h1{font-size:clamp(36px,6vw,64px)}h2{font-size:clamp(28px,3.6vw,40px)}
 .bsList{display:grid;gap:6px}
 .bsList div{display:flex;justify-content:space-between;gap:8px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:7px 12px}
 .bsList small{display:block;color:var(--mute);font-size:13px}.bsList b.m{font:800 21px 'Barlow Condensed',sans-serif;color:var(--brass)}
-.pegs{display:flex;gap:3px}.pegs i{width:12px;height:12px;border-radius:3px;background:#2b4a63}.sk .pegs i{background:#c94b40}.sk{border-color:#6a2e29!important}.sk .sn{text-decoration:line-through;color:var(--mute)}
+.pegs{display:flex;gap:3px}.pegs i{width:12px;height:12px;border-radius:3px;background:#2b4a63}.pegs i.h{background:#e0453a;box-shadow:0 0 6px rgba(224,69,58,.6)}.sk .pegs i{background:#c94b40;box-shadow:none}.sk{border-color:#6a2e29!important}.sk .sn{text-decoration:line-through;color:var(--mute)}
 .bsBan{margin:0 0 14px;font:600 clamp(17px,2.2vw,21px) Barlow,sans-serif;color:var(--brass)}
 .bsLog{max-height:240px;overflow:auto;font-size:14px}.bsLog div{padding:5px 0;border-bottom:1px solid var(--line)}
 .bsH{font:800 24px 'Barlow Condensed',sans-serif;margin:16px 0 8px}
@@ -218,7 +218,7 @@ function drawBattle(){const B=D.battle;$('sBs').hidden=!B;if(!B)return;
   const rows=ns.map(n=>{const e=B.earn[n]||{},hs=shots.filter(s=>s.st===n&&s.h).length,ld=lead.includes(n),cr=ld&&over?Math.round(BS_CROWN/lead.length*100)/100:0,fl=won?BS_FLEET:0;
     return {n,e,hs,ld,cr,fl,tot:hs*BS_HIT+cr+fl,k:B.ships.filter(x=>x.sunk&&x.by===n).length}}).sort((a,b)=>b.tot-a.tot||b.hs-a.hs||(b.e.left||0)-(a.e.left||0));
   $('bsCrew').innerHTML=rows.map(r=>`<div><span><b>${esc(STORES[r.n])}${r.ld?' 👑':''}${r.k?' '+'💥'.repeat(r.k):''}</b><small>${r.e.left||0} ready · ${r.e.t||0} earned · ${r.hs} hit${r.hs===1?'':'s'} · ${r.e.b||0} bonus${r.e.ahead?` · ⚡ ${r.e.ahead} fired ahead of results`:''}</small></span><b class="m">${bs$(r.tot)}</b></div>`).join('');
-  $('bsFleet').innerHTML=B.ships.map(x=>`<div class="${x.sunk?'sk':''}"><span><span class="sn">${esc(x.name)}</span>${x.sunk&&x.by?` <small style="display:inline">· sunk by ${esc(STORES[x.by]||'')}</small>`:''}</span><span class="pegs">${'<i></i>'.repeat(x.len)}</span></div>`).join('');
+  $('bsFleet').innerHTML=B.ships.map(x=>`<div class="${x.sunk?'sk':''}"><span><span class="sn">${esc(x.name)}</span>${x.sunk&&x.by?` <small style="display:inline">· sunk by ${esc(STORES[x.by]||'')}</small>`:x.hits?` <small style="display:inline">· 🔥 ${x.hits} of ${x.len} hit</small>`:''}</span><span class="pegs">${'<i class="h"></i>'.repeat(x.hits||0)}${'<i></i>'.repeat(x.len-(x.hits||0))}</span></div>`).join('');
   $('bsLog').innerHTML=shots.length?shots.slice().sort((a,b)=>a.at<b.at?1:-1).slice(0,40).map(s=>`<div><b>${esc(STORES[s.st]||s.st)}</b> fired at ${col(s.c%N)}${Math.floor(s.c/N)+1} — ${s.h?(s.sk?'💥 sank the '+esc(s.ship)+'!':'🔥 hit!'):'splash.'} <span class="mute">${esc(new Date(s.at).toLocaleString('en-US',{weekday:'short',hour:'numeric',minute:'2-digit'}))}</span></div>`).join(''):'<span class="mute">No shots fired yet.</span>';
   const tot=rows.reduce((t,r)=>t+r.tot,0);
   $('bsFoot').textContent=`💰 ${bs$(tot)} fridge money won so far. Every hit is $10 · most bonus shots this week wins $70 (ties split) · sink all ${B.ships.length} ships by ${nice(B.end)} and every store gets $25. Shots counted through ${nice(B.through)}. Gil fires the shots you call in Teams.`}

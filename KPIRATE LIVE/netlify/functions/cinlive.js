@@ -71,7 +71,7 @@ async function battleView(key, g, today) {
   var ships = g.ships.map(function (sh, i) {
     var by = '';
     if (sunk[i]) { var last = shots.filter(function (x) { return sh.cells.indexOf(x.c) >= 0; }).sort(function (a, b) { return a.at < b.at ? 1 : -1; })[0]; by = last ? last.st : ''; }
-    return { name: sh.name, len: sh.len, sunk: sunk[i], by: by };
+    return { name: sh.name, len: sh.len, hits: sh.cells.filter(function (c) { return shotAt[c]; }).length, sunk: sunk[i], by: by };
   });
   var pubShots = shots.map(function (s) { var si = s.h ? shipOf(s.c) : -1; return { c: s.c, st: s.st, h: !!s.h, sk: !!s.sk, ss: si >= 0 && sunk[si], ship: si >= 0 && s.sk ? g.ships[si].name : '', at: s.at }; });
   // Shots earned: same rules as the Face-Off page (every New Voice, AIA and HTP, plus a bonus shot each day a store meets its Daily Needs for New Voice or AIA).

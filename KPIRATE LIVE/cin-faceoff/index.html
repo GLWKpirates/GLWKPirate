@@ -88,7 +88,7 @@ body.bs .vd,body.bs .vb{display:none!important}body:not(.bs) .vbs{display:none!i
 .gun button.on{border-color:var(--brass);background:#2a2212}.gun button.zero{opacity:.55}
 .fleet{display:grid;gap:6px;margin-top:14px}
 .fleet div{display:flex;justify-content:space-between;gap:8px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 12px}
-.fleet .pegs{display:flex;gap:3px}.fleet .pegs i{width:12px;height:12px;border-radius:3px;background:#2b4a63}.fleet .sk .pegs i{background:#c94b40}
+.fleet .pegs{display:flex;gap:3px}.fleet .pegs i{width:12px;height:12px;border-radius:3px;background:#2b4a63}.fleet .pegs i.h{background:#e0453a;box-shadow:0 0 6px rgba(224,69,58,.6)}.fleet .sk .pegs i{background:#c94b40;box-shadow:none}
 .fleet .sk{border-color:#6a2e29}.fleet .sk b{text-decoration:line-through;color:var(--mute)}
 #bsOv[aria-pressed=true]{background:#3a2a0c;border-color:var(--brass);color:var(--brass)}
 .firebar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
@@ -885,7 +885,7 @@ function bsDraw(){
  $('gun').innerHTML=Object.entries(STORES).map(([n,nm])=>{const e=bsEarn[n]||{t:0},L=bsLeft(n),hs=shots.filter(s=>s.st===n&&s.h).length;
    return `<button data-g="${n}" class="${n===bsGunner?'on':''} ${L?'':'zero'}" aria-pressed="${n===bsGunner}"><b>${esc(nm)}</b><small>${L} ready · ${e.t||0} earned · ${hs} hit${hs===1?'':'s'}${bsAhead(n)?` · ⚡ ${bsAhead(n)} ahead`:''}</small></button>`}).join('');
  $('fleet').innerHTML=g.ships.map((s,i)=>{const k=bsSunk(g,i),by=k?(shots.filter(x=>s.cells.includes(x.c)).sort((a,b)=>a.at<b.at?1:-1)[0]||{}).st:'';
-   return `<div class="${k?'sk':''}"><span><b>${esc(s.name)}</b>${k?` <span class="mute">· sunk by ${esc(STORES[by]||'')}</span>`:''}</span><span class="pegs">${'<i></i>'.repeat(s.len)}</span></div>`}).join('');
+   const hn=s.cells.filter(c=>bsShotAt(g,c)).length;return `<div class="${k?'sk':''}"><span><b>${esc(s.name)}</b>${k?` <span class="mute">· sunk by ${esc(STORES[by]||'')}</span>`:hn?` <span class="mute">· 🔥 ${hn} of ${s.len} hit</span>`:''}</span><span class="pegs">${'<i class="h"></i>'.repeat(hn)}${'<i></i>'.repeat(s.len-hn)}</span></div>`}).join('');
  const L=bsGunner?bsLeft(bsGunner):0;
  $('bsFire').disabled=!(ph==='live'&&bsGunner&&(L>0||bsOv)&&bsTarget>=0&&!bsShotAt(g,bsTarget));$('bsOv').setAttribute('aria-pressed',String(bsOv));$('bsOv').hidden=ph!=='live';
  $('bsAim').textContent=ph!=='live'?'':!bsGunner?'Pick a KPIrate, then a target square.':!L&&bsOv?(bsTarget<0?`⚡ Override on: ${STORES[bsGunner]} fires ahead of the numbers. Pick a target square.`:`⚡ ${STORES[bsGunner]} fires at ${bsName(g,bsTarget)} ahead of the numbers.`):!L?`${STORES[bsGunner]} has no shots loaded. Sale posted but not showing yet? Tap Override.`:bsTarget<0?`${STORES[bsGunner]} has ${L} shot${L===1?'':'s'}. Pick a target square.`:`${STORES[bsGunner]} fires at ${bsName(g,bsTarget)}.`;
@@ -949,7 +949,7 @@ async function bsCanvas(){const g=BSG;if(!g)return null;try{await document.fonts
  c.fillStyle='#eef3f7';c.font="30px 'Pirata One', serif";c.fillText("Captain ClerkBeard's Fleet",px,py+20);py+=44;
  g.ships.forEach((s,i)=>{const k=bsSunk(g,i);c.fillStyle=k?'#8fa5b8':'#eef3f7';c.font="600 19px Barlow, sans-serif";c.fillText(s.name,px,py+16);
   if(k){const w=c.measureText(s.name).width;c.strokeStyle='#8fa5b8';c.beginPath();c.moveTo(px,py+10);c.lineTo(px+w,py+10);c.stroke()}
-  for(let j=0;j<s.len;j++){c.fillStyle=k?'#c94b40':'#2b4a63';c.fillRect(px+230+j*18,py+3,13,13)}py+=30});
+  const hn=s.cells.filter(x=>bsShotAt(g,x)).length;for(let j=0;j<s.len;j++){c.fillStyle=k?'#c94b40':j<hn?'#e0453a':'#2b4a63';c.fillRect(px+230+j*18,py+3,13,13)}py+=30});
  py+=16;c.fillStyle='#eef3f7';c.font="30px 'Pirata One', serif";c.fillText('KPIrates',px,py+20);py+=44;
  const PL=bsPlunder(g);Object.entries(STORES).map(([n,nm])=>{const r=PL.rows.find(y=>y.n===n);return {nm,h:r.h,t:r.tot,ld:r.ld,L:bsLeft(n)}}).sort((a,b)=>b.t-a.t||b.h-a.h||b.L-a.L).forEach(x=>{
   c.fillStyle='#eef3f7';c.font="600 18px Barlow, sans-serif";c.fillText(x.nm+(x.ld?' 👑':''),px,py+15);c.fillStyle='#8fa5b8';c.fillText(`${x.h} hit${x.h===1?'':'s'} · ${x.L} loaded`,px+150,py+15);c.fillStyle='#e6b450';c.font="800 19px 'Barlow Condensed', sans-serif";c.fillText(bs$(x.t),px+300,py+15);py+=27});
