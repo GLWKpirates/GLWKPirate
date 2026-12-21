@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Rep View — KPIrates</title>
+<title>CE Results — KPIrates</title>
 <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Public+Sans:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 :root{--chart:#E8EDE9;--paper:#F7F9F7;--navy:#12284A;--navy2:#2C4870;--signal:#F2B705;--hit:#1E7A4C;--miss:#B3261E;--slow:#8A6400;
@@ -141,9 +141,9 @@ td .sm{display:block;font-size:11.5px;color:var(--muted)}
 .legend{font-size:12.5px;color:var(--muted);margin-top:14px;line-height:1.6}
 @media (max-width:760px){.sum{grid-template-columns:repeat(2,1fr)}.head h2{font-size:28px}}
 </style></head><body>
-<div class="mast"><div class="wrap"><span class="brand" id="brand">KPIRATES</span><span class="when" id="when">Rep View · loading…</span><a class="pick" id="back" href="/">← Dashboard</a></div></div>
+<div class="mast"><div class="wrap"><span class="brand" id="brand">KPIRATES</span><span class="when" id="when">CE Results · loading…</span><a class="pick" id="back" href="/">← Dashboard</a></div></div>
 <main><div class="wrap">
- <div class="head"><div><h2>Rep View</h2><div class="sub" id="sub">CE Scorecard + Actuals/Quality CE + seller goals, Alliance Results</div></div></div>
+ <div class="head"><div><h2>CE Results</h2><div class="sub" id="sub">CE Scorecard + Actuals/Quality CE + seller goals, Alliance Results</div></div></div>
  <div class="sum" id="sum"></div>
  <div class="bar1" id="chips"></div>
  <div class="bar1"><label class="sub" for="sort">Sort</label>
@@ -207,12 +207,12 @@ const DK=(new URLSearchParams(location.search).get("d")||"cincinnati").toLowerCa
 const NAMES={"cincinnati":"Cincinnati","kpod-goats":"KPOD Goats","michiana":"Michiana","sw-michigan":"Southwest Michigan","toledo":"Toledo"};
 if(DK!=="cincinnati"){document.getElementById("attcss").media="all";document.getElementById("attfont").media="all";document.getElementById("brand").textContent=(NAMES[DK]||"").toUpperCase()}
 document.getElementById("back").href="/?d="+encodeURIComponent(DK);
-document.title="Rep View — "+(NAMES[DK]||"KPIrates");
+document.title="CE Results — "+(NAMES[DK]||"KPIrates");
 fetch("/.netlify/functions/repview?d="+encodeURIComponent(DK)).then(r=>r.ok?r.json():Promise.reject(r.status)).then(b=>{
  R=b.reps||[];ST=b.stores||{};TREND=b.trend||1;
- document.getElementById("when").textContent=`Rep View · ${b.month}, trending to month-end · data through ${b.month.slice(0,3)} ${b.dataThrough}`;
+ document.getElementById("when").textContent=`CE Results · ${b.month}, trending to month-end · data through ${b.month.slice(0,3)} ${b.dataThrough}`;
  document.getElementById("tr").textContent=`${b.daysInMonth}/${b.dataThrough} days`;
  if(b.hidden)document.getElementById("hid").textContent=`${b.hidden} newer reps without a CE Scorecard yet aren't shown. `;
  chips.innerHTML=[["all","All stores"],...Object.entries(ST)].map(([k,v])=>`<button class="chip${k==="all"?" on":""}" data-k="${k}">${v}</button>`).join("");
- draw()}).catch(()=>{document.getElementById("out").innerHTML='<p class="sub">Rep View isn\'t available right now. Try again in a few minutes.</p>';document.getElementById("when").textContent="Rep View"});
+ draw()}).catch(()=>{document.getElementById("out").innerHTML='<p class="sub">CE Results isn\'t available right now. Try again in a few minutes.</p>';document.getElementById("when").textContent="CE Results"});
 </script></body></html>
