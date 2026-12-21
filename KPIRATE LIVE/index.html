@@ -486,7 +486,7 @@ body.theme-command .ccv-note{font-size:13px;color:var(--muted);margin:10px 0 0}
 <!-- Cincinnati uses the V2 design (v2/); its styles are only switched on while Cincinnati is showing. -->
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/big-shoulders-display@5/700.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/big-shoulders-display@5/800.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/public-sans@5/400.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/public-sans@5/600.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/public-sans@5/700.css">
 <link rel="stylesheet" id="v2css" href="v2/v2.css?v=20261221a" media="not all">
-<script src="v2/v2.js?v=20261221d"></script>
+<script src="v2/v2.js?v=20261221e"></script>
 </head>
 <body>
 <div id="app"></div>
@@ -2631,17 +2631,20 @@ body.theme-command .ccv-note{font-size:13px;color:var(--muted);margin:10px 0 0}
       '<header class="top"><div class="wrap"><div class="top-l"><div class="brand"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true">' + (state.district === 'kpod-goats' ? GOAT : isATT() ? GLOBE : SKULL) + '</svg>' + esc(districtDisplayName()) + '</div><div class="sub">' + esc(sectionLabel(r)) + (isMock() ? ' · Preview build' : '') + '</div>' + (state.cameFrom === 'control-center' ? '<button type="button" class="switch-district" data-act="back-to-cc">← Command Center</button>' : '<button type="button" class="switch-district" data-act="switch-district">← Best Team In Wireless</button>') + '</div>' +
       '<div class="tools">' + (isMock() ? '' : ((u ? '<span>Updated ' + esc(u) + '</span>' : '') + '<button class="icon-btn' + (state.refreshing ? ' spin' : '') + '" type="button" data-act="refresh" aria-label="Refresh numbers"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg></button>')) + '</div></div></header>' +
       '<main class="wrap">' + body + '</main>' +
-      '<nav class="nav" aria-label="Sections"><div class="nav-in' + (function(){ var n = NAV.filter(function(x){ return (x[0] !== 'cescorecard' && x[0] !== 'bounty' && x[0] !== 'coaching') || state.district === 'cincinnati'; }).length + (state.district === 'sw-michigan' ? 1 : 0) + 2; return n > 8 ? ' n' + Math.min(n, 11) : ''; })() + '">' + NAV.filter(function(n){
+      '<nav class="nav" aria-label="Sections"><div class="nav-in' + (function(){ var n = NAV.filter(function(x){ return (x[0] !== 'cescorecard' && x[0] !== 'bounty' && x[0] !== 'coaching') || state.district === 'cincinnati'; }).length + (state.district === 'sw-michigan' ? 1 : 0) + (isATT() ? 1 : 0) + 2; return n > 8 ? ' n' + Math.min(n, 11) : ''; })() + '">' + NAV.filter(function(n){
         return (n[0] !== 'cescorecard' && n[0] !== 'bounty' && n[0] !== 'coaching') || state.district === 'cincinnati';
       }).map(function(n){
         return '<a href="#' + n[0] + '"' + (r.tab === n[0] ? ' aria-current="page"' : '') + '>' + (isATT() ? ICON_STD : ICON)[n[0]] + '<span>' + n[1] + '</span></a>';
       }).join('') +
       (state.district === 'sw-michigan' ? '<a href="/swm-faceoff/">' + ICON_FACEOFF + '<span>Face-Off</span></a><a href="/swm-live/">' + ICON_LIVE + '<span>Live Scores</span></a>' : '') +
+      (isATT() ? '<a href="/rep-view/?d=' + encodeURIComponent(state.district) + '">' + ICON_REPS + '<span>Rep View</span></a>' : '') +
       '<a href="https://alliance.myshiftlab.app" target="_blank" rel="noopener noreferrer">' + ICON_SHIFT + '<span>Shiftlabs</span></a>' +
       '<a href="' + CALC_URL + '" target="commission-calc" rel="noopener noreferrer">' + ICON_CALC + '<span>Commission Calculator</span></a></div></nav>';
   }
   // Southwest Michigan only: link to its password-protected Face-Off page (/swm-faceoff/)
   // ...and its view-only participant scoreboard (/swm-live/): today's duel, SW Cup and 1-Shot, no password, no editing.
+  // Every district: link to the Rep View page (/rep-view/), each rep's scorecard, goals and quality.
+  var ICON_REPS = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0"/><path d="M16 11l2 2 4-4"/></svg>';
   var ICON_LIVE = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="13" rx="2"/><path d="M8 21h8M12 18v3"/><circle cx="8" cy="11.5" r="1.6"/><path d="M12 10h5M12 13h3"/></svg>';
   var ICON_FACEOFF = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l9 9M4 4v4M4 4h4"/><path d="M20 4l-9 9M20 4v4M20 4h-4"/><path d="M7 14l3 3-3 3-3-3zM17 14l-3 3 3 3 3-3z"/></svg>';
   var pending = 0;
