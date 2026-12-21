@@ -83,6 +83,24 @@ h1{font-size:clamp(36px,6vw,64px)}h2{font-size:clamp(28px,3.6vw,40px)}
 .rc small{grid-column:2/-1;color:var(--mute);font-size:13px;margin-top:-4px}
 .wlt{color:var(--brass);font-weight:600}
 @media(max-width:560px){.rd{grid-template-columns:1fr 1fr}.rd .k{grid-column:1/-1;order:-1}}
+
+/* Battleship Week, view only */
+.bsTop{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 16px}
+.bsTop div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.bsTop b{display:block;font:800 30px/1.05 'Barlow Condensed',sans-serif;color:var(--brass)}.bsTop span{font-size:14px;color:var(--mute)}
+.bsWrap{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:clamp(14px,2.4vw,28px);align-items:start}
+.sea{display:grid;gap:3px;background:var(--deep);border:1px solid var(--line);border-radius:14px;padding:10px}
+.sea .lab{font:800 12px 'Barlow Condensed',sans-serif;color:var(--mute);display:flex;align-items:center;justify-content:center}
+.sea i{aspect-ratio:1;border-radius:5px;border:1px solid #1d3346;background:#0f2638;font:800 14px 'Barlow Condensed',sans-serif;font-style:normal;color:#cfe3f3;display:flex;align-items:center;justify-content:center}
+.sea i.miss{background:#0b1a26;color:#5f7a90}.sea i.hit{background:#8e1f18;color:#ffe1dc;border-color:#c94b40}.sea i.sunk{background:#3a0d0a;color:#ff9a8f;border-color:#6a2e29}
+.bsList{display:grid;gap:6px}
+.bsList div{display:flex;justify-content:space-between;gap:8px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:7px 12px}
+.bsList small{display:block;color:var(--mute);font-size:13px}.bsList b.m{font:800 21px 'Barlow Condensed',sans-serif;color:var(--brass)}
+.pegs{display:flex;gap:3px}.pegs i{width:12px;height:12px;border-radius:3px;background:#2b4a63}.sk .pegs i{background:#c94b40}.sk{border-color:#6a2e29!important}.sk .sn{text-decoration:line-through;color:var(--mute)}
+.bsBan{margin:0 0 14px;font:600 clamp(17px,2.2vw,21px) Barlow,sans-serif;color:var(--brass)}
+.bsLog{max-height:240px;overflow:auto;font-size:14px}.bsLog div{padding:5px 0;border-bottom:1px solid var(--line)}
+.bsH{font:800 24px 'Barlow Condensed',sans-serif;margin:16px 0 8px}
+@media(max-width:900px){.bsWrap{grid-template-columns:1fr}.bsTop{grid-template-columns:1fr 1fr}}
 </style></head><body>
 <header class="band" style="padding-bottom:8px"><div class="wrap top">
   <div><div class="pill" style="display:inline-block;margin-bottom:10px">View only · Live scoreboard</div><h1>KPIrates Face-Off</h1><div class="mute" id="sub">Loading the live scores…</div></div>
@@ -92,6 +110,11 @@ h1{font-size:clamp(36px,6vw,64px)}h2{font-size:clamp(28px,3.6vw,40px)}
 <section class="band" id="sDuel" hidden><div class="wrap"><div class="sec"><h2>Today's Duel</h2><span class="chip" id="duelChip"></span></div><div id="duel"></div></div></section>
 <section class="band" id="sOne" hidden><div class="wrap"><div class="sec"><h2>1-Shot</h2><span class="chip" id="oneChip"></span></div><div class="osg" id="one"></div></div></section>
 <section class="band" id="sCup" hidden><div class="wrap"><div class="sec"><h2>Armada Cup</h2><span class="mute" id="cupHead"></span></div><div class="bk" id="cup"></div></div></section>
+<section class="band" id="sBs" hidden><div class="wrap"><div class="sec"><h2>Battleship Week</h2><span class="chip" id="bsChip"></span><span class="mute" id="bsDates"></span></div>
+  <div class="bsBan" id="bsBan"></div><div class="bsTop" id="bsTop"></div>
+  <div class="bsWrap"><div><div class="sea" id="bsSea"></div><div class="bsH">Captain's log</div><div class="bsLog" id="bsLog"></div></div>
+  <div><div class="bsH" style="margin-top:0">KPIrates</div><div class="bsList" id="bsCrew"></div><div class="bsH">Captain ClerkBeard's fleet</div><div class="bsList" id="bsFleet"></div><p class="mute" id="bsFoot" style="font-size:14px"></p></div></div>
+</div></section>
 <section class="band" id="sRec" hidden><div class="wrap"><div class="sec"><h2>Records</h2><span class="mute">Every finished Duel, 1-Shot and Armada Cup matchup</span></div><div class="rec" id="rec"></div></div></section>
 <section class="band" id="sNone" hidden><div class="wrap"><div class="empty"><h2>No duels live right now</h2><p class="mute">Check back when the next Face-Off, 1-Shot or Armada Cup starts.</p></div></div></section>
 </main>
@@ -177,7 +200,29 @@ function drawRec(){const list=Object.keys(STORES).map(n=>({n,...REC[n]})).filter
   $('sRec').hidden=!list.length;if(!list.length)return;
   const part=(lab,x)=>x.w+x.l+x.t?lab+' '+x.w+'-'+x.l+(x.t?'-'+x.t:''):'';
   $('rec').innerHTML=list.map((r,i)=>`<div class="rc"><span class="rk">${i+1}</span><span class="nm">${esc(STORES[r.n])}</span><span class="wl num">${r.w}-${r.l}${r.t?'-'+r.t:''}</span><small>${[part('Duels',r.d),part('1-Shot',r.o),part('Cup',r.c)].filter(Boolean).join(' · ')}</small></div>`).join('')}
-function draw(){if(!D)return;REC=records();drawDuel();drawOne();drawCup();drawRec();$('sNone').hidden=!!(D.duel||D.cup||D.oneshot);
+
+const BS_HIT=10,BS_FLEET=25,BS_CROWN=70,bs$=x=>'$'+(x%1?x.toFixed(2):x),col=i=>String.fromCharCode(65+i);
+function drawBattle(){const B=D.battle;$('sBs').hidden=!B;if(!B)return;
+  const N=B.size,shots=B.shots||[],at={};for(const s of shots)at[s.c]=s;
+  const sunkN=B.ships.filter(x=>x.sunk).length,won=sunkN===B.ships.length,over=D.today>B.end,ph=won?'won':over?'lost':D.today<B.start?'soon':'live';
+  $('bsChip').className='chip '+(ph==='live'?'live':ph==='soon'?'':'final');$('bsChip').textContent=ph==='live'?'● Live':ph==='soon'?'Up next':'Final';
+  $('bsDates').textContent=nice(B.start)+' – '+nice(B.end);
+  const ns=Object.keys(STORES),left=ns.reduce((t,n)=>t+((B.earn[n]||{}).left||0),0),hits=shots.filter(s=>s.h).length;
+  $('bsBan').textContent=ph==='won'?'🏴‍☠️ The KPIrates sank the whole fleet! Every store gets $25 for the fridge.':ph==='lost'?`⚓ The week is over and ${B.ships.length-sunkN} ship${B.ships.length-sunkN===1?'':'s'} still float. Captain ClerkBeard's fleet survives.`:ph==='soon'?'Battle starts '+nice(B.start)+'.':`${B.ships.length-sunkN} ship${B.ships.length-sunkN===1?'':'s'} still afloat · ${left} cannonball${left===1?'':'s'} loaded across the district`;
+  const daysLeft=ph==='live'?Math.max(0,Math.round((new Date(B.end+'T23:59')-new Date())/864e5)):0;
+  $('bsTop').innerHTML=`<div><b>${sunkN} / ${B.ships.length}</b><span>ships sunk</span></div><div><b>${hits}</b><span>hits of ${shots.length} shots</span></div><div><b>${left}</b><span>shots ready to fire</span></div><div><b>${daysLeft}</b><span>days left</span></div>`;
+  let h='<span></span>'+Array.from({length:N},(_,i)=>`<span class="lab">${col(i)}</span>`).join('');
+  for(let r=0;r<N;r++){h+=`<span class="lab">${r+1}</span>`;for(let c=0;c<N;c++){const s=at[r*N+c];h+=s?(s.h?`<i class="${s.ss?'sunk':'hit'}" title="${esc(col(c)+(r+1))} · ${esc(STORES[s.st]||'')}">✕</i>`:`<i class="miss" title="${esc(col(c)+(r+1))} · ${esc(STORES[s.st]||'')}">•</i>`):'<i></i>'}}
+  $('bsSea').style.gridTemplateColumns=`22px repeat(${N},minmax(0,1fr))`;$('bsSea').innerHTML=h;
+  const maxB=Math.max(0,...ns.map(n=>(B.earn[n]||{}).b||0)),lead=maxB?ns.filter(n=>((B.earn[n]||{}).b||0)===maxB):[];
+  const rows=ns.map(n=>{const e=B.earn[n]||{},hs=shots.filter(s=>s.st===n&&s.h).length,ld=lead.includes(n),cr=ld&&over?Math.round(BS_CROWN/lead.length*100)/100:0,fl=won?BS_FLEET:0;
+    return {n,e,hs,ld,cr,fl,tot:hs*BS_HIT+cr+fl,k:B.ships.filter(x=>x.sunk&&x.by===n).length}}).sort((a,b)=>b.tot-a.tot||b.hs-a.hs||(b.e.left||0)-(a.e.left||0));
+  $('bsCrew').innerHTML=rows.map(r=>`<div><span><b>${esc(STORES[r.n])}${r.ld?' 👑':''}${r.k?' '+'💥'.repeat(r.k):''}</b><small>${r.e.left||0} ready · ${r.e.t||0} earned · ${r.hs} hit${r.hs===1?'':'s'} · ${r.e.b||0} bonus</small></span><b class="m">${bs$(r.tot)}</b></div>`).join('');
+  $('bsFleet').innerHTML=B.ships.map(x=>`<div class="${x.sunk?'sk':''}"><span><span class="sn">${esc(x.name)}</span>${x.sunk&&x.by?` <small style="display:inline">· sunk by ${esc(STORES[x.by]||'')}</small>`:''}</span><span class="pegs">${'<i></i>'.repeat(x.len)}</span></div>`).join('');
+  $('bsLog').innerHTML=shots.length?shots.slice().sort((a,b)=>a.at<b.at?1:-1).slice(0,40).map(s=>`<div><b>${esc(STORES[s.st]||s.st)}</b> fired at ${col(s.c%N)}${Math.floor(s.c/N)+1} — ${s.h?(s.sk?'💥 sank the '+esc(s.ship)+'!':'🔥 hit!'):'splash.'} <span class="mute">${esc(new Date(s.at).toLocaleString('en-US',{weekday:'short',hour:'numeric',minute:'2-digit'}))}</span></div>`).join(''):'<span class="mute">No shots fired yet.</span>';
+  const tot=rows.reduce((t,r)=>t+r.tot,0);
+  $('bsFoot').textContent=`💰 ${bs$(tot)} fridge money won so far. Every hit is $10 · most bonus shots this week wins $70 (ties split) · sink all ${B.ships.length} ships by ${nice(B.end)} and every store gets $25. Shots counted through ${nice(B.through)}. Gil fires the shots you call in Teams.`}
+function draw(){if(!D)return;REC=records();drawDuel();drawOne();drawCup();drawBattle();drawRec();$('sNone').hidden=!!(D.duel||D.cup||D.oneshot||D.battle);
   const t=new Date(D.at);$('sub').textContent='Updated '+t.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})+' · tap a matchup to see every round'}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;open=open===b.dataset.k?'':b.dataset.k;draw()});
 async function load(){try{const r=await fetch('/.netlify/functions/cinlive',{cache:'no-store'});if(!r.ok)throw 0;D=await r.json();draw()}catch(e){if(!D)$('sub').textContent='Couldn’t load the scores. Trying again shortly.'}}
