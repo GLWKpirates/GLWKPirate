@@ -89,12 +89,38 @@ var OPS_OBS_ITEMS = {
 var KP_LIVE = null;
 function KP_START() {
   'use strict';
-  var NAV = [['today', 'Today'], ['stores', 'Stores'], ['rankings', 'Rankings'], ['needs', 'Needs'], ['atrisk', 'At Risk'], ['streaks', 'Streaks'], ['ops', 'Daily ops'], ['coaching', 'Coachings'], ['bounty', 'UKG']];
+  var NAV = [['today', 'Today'], ['stores', 'Stores'], ['rankings', 'Rankings'], ['needs', 'Needs'], ['atrisk', 'At Risk'], ['streaks', 'Streaks'], ['ops', 'Daily ops'], ['coaching', 'Coachings'], ['bounty', 'UKG'], ['gmobile', 'G-Mobile']];
   // Phone tab bar: every section, with short labels.
-  var BNAV = [['today', 'Today'], ['stores', 'Stores'], ['rankings', 'Ranks'], ['needs', 'Needs'], ['atrisk', 'Risk'], ['streaks', 'Streaks'], ['ops', 'Ops'], ['coaching', 'Coach'], ['bounty', 'UKG']];
+  var BNAV = [['today', 'Today'], ['stores', 'Stores'], ['rankings', 'Ranks'], ['needs', 'Needs'], ['atrisk', 'Risk'], ['streaks', 'Streaks'], ['ops', 'Ops'], ['coaching', 'Coach'], ['bounty', 'UKG'], ['gmobile', 'G-Mobile']];
   var BICON = {"today": "<svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 15a8 8 0 0 1 16 0\"/><path d=\"M12 15l4-5\"/><circle cx=\"12\" cy=\"15\" r=\"1.4\" fill=\"currentColor\"/></svg>", "stores": "<svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 10l1.5-5h13L20 10\"/><path d=\"M4 10h16v1a2.5 2.5 0 0 1-5 0 2.5 2.5 0 0 1-5 0 2.5 2.5 0 0 1-5 0z\"/><path d=\"M5.5 13v6h13v-6\"/><path d=\"M10 19v-4h4v4\"/></svg>", "rankings": "<svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M8 21h8\"/><path d=\"M12 17v4\"/><path d=\"M7 4h10v5a5 5 0 0 1-10 0z\"/><path d=\"M7 6H4.5a2.5 2.5 0 0 0 2.6 3.4M17 6h2.5a2.5 2.5 0 0 1-2.6 3.4\"/></svg>", "needs": "<svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"8\"/><circle cx=\"12\" cy=\"12\" r=\"4.5\"/><circle cx=\"12\" cy=\"12\" r=\"1.2\" fill=\"currentColor\"/></svg>", "streaks": "<svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2.2 1.2-3.6 2.3-4.6.2 1.5.9 2.6 2 3.1C11 9 11.2 5.7 12 3z\"/></svg>", "ops": "<svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"5\" y=\"4\" width=\"14\" height=\"17\" rx=\"2\"/><path d=\"M9 4.5V3h6v1.5\"/><path d=\"M8.5 11l2 2 4-4\"/><path d=\"M8.5 17h7\"/></svg>", "coaching": "<svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 6h10a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H9l-4 3z\"/><path d=\"M17 10h2a1 1 0 0 1 1 1v8l-3-2h-5\"/></svg>", "bounty": "<svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"8\"/><path d=\"M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4\"/><circle cx=\"12\" cy=\"12\" r=\"2\"/></svg>"};
   BICON.atrisk = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 20h20z"/><path d="M12 10v4"/><path d="M12 17v.5"/></svg>';
-  var MORE = ['rankings', 'needs', 'streaks', 'bounty'];
+  BICON.gmobile = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+  var MORE = ['rankings', 'needs', 'streaks', 'bounty', 'gmobile'];
+  /* G-Mobile: password-protected links to The Grand Line SharePoint. The password and links live in Supabase and come
+     from netlify/functions/gmobile.js only after the password checks out; unlocked for this browser tab only. */
+  var GM = { links: null, busy: false, msg: '' };
+  try { var gmc = sessionStorage.getItem('gm-links'); if (gmc) GM.links = JSON.parse(gmc); } catch (e) {}
+  function viewGMobile() {
+    var head = '<section class="sec"><div class="sechead"><h1 style="font-size:34px">G-Mobile</h1><p>The Grand Line SharePoint</p></div>';
+    if (GM.links) return head + '<div class="gmlist">' + GM.links.map(function (l) {
+      return '<a class="box gmlink" href="' + esc(l[1]) + '" target="_blank" rel="noopener"><h3 style="margin:0">' + esc(l[0]) + '</h3><span class="gmgo" aria-hidden="true">↗</span></a>'; }).join('') +
+      '</div><p style="margin-top:14px"><button type="button" class="ghost" id="gmlock">Lock G-Mobile</button></p></section>';
+    return head + '<form class="box" id="gmform" style="max-width:420px" autocomplete="off"><label for="gmpw" style="display:block;font-weight:700;margin-bottom:6px">Password</label>' +
+      '<input type="password" id="gmpw" style="width:100%;min-height:44px;font-size:16px;padding:8px 12px;border-radius:8px;border:1px solid var(--line,#ccd)" required>' +
+      '<button type="submit" style="margin-top:10px;min-height:44px;padding:0 18px"' + (GM.busy ? ' disabled' : '') + '>' + (GM.busy ? 'Checking…' : 'Unlock') + '</button>' +
+      (GM.msg ? '<p role="alert" style="color:#b3261e;margin:10px 0 0">' + esc(GM.msg) + '</p>' : '') + '</form></section>';
+  }
+  function gmWire() {
+    var f = document.getElementById('gmform');
+    if (f) { var i = document.getElementById('gmpw'); if (i && !GM.busy) i.focus();
+      f.addEventListener('submit', function (e) { e.preventDefault(); if (GM.busy) return; GM.busy = true; GM.msg = ''; var pw = i.value; render();
+        fetch('/.netlify/functions/gmobile', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pw: pw }) })
+          .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { return { st: r.status, d: d }; }); })
+          .then(function (x) { GM.busy = false; if (x.d && x.d.ok) { GM.links = x.d.links || []; try { sessionStorage.setItem('gm-links', JSON.stringify(GM.links)); } catch (e) {} } else GM.msg = x.st === 401 ? 'Wrong password.' : 'Couldn’t check the password. Try again.'; render(); })
+          .catch(function () { GM.busy = false; GM.msg = 'Couldn’t check the password. Try again.'; render(); }); }); }
+    var lk = document.getElementById('gmlock');
+    if (lk) lk.addEventListener('click', function () { GM.links = null; try { sessionStorage.removeItem('gm-links'); } catch (e) {} render(); });
+  }
   var TP = TODAY.split('-'), DAYS_IN_MONTH = new Date(Date.UTC(+TP[0], +TP[1], 0)).getUTCDate(), DAY_OF_MONTH = +TP[2];
   var DLEFT = Math.max(1, DAYS_IN_MONTH - DAY_OF_MONTH + 1); // today through month end
   var dayOf = function (n) { return new Date(Date.UTC(+TP[0], +TP[1] - 1, n, 12)); };
@@ -597,7 +623,7 @@ function KP_START() {
 
   function viewMore() {
     return '<section class="sec"><div class="sechead"><h1 style="font-size:34px">More</h1></div><div class="more">' +
-      [['rankings', 'Rankings', 'Top store belt and today’s top 3'], ['needs', 'Needs', 'What each store needs tomorrow'], ['streaks', 'Streaks', 'Days since sold, streaks and best days'], ['bounty', 'UKG', 'This week’s training courses']]
+      [['rankings', 'Rankings', 'Top store belt and today’s top 3'], ['needs', 'Needs', 'What each store needs tomorrow'], ['streaks', 'Streaks', 'Days since sold, streaks and best days'], ['bounty', 'UKG', 'This week’s training courses'], ['gmobile', 'G-Mobile', 'The Grand Line SharePoint (password)']]
         .map(function (m) { return '<a href="#' + m[0] + '"><b>' + m[1] + '</b><span class="small muted">' + m[2] + '</span></a>'; }).join('') + '</div></section>';
   }
 
@@ -656,7 +682,7 @@ function KP_START() {
     var known = NAV.some(function (n) { return n[0] === h; }) || h === 'more';
     var tab = /^store-/.test(h) ? 'stores' : (known ? h : 'today');
     var body = /^store-/.test(h) ? viewStore(h.slice(6)) + (STORES[h.slice(6)] ? atRiskStore(h.slice(6)) : '') : h === 'atrisk' ? viewAtRisk() : h === 'stores' ? viewStores() : h === 'rankings' ? viewRankings() : h === 'needs' ? viewNeeds() : h === 'streaks' ? viewStreaks() :
-      h === 'ops' ? viewOps() : h === 'coaching' ? viewCoaching() : h === 'bounty' ? viewBounty() : h === 'more' ? viewMore() : viewToday();
+      h === 'ops' ? viewOps() : h === 'coaching' ? viewCoaching() : h === 'bounty' ? viewBounty() : h === 'gmobile' ? viewGMobile() : h === 'more' ? viewMore() : viewToday();
     document.getElementById('v2app').innerHTML = body;
     var link = function (n, cur) { return '<a href="#' + n[0] + '"' + (cur ? ' aria-current="page"' : '') + '>' + n[1] + '</a>'; };
     document.getElementById('v2tabs').innerHTML = NAV.map(function (n) { return link(n, n[0] === tab); }).join('');
@@ -673,6 +699,7 @@ function KP_START() {
     if (fb) fb.addEventListener('click', function () { state.fleetOpen = !state.fleetOpen; var w = fb.closest('.fleetwrap'); w.classList.toggle('open', state.fleetOpen); fb.setAttribute('aria-expanded', String(state.fleetOpen)); fb.textContent = state.fleetOpen ? 'Hide stores' : 'Show all stores'; });
     Array.prototype.forEach.call(document.querySelectorAll('[data-opcat]'), function (b) { b.addEventListener('click', function () { state.opsCat = b.getAttribute('data-opcat'); render(); }); });
     Array.prototype.forEach.call(document.querySelectorAll('[data-opstore]'), function (b) { b.addEventListener('click', function () { var v = b.getAttribute('data-opstore'); state.opsStore = v; var want = v === 'all' ? '#ops' : '#ops-' + v; if (location.hash !== want) location.hash = want; else render(); }); });
+    gmWire();
     Array.prototype.forEach.call(document.querySelectorAll('[data-tier]'), function (b) { b.addEventListener('click', function () { state.tier = +b.getAttribute('data-tier'); render(); }); });
   }
   V2R = render;
