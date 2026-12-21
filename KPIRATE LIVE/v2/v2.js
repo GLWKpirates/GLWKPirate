@@ -89,13 +89,17 @@ var OPS_OBS_ITEMS = {
 var KP_LIVE = null;
 function KP_START() {
   'use strict';
-  var NAV = [['today', 'Today'], ['stores', 'Stores'], ['rankings', 'Rankings'], ['needs', 'Needs'], ['atrisk', 'At Risk'], ['streaks', 'Streaks'], ['ops', 'Daily ops'], ['coaching', 'Coachings'], ['bounty', 'UKG'], ['gmobile', 'G-Mobile']];
+  var NAV = [['today', 'Today'], ['stores', 'Stores'], ['rankings', 'Rankings'], ['needs', 'Needs'], ['atrisk', 'At Risk'], ['streaks', 'Streaks'], ['ops', 'Daily ops'], ['coaching', 'Coachings'], ['bounty', 'UKG'], ['live', 'Live Scores'], ['gmobile', 'G-Mobile']];
   // Phone tab bar: every section, with short labels.
-  var BNAV = [['today', 'Today'], ['stores', 'Stores'], ['rankings', 'Ranks'], ['needs', 'Needs'], ['atrisk', 'Risk'], ['streaks', 'Streaks'], ['ops', 'Ops'], ['coaching', 'Coach'], ['bounty', 'UKG'], ['gmobile', 'G-Mobile']];
+  var BNAV = [['today', 'Today'], ['stores', 'Stores'], ['rankings', 'Ranks'], ['needs', 'Needs'], ['atrisk', 'Risk'], ['streaks', 'Streaks'], ['ops', 'Ops'], ['coaching', 'Coach'], ['bounty', 'UKG'], ['live', 'Live'], ['gmobile', 'G-Mobile']];
   var BICON = {"today": "<svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 15a8 8 0 0 1 16 0\"/><path d=\"M12 15l4-5\"/><circle cx=\"12\" cy=\"15\" r=\"1.4\" fill=\"currentColor\"/></svg>", "stores": "<svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 10l1.5-5h13L20 10\"/><path d=\"M4 10h16v1a2.5 2.5 0 0 1-5 0 2.5 2.5 0 0 1-5 0 2.5 2.5 0 0 1-5 0z\"/><path d=\"M5.5 13v6h13v-6\"/><path d=\"M10 19v-4h4v4\"/></svg>", "rankings": "<svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M8 21h8\"/><path d=\"M12 17v4\"/><path d=\"M7 4h10v5a5 5 0 0 1-10 0z\"/><path d=\"M7 6H4.5a2.5 2.5 0 0 0 2.6 3.4M17 6h2.5a2.5 2.5 0 0 1-2.6 3.4\"/></svg>", "needs": "<svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"8\"/><circle cx=\"12\" cy=\"12\" r=\"4.5\"/><circle cx=\"12\" cy=\"12\" r=\"1.2\" fill=\"currentColor\"/></svg>", "streaks": "<svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2.2 1.2-3.6 2.3-4.6.2 1.5.9 2.6 2 3.1C11 9 11.2 5.7 12 3z\"/></svg>", "ops": "<svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"5\" y=\"4\" width=\"14\" height=\"17\" rx=\"2\"/><path d=\"M9 4.5V3h6v1.5\"/><path d=\"M8.5 11l2 2 4-4\"/><path d=\"M8.5 17h7\"/></svg>", "coaching": "<svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 6h10a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H9l-4 3z\"/><path d=\"M17 10h2a1 1 0 0 1 1 1v8l-3-2h-5\"/></svg>", "bounty": "<svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"8\"/><path d=\"M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4\"/><circle cx=\"12\" cy=\"12\" r=\"2\"/></svg>"};
   BICON.atrisk = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 20h20z"/><path d="M12 10v4"/><path d="M12 17v.5"/></svg>';
   BICON.gmobile = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
-  var MORE = ['rankings', 'needs', 'streaks', 'bounty', 'gmobile'];
+  BICON.live = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="13" rx="2"/><path d="M8 21h8M12 18v3"/><circle cx="8" cy="11.5" r="1.6"/><path d="M12 10h5M12 13h3"/></svg>';
+  /* Live Scores is its own page (/cin-live/): the view-only Face-Off scoreboard, like Southwest Michigan's. */
+  var NAVHREF = { live: '/cin-live/' };
+  var navHref = function (id) { return NAVHREF[id] || '#' + id; };
+  var MORE = ['rankings', 'needs', 'streaks', 'bounty', 'live', 'gmobile'];
   /* G-Mobile: password-protected links to The Grand Line SharePoint. The password and links live in Supabase and come
      from netlify/functions/gmobile.js only after the password checks out; unlocked for this browser tab only. */
   var GM = { links: null, busy: false, msg: '', token: '' };
@@ -631,8 +635,8 @@ function KP_START() {
 
   function viewMore() {
     return '<section class="sec"><div class="sechead"><h1 style="font-size:34px">More</h1></div><div class="more">' +
-      [['rankings', 'Rankings', 'Top store belt and today’s top 3'], ['needs', 'Needs', 'What each store needs tomorrow'], ['streaks', 'Streaks', 'Days since sold, streaks and best days'], ['bounty', 'UKG', 'This week’s training courses'], ['gmobile', 'G-Mobile', 'The Grand Line SharePoint (password)']]
-        .map(function (m) { return '<a href="#' + m[0] + '"><b>' + m[1] + '</b><span class="small muted">' + m[2] + '</span></a>'; }).join('') + '</div></section>';
+      [['rankings', 'Rankings', 'Top store belt and today’s top 3'], ['needs', 'Needs', 'What each store needs tomorrow'], ['streaks', 'Streaks', 'Days since sold, streaks and best days'], ['bounty', 'UKG', 'This week’s training courses'], ['live', 'Live Scores', 'Face-Off scoreboard: today’s duel, Armada Cup and records'], ['gmobile', 'G-Mobile', 'The Grand Line SharePoint (password)']]
+        .map(function (m) { return '<a href="' + navHref(m[0]) + '"><b>' + m[1] + '</b><span class="small muted">' + m[2] + '</span></a>'; }).join('') + '</div></section>';
   }
 
   /* store page: ops and people for one store */
@@ -692,7 +696,7 @@ function KP_START() {
     var body = /^store-/.test(h) ? viewStore(h.slice(6)) + (STORES[h.slice(6)] ? atRiskStore(h.slice(6)) : '') : h === 'atrisk' ? viewAtRisk() : h === 'stores' ? viewStores() : h === 'rankings' ? viewRankings() : h === 'needs' ? viewNeeds() : h === 'streaks' ? viewStreaks() :
       h === 'ops' ? viewOps() : h === 'coaching' ? viewCoaching() : h === 'bounty' ? viewBounty() : h === 'gmobile' ? (GM.lastH !== 'gmobile' && GM.token && !GM.busy ? (GM.links = null, viewGMobile()) : viewGMobile()) : h === 'more' ? viewMore() : viewToday();
     document.getElementById('v2app').innerHTML = body;
-    var link = function (n, cur) { return '<a href="#' + n[0] + '"' + (cur ? ' aria-current="page"' : '') + '>' + n[1] + '</a>'; };
+    var link = function (n, cur) { return '<a href="' + navHref(n[0]) + '"' + (cur ? ' aria-current="page"' : '') + '>' + n[1] + '</a>'; };
     document.getElementById('v2tabs').innerHTML = NAV.map(function (n) { return link(n, n[0] === tab); }).join('');
     Array.prototype.forEach.call(document.querySelectorAll('#app [role="table"]'), function (t) {
       var h = t.querySelector('.r.h, .h[role="row"]'); if (!h) return;
@@ -700,7 +704,7 @@ function KP_START() {
       Array.prototype.forEach.call(t.querySelectorAll('[role="row"]'), function (r) { if (r === h) return; Array.prototype.forEach.call(r.children, function (c, i) { if (!c.hasAttribute('data-l')) c.setAttribute('data-l', names[i] || ''); }); });
     });
     var btab = MORE.indexOf(tab) !== -1 ? 'more' : tab;
-    document.getElementById('v2bnav').innerHTML = BNAV.map(function (n) { return '<a href="#' + n[0] + '"' + (n[0] === tab ? ' aria-current="page"' : '') + '>' + BICON[n[0]] + '<span>' + n[1] + '</span></a>'; }).join('');
+    document.getElementById('v2bnav').innerHTML = BNAV.map(function (n) { return '<a href="' + navHref(n[0]) + '"' + (n[0] === tab ? ' aria-current="page"' : '') + '>' + BICON[n[0]] + '<span>' + n[1] + '</span></a>'; }).join('');
     var sel = document.getElementById('range');
     if (sel) sel.addEventListener('change', function () { state.range = +sel.value; render(); });
     var fb = document.getElementById('fleetbtn');
