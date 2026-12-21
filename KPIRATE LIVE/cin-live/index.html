@@ -92,10 +92,10 @@ h1{font-size:clamp(36px,6vw,64px)}h2{font-size:clamp(28px,3.6vw,40px)}
 <section class="band" id="sDuel" hidden><div class="wrap"><div class="sec"><h2>Today's Duel</h2><span class="chip" id="duelChip"></span></div><div id="duel"></div></div></section>
 <section class="band" id="sOne" hidden><div class="wrap"><div class="sec"><h2>1-Shot</h2><span class="chip" id="oneChip"></span></div><div class="osg" id="one"></div></div></section>
 <section class="band" id="sCup" hidden><div class="wrap"><div class="sec"><h2>Armada Cup</h2><span class="mute" id="cupHead"></span></div><div class="bk" id="cup"></div></div></section>
-<section class="band" id="sRec" hidden><div class="wrap"><div class="sec"><h2>Records</h2><span class="mute">Every finished Duel and Armada Cup matchup</span></div><div class="rec" id="rec"></div></div></section>
-<section class="band" id="sNone" hidden><div class="wrap"><div class="empty"><h2>No duels live right now</h2><p class="mute">Check back when the next Face-Off or Armada Cup starts.</p></div></div></section>
+<section class="band" id="sRec" hidden><div class="wrap"><div class="sec"><h2>Records</h2><span class="mute">Every finished Duel, 1-Shot and Armada Cup matchup</span></div><div class="rec" id="rec"></div></div></section>
+<section class="band" id="sNone" hidden><div class="wrap"><div class="empty"><h2>No duels live right now</h2><p class="mute">Check back when the next Face-Off, 1-Shot or Armada Cup starts.</p></div></div></section>
 </main>
-<footer class="band foot mute"><div class="wrap">Scores update on their own every 2 minutes. Records (wins-losses, plus ties if any) count every finished Duel and Armada Cup matchup, and include today's results once the day is final. Each duel is scored like the daily Face-Off: % of each store's own daily goal (or straight up when there's no goal on file). Bragging rights only. Roast the numbers, never the person.</div></footer>
+<footer class="band foot mute"><div class="wrap">Scores update on their own every 2 minutes. Records (wins-losses, plus ties if any) count every finished Duel, 1-Shot and Armada Cup matchup, and include today's results once the day is final. Each duel is scored like the daily Face-Off: % of each store's own daily goal (or straight up when there's no goal on file). Bragging rights only. Roast the numbers, never the person.</div></footer>
 <script>
 (function(){
 const STORES={'401':'Lawrenceburg','502':'Ft. Wright','501':'Newport','317':'Piqua','327':'Lebanon','1163':'Hamilton','325':'Harrison','319':'Sycamore'};
@@ -176,7 +176,7 @@ function drawRec(){const list=Object.keys(STORES).map(n=>({n,...REC[n]})).filter
     .sort((a,b)=>(b.w-b.l)-(a.w-a.l)||b.w-a.w||STORES[a.n].localeCompare(STORES[b.n]));
   $('sRec').hidden=!list.length;if(!list.length)return;
   const part=(lab,x)=>x.w+x.l+x.t?lab+' '+x.w+'-'+x.l+(x.t?'-'+x.t:''):'';
-  $('rec').innerHTML=list.map((r,i)=>`<div class="rc"><span class="rk">${i+1}</span><span class="nm">${esc(STORES[r.n])}</span><span class="wl num">${r.w}-${r.l}${r.t?'-'+r.t:''}</span><small>${[part('Duels',r.d),part('Cup',r.c)].filter(Boolean).join(' · ')}</small></div>`).join('')}
+  $('rec').innerHTML=list.map((r,i)=>`<div class="rc"><span class="rk">${i+1}</span><span class="nm">${esc(STORES[r.n])}</span><span class="wl num">${r.w}-${r.l}${r.t?'-'+r.t:''}</span><small>${[part('Duels',r.d),part('1-Shot',r.o),part('Cup',r.c)].filter(Boolean).join(' · ')}</small></div>`).join('')}
 function draw(){if(!D)return;REC=records();drawDuel();drawOne();drawCup();drawRec();$('sNone').hidden=!!(D.duel||D.cup||D.oneshot);
   const t=new Date(D.at);$('sub').textContent='Updated '+t.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})+' · tap a matchup to see every round'}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;open=open===b.dataset.k?'':b.dataset.k;draw()});

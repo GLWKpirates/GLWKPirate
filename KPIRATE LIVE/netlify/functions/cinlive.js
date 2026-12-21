@@ -1,6 +1,6 @@
 // Cincinnati Face-Off, participant scoreboard (/cin-live/). Public and READ-ONLY:
 // GET only, no writes, no SQL from the browser. Returns just what the scoreboard shows:
-// today's duel and the current Armada Cup (their saved setups from cin_faceoff_docs, the app's Face-Off page),
+// today's duel, the current 1-Shot and Armada Cup (their saved setups from cin_faceoff_docs, the app's Face-Off page),
 // plus store-level real-time numbers and goals for those days, for the 8 Cincinnati stores.
 var SB_URL = 'https://gpejqdfogcwbbztrmonk.supabase.co';
 var STORES = ['401', '502', '501', '317', '327', '1163', '325', '319'];

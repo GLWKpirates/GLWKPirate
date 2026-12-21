@@ -635,7 +635,7 @@ function KP_START() {
 
   function viewMore() {
     return '<section class="sec"><div class="sechead"><h1 style="font-size:34px">More</h1></div><div class="more">' +
-      [['rankings', 'Rankings', 'Top store belt and today’s top 3'], ['needs', 'Needs', 'What each store needs tomorrow'], ['streaks', 'Streaks', 'Days since sold, streaks and best days'], ['bounty', 'UKG', 'This week’s training courses'], ['live', 'Live Scores', 'Face-Off scoreboard: today’s duel, Armada Cup and records'], ['gmobile', 'G-Mobile', 'The Grand Line SharePoint (password)']]
+      [['rankings', 'Rankings', 'Top store belt and today’s top 3'], ['needs', 'Needs', 'What each store needs tomorrow'], ['streaks', 'Streaks', 'Days since sold, streaks and best days'], ['bounty', 'UKG', 'This week’s training courses'], ['live', 'Live Scores', 'Face-Off scoreboard: today’s duel, 1-Shot, Armada Cup and records'], ['gmobile', 'G-Mobile', 'The Grand Line SharePoint (password)']]
         .map(function (m) { return '<a href="' + navHref(m[0]) + '"><b>' + m[1] + '</b><span class="small muted">' + m[2] + '</span></a>'; }).join('') + '</div></section>';
   }
 
