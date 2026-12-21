@@ -98,10 +98,21 @@ function KP_START() {
   var MORE = ['rankings', 'needs', 'streaks', 'bounty', 'gmobile'];
   /* G-Mobile: password-protected links to The Grand Line SharePoint. The password and links live in Supabase and come
      from netlify/functions/gmobile.js only after the password checks out; unlocked for this browser tab only. */
-  var GM = { links: null, busy: false, msg: '' };
-  try { var gmc = sessionStorage.getItem('gm-links'); if (gmc) GM.links = JSON.parse(gmc); } catch (e) {}
+  var GM = { links: null, busy: false, msg: '', token: '' };
+  try { sessionStorage.removeItem('gm-links'); GM.token = sessionStorage.getItem('gm-token') || ''; } catch (e) {}
+  function gmFetch(body, after) {
+    fetch('/.netlify/functions/gmobile', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { return { st: r.status, d: d }; }); })
+      .then(function (x) { GM.busy = false;
+        if (x.d && x.d.ok) { GM.links = x.d.links || []; GM.token = x.d.token || ''; try { sessionStorage.setItem('gm-token', GM.token); } catch (e) {} }
+        else { GM.links = null; GM.token = ''; try { sessionStorage.removeItem('gm-token'); } catch (e) {} if (after) GM.msg = x.st === 401 ? 'Wrong password.' : 'Couldn’t check the password. Try again.'; }
+        render(); })
+      .catch(function () { GM.busy = false; if (after) GM.msg = 'Couldn’t check the password. Try again.'; render(); });
+  }
   function viewGMobile() {
     var head = '<section class="sec"><div class="sechead"><h1 style="font-size:34px">G-Mobile</h1><p>The Grand Line SharePoint</p></div>';
+    if (GM.token && !GM.links && !GM.busy) { GM.busy = true; gmFetch({ token: GM.token }, false); }
+    if (GM.token && !GM.links) return head + '<p class="lead">Loading…</p></section>';
     if (GM.links) return head + '<div class="gmlist">' + GM.links.map(function (l) {
       return '<a class="box gmlink" href="' + esc(l[1]) + '" target="_blank" rel="noopener"><h3 style="margin:0">' + esc(l[0]) + '</h3><span class="gmgo" aria-hidden="true">↗</span></a>'; }).join('') +
       '</div><p style="margin-top:14px"><button type="button" class="ghost" id="gmlock">Lock G-Mobile</button></p></section>';
@@ -113,13 +124,9 @@ function KP_START() {
   function gmWire() {
     var f = document.getElementById('gmform');
     if (f) { var i = document.getElementById('gmpw'); if (i && !GM.busy) i.focus();
-      f.addEventListener('submit', function (e) { e.preventDefault(); if (GM.busy) return; GM.busy = true; GM.msg = ''; var pw = i.value; render();
-        fetch('/.netlify/functions/gmobile', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pw: pw }) })
-          .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { return { st: r.status, d: d }; }); })
-          .then(function (x) { GM.busy = false; if (x.d && x.d.ok) { GM.links = x.d.links || []; try { sessionStorage.setItem('gm-links', JSON.stringify(GM.links)); } catch (e) {} } else GM.msg = x.st === 401 ? 'Wrong password.' : 'Couldn’t check the password. Try again.'; render(); })
-          .catch(function () { GM.busy = false; GM.msg = 'Couldn’t check the password. Try again.'; render(); }); }); }
+      f.addEventListener('submit', function (e) { e.preventDefault(); if (GM.busy) return; GM.busy = true; GM.msg = ''; var pw = i.value; render(); gmFetch({ pw: pw }, true); }); }
     var lk = document.getElementById('gmlock');
-    if (lk) lk.addEventListener('click', function () { GM.links = null; try { sessionStorage.removeItem('gm-links'); } catch (e) {} render(); });
+    if (lk) lk.addEventListener('click', function () { GM.links = null; GM.token = ''; try { sessionStorage.removeItem('gm-token'); } catch (e) {} render(); });
   }
   var TP = TODAY.split('-'), DAYS_IN_MONTH = new Date(Date.UTC(+TP[0], +TP[1], 0)).getUTCDate(), DAY_OF_MONTH = +TP[2];
   var DLEFT = Math.max(1, DAYS_IN_MONTH - DAY_OF_MONTH + 1); // today through month end
@@ -682,7 +689,7 @@ function KP_START() {
     var known = NAV.some(function (n) { return n[0] === h; }) || h === 'more';
     var tab = /^store-/.test(h) ? 'stores' : (known ? h : 'today');
     var body = /^store-/.test(h) ? viewStore(h.slice(6)) + (STORES[h.slice(6)] ? atRiskStore(h.slice(6)) : '') : h === 'atrisk' ? viewAtRisk() : h === 'stores' ? viewStores() : h === 'rankings' ? viewRankings() : h === 'needs' ? viewNeeds() : h === 'streaks' ? viewStreaks() :
-      h === 'ops' ? viewOps() : h === 'coaching' ? viewCoaching() : h === 'bounty' ? viewBounty() : h === 'gmobile' ? viewGMobile() : h === 'more' ? viewMore() : viewToday();
+      h === 'ops' ? viewOps() : h === 'coaching' ? viewCoaching() : h === 'bounty' ? viewBounty() : h === 'gmobile' ? (GM.lastH !== 'gmobile' && GM.token && !GM.busy ? (GM.links = null, viewGMobile()) : viewGMobile()) : h === 'more' ? viewMore() : viewToday();
     document.getElementById('v2app').innerHTML = body;
     var link = function (n, cur) { return '<a href="#' + n[0] + '"' + (cur ? ' aria-current="page"' : '') + '>' + n[1] + '</a>'; };
     document.getElementById('v2tabs').innerHTML = NAV.map(function (n) { return link(n, n[0] === tab); }).join('');
@@ -699,7 +706,7 @@ function KP_START() {
     if (fb) fb.addEventListener('click', function () { state.fleetOpen = !state.fleetOpen; var w = fb.closest('.fleetwrap'); w.classList.toggle('open', state.fleetOpen); fb.setAttribute('aria-expanded', String(state.fleetOpen)); fb.textContent = state.fleetOpen ? 'Hide stores' : 'Show all stores'; });
     Array.prototype.forEach.call(document.querySelectorAll('[data-opcat]'), function (b) { b.addEventListener('click', function () { state.opsCat = b.getAttribute('data-opcat'); render(); }); });
     Array.prototype.forEach.call(document.querySelectorAll('[data-opstore]'), function (b) { b.addEventListener('click', function () { var v = b.getAttribute('data-opstore'); state.opsStore = v; var want = v === 'all' ? '#ops' : '#ops-' + v; if (location.hash !== want) location.hash = want; else render(); }); });
-    gmWire();
+    gmWire(); GM.lastH = h;
     Array.prototype.forEach.call(document.querySelectorAll('[data-tier]'), function (b) { b.addEventListener('click', function () { state.tier = +b.getAttribute('data-tier'); render(); }); });
   }
   V2R = render;
