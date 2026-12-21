@@ -114,7 +114,8 @@ function KP_START() {
     if (GM.token && !GM.links && !GM.busy) { GM.busy = true; gmFetch({ token: GM.token }, false); }
     if (GM.token && !GM.links) return head + '<p class="lead">Loading…</p></section>';
     if (GM.links) return head + '<div class="gmlist">' + GM.links.map(function (l) {
-      return '<a class="box gmlink" href="' + esc(l[1]) + '" target="_blank" rel="noopener"><h3 style="margin:0">' + esc(l[0]) + '</h3><span class="gmgo" aria-hidden="true">↗</span></a>'; }).join('') +
+      var inApp = /^\/(?!\/)/.test(l[1]); // the app's own pages open in this tab, so the unlock carries over
+      return '<a class="box gmlink" href="' + esc(l[1]) + '"' + (inApp ? '' : ' target="_blank" rel="noopener"') + '><h3 style="margin:0">' + esc(l[0]) + '</h3><span class="gmgo" aria-hidden="true">' + (inApp ? '→' : '↗') + '</span></a>'; }).join('') +
       '</div><p style="margin-top:14px"><button type="button" class="ghost" id="gmlock">Lock G-Mobile</button></p></section>';
     return head + '<form class="box" id="gmform" style="max-width:420px" autocomplete="off"><label for="gmpw" style="display:block;font-weight:700;margin-bottom:6px">Password</label>' +
       '<input type="password" id="gmpw" style="width:100%;min-height:44px;font-size:16px;padding:8px 12px;border-radius:8px;border:1px solid var(--line,#ccd)" required>' +
