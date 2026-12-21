@@ -107,7 +107,7 @@ async function battleView(key, g, today) {
       if (ni != null && (ni > 0 ? a >= ni : a >= 1)) e.b++;
     });
   }
-  STORES.forEach(function (n) { var e = earn[n]; e.t = e.p + e.a + e.h + e.b; e.used = shots.filter(function (s) { return s.st === n; }).length; e.left = Math.max(0, e.t - e.used); });
+  STORES.forEach(function (n) { var e = earn[n]; e.t = e.p + e.a + e.h + e.b; e.used = shots.filter(function (s) { return s.st === n; }).length; e.left = Math.max(0, e.t - e.used); e.ahead = Math.max(0, e.used - e.t); });
   return { id: g.id, start: g.start, end: endDay, through: end, size: g.size, tier: g.tier || 0.9, ships: ships, shots: pubShots, earn: earn };
 }
 

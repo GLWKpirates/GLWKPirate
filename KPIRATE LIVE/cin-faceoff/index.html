@@ -90,6 +90,7 @@ body.bs .vd,body.bs .vb{display:none!important}body:not(.bs) .vbs{display:none!i
 .fleet div{display:flex;justify-content:space-between;gap:8px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 12px}
 .fleet .pegs{display:flex;gap:3px}.fleet .pegs i{width:12px;height:12px;border-radius:3px;background:#2b4a63}.fleet .sk .pegs i{background:#c94b40}
 .fleet .sk{border-color:#6a2e29}.fleet .sk b{text-decoration:line-through;color:var(--mute)}
+#bsOv[aria-pressed=true]{background:#3a2a0c;border-color:var(--brass);color:var(--brass)}
 .firebar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
 .blog{max-height:260px;overflow:auto;font-size:14px;margin-top:8px}.blog div{padding:5px 0;border-bottom:1px solid var(--line)}
 .bsBan{margin:0 0 16px;font:600 clamp(18px,2.4vw,22px) Barlow,sans-serif;color:var(--brass)}
@@ -103,7 +104,7 @@ body.bs .vd,body.bs .vb{display:none!important}body:not(.bs) .vbs{display:none!i
   <div class="bsTop" id="bsTop"></div>
   <div class="bsWrap">
     <div><div class="sea" id="sea"><div class="empty mute" style="grid-column:1/-1">Launch a battle below to hide Captain ClerkBeard's fleet.</div></div>
-      <div class="firebar"><button id="bsFire" class="go" disabled>🔥 Fire</button><button id="bsSnap">📸 Board image</button><span id="bsAim" class="mute">Pick a KPIrate, then a target square.</span></div>
+      <div class="firebar"><button id="bsFire" class="go" disabled>🔥 Fire</button><button id="bsOv" aria-pressed="false" title="Fire before the sale shows in the numbers">⚡ Override: results delayed</button><button id="bsSnap">📸 Board image</button><span id="bsAim" class="mute">Pick a KPIrate, then a target square.</span></div>
       <div id="bsShot" hidden style="margin-top:12px"><div class="row" style="margin-bottom:8px"><button id="bsCopyImg" class="go">Copy image</button><button id="bsDlImg">Download PNG</button><span id="bsImgMsg" class="mute" style="font-size:14px"></span></div><img id="bsImg" alt="Battleship board image" style="width:100%;border-radius:12px;border:1px solid var(--line)"></div></div>
     <div><h3 style="font-size:26px;margin-bottom:8px">KPIrates</h3><div class="gun" id="gun"></div>
       <div style="display:flex;gap:14px;align-items:center;margin-top:18px"><img src="clerkbeard.svg" alt="Captain ClerkBeard" width="96" height="115" style="flex:none;border-radius:12px;background:#12212f;border:1px solid var(--line)"><div><h3 style="font-size:26px;margin:0">Captain ClerkBeard's Fleet</h3><div class="mute" style="font-size:14px">Never asks. Never offers. Waits for the tide.</div></div></div><div class="fleet" id="fleet"></div><h3 style="font-size:26px;margin:20px 0 2px"><svg viewBox="0 0 32 28" width="30" height="26" aria-hidden="true" style="vertical-align:-3px;margin-right:6px"><path d="M3 12 Q3 3 16 3 Q29 3 29 12Z" fill="#8a4b20" stroke="#3b1e0b" stroke-width="1.5"/><rect x="3" y="12" width="26" height="14" rx="1.5" fill="#a65c28" stroke="#3b1e0b" stroke-width="1.5"/><path d="M9 3.6V26M23 3.6V26" stroke="#e6b450" stroke-width="2.5"/><path d="M3 12H29" stroke="#e6b450" stroke-width="2"/><rect x="13.5" y="10" width="5" height="7" rx="1" fill="#e6b450" stroke="#3b1e0b"/><circle cx="16" cy="13" r="1" fill="#3b1e0b"/><circle cx="12" cy="3.5" r="1.3" fill="#ffe28a"/><circle cx="20" cy="3" r="1.1" fill="#ffe28a"/></svg>Plunder</h3><div class="mute" style="font-size:14px;margin-bottom:6px">Fridge money each store has won. Every dollar goes to the store.</div><div class="plunder" id="plunder"></div></div>
@@ -838,6 +839,9 @@ function bsShipOf(g,c){return g.ships.findIndex(s=>s.cells.includes(c))}
 function bsSunk(g,i){return g.ships[i].cells.every(c=>bsShotAt(g,c))}
 function bsUsed(g,n){return (g.shots||[]).filter(s=>s.st===n).length}
 function bsLeft(n){return BSG?Math.max(0,((bsEarn[n]||{}).t||0)-bsUsed(BSG,n)):0}
+// Shots fired with the override before the sale showed in the numbers; they come off the store's next earned shots.
+function bsAhead(n){return BSG?Math.max(0,bsUsed(BSG,n)-((bsEarn[n]||{}).t||0)):0}
+let bsOv=false;
 function bsAllSunk(g){return g.ships.every((s,i)=>bsSunk(g,i))}
 function bsPhase(g){const t=today();if(bsAllSunk(g))return 'won';if(t<g.start)return 'soon';if(t>bsEnd(g))return 'lost';return 'live'}
 async function bsSave(){if(!db||!BSG)return;try{await db.doc('battleship/current').set(BSG);if((BSG.shots||[]).length){BSH[BSG.id]=BSG;await db.doc('battleship_hist/'+BSG.id).set(BSG)}}catch(e){bsStatus('Could not save the battle. Try again.',1)}}
@@ -879,12 +883,12 @@ function bsDraw(){
    h+=`<button data-c="${i}" class="${cls}" ${s||ph!=='live'?'disabled':''} aria-label="${bsName(g,i)}${s?(s.h?' hit':' miss'):''}">${tx}</button>`}}
  sea.innerHTML=h;
  $('gun').innerHTML=Object.entries(STORES).map(([n,nm])=>{const e=bsEarn[n]||{t:0},L=bsLeft(n),hs=shots.filter(s=>s.st===n&&s.h).length;
-   return `<button data-g="${n}" class="${n===bsGunner?'on':''} ${L?'':'zero'}" aria-pressed="${n===bsGunner}"><b>${esc(nm)}</b><small>${L} ready · ${e.t||0} earned · ${hs} hit${hs===1?'':'s'}</small></button>`}).join('');
+   return `<button data-g="${n}" class="${n===bsGunner?'on':''} ${L?'':'zero'}" aria-pressed="${n===bsGunner}"><b>${esc(nm)}</b><small>${L} ready · ${e.t||0} earned · ${hs} hit${hs===1?'':'s'}${bsAhead(n)?` · ⚡ ${bsAhead(n)} ahead`:''}</small></button>`}).join('');
  $('fleet').innerHTML=g.ships.map((s,i)=>{const k=bsSunk(g,i),by=k?(shots.filter(x=>s.cells.includes(x.c)).sort((a,b)=>a.at<b.at?1:-1)[0]||{}).st:'';
    return `<div class="${k?'sk':''}"><span><b>${esc(s.name)}</b>${k?` <span class="mute">· sunk by ${esc(STORES[by]||'')}</span>`:''}</span><span class="pegs">${'<i></i>'.repeat(s.len)}</span></div>`}).join('');
  const L=bsGunner?bsLeft(bsGunner):0;
- $('bsFire').disabled=!(ph==='live'&&bsGunner&&L>0&&bsTarget>=0&&!bsShotAt(g,bsTarget));
- $('bsAim').textContent=ph!=='live'?'':!bsGunner?'Pick a KPIrate, then a target square.':!L?`${STORES[bsGunner]} has no shots loaded. Sell something!`:bsTarget<0?`${STORES[bsGunner]} has ${L} shot${L===1?'':'s'}. Pick a target square.`:`${STORES[bsGunner]} fires at ${bsName(g,bsTarget)}.`;
+ $('bsFire').disabled=!(ph==='live'&&bsGunner&&(L>0||bsOv)&&bsTarget>=0&&!bsShotAt(g,bsTarget));$('bsOv').setAttribute('aria-pressed',String(bsOv));$('bsOv').hidden=ph!=='live';
+ $('bsAim').textContent=ph!=='live'?'':!bsGunner?'Pick a KPIrate, then a target square.':!L&&bsOv?(bsTarget<0?`⚡ Override on: ${STORES[bsGunner]} fires ahead of the numbers. Pick a target square.`:`⚡ ${STORES[bsGunner]} fires at ${bsName(g,bsTarget)} ahead of the numbers.`):!L?`${STORES[bsGunner]} has no shots loaded. Sale posted but not showing yet? Tap Override.`:bsTarget<0?`${STORES[bsGunner]} has ${L} shot${L===1?'':'s'}. Pick a target square.`:`${STORES[bsGunner]} fires at ${bsName(g,bsTarget)}.`;
  $('bsLog').innerHTML=shots.length?shots.slice().reverse().slice(0,40).map(s=>{const si=s.h?bsShipOf(g,s.c):-1;return `<div><b>${esc(STORES[s.st]||s.st)}</b> fired at ${bsName(g,s.c)} — ${s.h?(s.sk?'💥 sank the '+esc(g.ships[si].name)+'!':'🔥 hit!'):'splash.'} <span class="mute">${new Date(s.at).toLocaleString('en-US',{weekday:'short',hour:'numeric',minute:'2-digit'})}</span></div>`}).join(''):'<span class="mute">No shots fired yet.</span>';
  const P=bsPlunder(g),sk=g.ships.filter((s,i)=>bsSunk(g,i)).length;
  $('plunder').innerHTML=P.rows.map(r=>`<div><span><b>${esc(STORES[r.n])}</b><small>${r.h} hit${r.h===1?'':'s'} × $10 = ${bs$(r.h*BS_HIT)} · ${r.b} bonus shot${r.b===1?'':'s'}${r.ld?(P.over?` · 👑 crown ${bs$(r.cr)}`:' · 👑 leading the crown'):''}${r.fl?' · 🏴‍☠️ fleet $25':''}</small></span><b class="m">${bs$(r.tot)}</b></div>`).join('')+`<div class="ft">💰 <b>${bs$(P.tot)}</b> won so far · 🎯 every hit is $10 · 👑 most bonus shots this week wins $70 (ties split) · 🏴‍☠️ sink all ${g.ships.length} ships by ${nice(bsEnd(g))} and every store gets $25 (${sk} of ${g.ships.length} sunk)</div>`;
@@ -901,6 +905,7 @@ function bsRules(){$('bsRules').innerHTML=[
  'Every <b>New Voice</b>, <b>AIA</b> and <b>HTP</b> a store sells loads one cannonball for that store.',
  '<b>Bonus shots:</b> one for meeting the day\'s New Voice need and one for meeting the day\'s AIA need, the same need the KPIrates Daily Needs page shows: (monthly goal × '+Math.round((BSG&&BSG.tier||0.9)*100)+'% − month to date) ÷ days left. A store already past its monthly mark needs just 1 sale that day.',
  '<b>Calling your shots:</b> post the sale in Teams and call your shots with it, one square per shot. Example: <i>"1 New 1 AIA! C4, C5!"</i> Gil fires each store\'s shots for them once the sale is posted and the shots are called. Shots never expire during the week.',
+ '<b>Results delayed?</b> Real-time numbers can lag up to an hour. Once the sale is posted in Teams, Gil can use <b>Override</b> to fire the called shots right away. Those shots count as fired ahead and come off the store\'s next earned shots when the sale shows up.',
  ...(BSG&&BS_CLOSED.some(d=>d>=BSG.start&&d<=bsEnd(BSG))?['Stores are closed on Christmas Day, so this battle runs one extra day, through '+nice(bsEnd(BSG))+'. Everyone still gets 7 selling days.']:[]),
  'Sink every ship before the week ends and the KPIrates win. Any ship still afloat after the last day and Captain ClerkBeard wins.',
  '<b>Plunder:</b> all prizes are store fridge money, no individual prizes. <b>Every hit is $10</b> for the store that lands it.',
@@ -910,9 +915,10 @@ function bsRules(){$('bsRules').innerHTML=[
 function bsHist(){const list=Object.values(BSH).filter(x=>x&&x.id&&(!BSG||x.id!==BSG.id)).sort((a,b)=>a.id<b.id?1:-1);
  $('bsHist').innerHTML=list.length?list.map(x=>{const s=x.ships.filter((sh,i)=>sh.cells.every(c=>(x.shots||[]).some(z=>z.c===c))).length;return `<div>${nice(x.start)} · ${s}/${x.ships.length} sunk · ${s===x.ships.length?'KPIrates won':'ClerkBeard won'}</div>`}).join(''):'None yet.'}
 $('sea').addEventListener('click',e=>{const b=e.target.closest('button[data-c]');if(!b||b.disabled)return;bsTarget=+b.dataset.c;bsDraw()});
-$('gun').addEventListener('click',e=>{const b=e.target.closest('button[data-g]');if(!b)return;bsGunner=b.dataset.g;bsDraw()});
-$('bsFire').onclick=async()=>{const g=BSG;if(!g||bsBusy||bsTarget<0||!bsGunner||!bsLeft(bsGunner)||bsShotAt(g,bsTarget))return;bsBusy=true;
- const si=bsShipOf(g,bsTarget),shot={c:bsTarget,st:bsGunner,at:new Date().toISOString(),h:si>=0};g.shots=(g.shots||[]).concat(shot);
+$('gun').addEventListener('click',e=>{const b=e.target.closest('button[data-g]');if(!b)return;if(bsGunner!==b.dataset.g)bsOv=false;bsGunner=b.dataset.g;bsDraw()});
+$('bsOv').onclick=()=>{bsOv=!bsOv;bsDraw()};
+$('bsFire').onclick=async()=>{const g=BSG;if(!g||bsBusy||bsTarget<0||!bsGunner||!(bsLeft(bsGunner)||bsOv)||bsShotAt(g,bsTarget))return;bsBusy=true;
+ const si=bsShipOf(g,bsTarget),shot={c:bsTarget,st:bsGunner,at:new Date().toISOString(),h:si>=0};if(!bsLeft(bsGunner))shot.ov=true;g.shots=(g.shots||[]).concat(shot);
  if(si>=0&&bsSunk(g,si))shot.sk=true;
  const nm=bsName(g,bsTarget);bsTarget=-1;bsDraw();
  bsStatus(si<0?`${STORES[bsGunner]} fired at ${nm}: splash.`:shot.sk?`💥 ${STORES[bsGunner]} sank the ${g.ships[si].name}!`:`🔥 ${STORES[bsGunner]} hit at ${nm}!`);
