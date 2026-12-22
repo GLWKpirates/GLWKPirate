@@ -502,7 +502,7 @@ body.theme-command .ccv-note{font-size:13px;color:var(--muted);margin:10px 0 0}
     top3:     { tab: 'TOP 3', rows: 12, cols: 6 },
     daily:    { tab: 'KPIRATE Daily', rows: 30, cols: 10 },
     rt:       { tab: 'RealTime_Data', rows: 50, cols: 27 },
-    cescore:  { tab: 'CE ScoreCard', rows: 150, cols: 18 }, bounty: { tab: 'Bounty_Hunter', rows: 500, cols: 10 }, coaching: { tab: 'Coaching_Status', rows: 30, cols: 10 }, dss: { tab: 'Days_Since_Sold', rows: 80, cols: 7 }
+    cescore:  { tab: 'CE ScoreCard', rows: 150, cols: 18 }, bounty: { tab: 'Bounty_Hunter', rows: 500, cols: 10 }, coaching: { tab: 'Coaching_Status', rows: 30, cols: 10 }, dss: { tab: 'Days_Since_Sold', rows: 80, cols: 7 }, mgrov: { tab: 'Manager_Overrides', rows: 60, cols: 3 }
   };
   STORES.forEach(function(s){ SRC['s:' + s[1]] = { tab: s[0] + '🏴‍☠️', rows: 20, cols: 9 }; });
 
@@ -829,9 +829,19 @@ body.theme-command .ccv-note{font-size:13px;color:var(--muted);margin:10px 0 0}
   }
 
   /* ---------- parsers ---------- */
-  // Display-name overrides: the workbook keeps a manager's full/legal name, but the app shows
-  // whatever name they actually go by. Keyed by the exact text the sheet's "Manager:" line has.
-  var NICKNAMES = { 'William Howell': 'Mike Howell', 'Joycelynn Spicer': 'Jay Spicer' };
+  // Store managers: names come from the real-time report (RealTime_Data's ManagerName), so they follow
+  // manager changes on their own. The workbook's Manager_Overrides tab (col A = store # or the name as the
+  // report writes it, col B = the name to show) covers nicknames and stores the report has wrong.
+  // The store tab's own typed "Manager:" line is only the last fallback. No names live in this code.
+  var NICKNAMES = {};
+  function mgrOverrides(){ var out = { n: {}, name: {} };
+    (data.mgrov || []).forEach(function(r, i){ if (!i || !r) return; var a = String(r[0] == null ? '' : r[0]).trim(), b = String(r[1] == null ? '' : r[1]).trim();
+      if (!a || !b) return; if (/^\d+$/.test(a.replace(/^#/, ''))) out.n[a.replace(/^#/, '')] = b; else out.name[a.toLowerCase()] = b; });
+    return out; }
+  function mgrName(n, fallback){ var ov = mgrOverrides(), rt = n ? (dssManagers()[n] || '') : '', base = rt || String(fallback || '').trim();
+    if (n && ov.n[n]) return ov.n[n];
+    return base ? (ov.name[base.toLowerCase()] || NICKNAMES[base] || base) : ''; }
+  function mgrOf(c){ if (!c) return ''; var m = /#\s*(\d+)/.exec(String(c.full || c.title || '')); return mgrName(m ? m[1] : '', c.manager); }
   function parseCard(v){
     if (!v) return null;
     var cell = function(r, c){ return v[r] && v[r][c] != null ? String(v[r][c]) : ''; };
@@ -1142,7 +1152,7 @@ body.theme-command .ccv-note{font-size:13px;color:var(--muted);margin:10px 0 0}
       if (!r.c) return '<div class="row"><span class="lbl">Loading…</span></div>';
       var np = nameParts(r.c.title), s = r.t ? status(r.t) : 'neutral';
       return '<a class="srow s-' + s + '" href="#store-' + r.slug + '"><span class="rk">' + (i + 1) + '</span>' +
-        '<span class="nm">' + esc(np.name) + '<small>' + esc((np.st + ' ' + np.id).trim()) + (r.c.manager ? ' · ' + esc(titleCase(r.c.manager)) : '') + '</small></span>' +
+        '<span class="nm">' + esc(np.name) + '<small>' + esc((np.st + ' ' + np.id).trim()) + (mgrOf(r.c) ? ' · ' + esc(titleCase(mgrOf(r.c))) : '') + '</small></span>' +
         '<span class="pct">' + esc(r.t ? r.t.pct : '—') + '</span>' + bar(r.t ? num(r.t.pct) : 0, s) + '</a>';
     }).join('') + '</div>';
   }
@@ -1152,7 +1162,7 @@ body.theme-command .ccv-note{font-size:13px;color:var(--muted);margin:10px 0 0}
     var back = '<a class="back" href="#stores">← All stores</a>';
     if (!c) return back + sectionMissing('s:' + slug);
     var np = nameParts(c.title);
-    return back + '<div class="storehead"><div class="eyebrow">' + esc((np.st + ' ' + np.id).trim()) + (c.manager ? ' · Manager ' + esc(titleCase(c.manager)) : '') + '</div><h1>' + esc(np.name) + '</h1></div>' + (function(){ var rt = rtRowFor(c.title); return scorecard(c, rt, fiberOn() && storeSellsFiber(c.title, rt) ? { note: 'Fiber counts toward the Internet / TV goal.' } : null, fiberOn()); })() + atrStoreSection(c.title) + histSection(c.title);
+    return back + '<div class="storehead"><div class="eyebrow">' + esc((np.st + ' ' + np.id).trim()) + (mgrOf(c) ? ' · Manager ' + esc(titleCase(mgrOf(c))) : '') + '</div><h1>' + esc(np.name) + '</h1></div>' + (function(){ var rt = rtRowFor(c.title); return scorecard(c, rt, fiberOn() && storeSellsFiber(c.title, rt) ? { note: 'Fiber counts toward the Internet / TV goal.' } : null, fiberOn()); })() + atrStoreSection(c.title) + histSection(c.title);
   }
 
   /* ---------- Last 30 days (store page) ----------
@@ -2419,7 +2429,7 @@ body.theme-command .ccv-note{font-size:13px;color:var(--muted);margin:10px 0 0}
       var n = dssNum(c0); if (n) by[n] = { ppv: String(r[1] || '').trim(), aia: String(r[2] || '').trim(), htp: String(r[3] || '').trim(), fiber: String(r[6] || '').trim() }; });
     var mgr = dssManagers(), out = [];
     keys.forEach(function(k){ (DOR_DISTRICT_STORES[k] || []).forEach(function(loc){ var n = dssNum(loc), d = by[n] || {};
-      out.push({ n: n, loc: loc, name: dssShort(loc), mgr: (k === 'cincinnati' && DSS_SM[n]) || mgr[n] || '', dist: k, has: !!by[n], ppv: d.ppv || '', aia: d.aia || '', htp: d.htp || '', fiber: d.fiber || '' }); }); });
+      out.push({ n: n, loc: loc, name: dssShort(loc), mgr: mgrName(n, (k === 'cincinnati' && DSS_SM[n]) || mgr[n] || ''), dist: k, has: !!by[n], ppv: d.ppv || '', aia: d.aia || '', htp: d.htp || '', fiber: d.fiber || '' }); }); });
     out.at = at; return out;
   }
   var DSS_K = [['ppv','📱','New Voice (PPV)'],['aia','🌐','AIA'],['htp','🛡️','HTP']];
