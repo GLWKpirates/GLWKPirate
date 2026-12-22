@@ -101,7 +101,7 @@ h1{font-size:clamp(36px,6vw,64px)}h2{font-size:clamp(28px,3.6vw,40px)}
 .bsLog{max-height:240px;overflow:auto;font-size:14px}.bsLog div{padding:5px 0;border-bottom:1px solid var(--line)}
 .bsH{font:800 24px 'Barlow Condensed',sans-serif;margin:16px 0 8px}
 @media(max-width:900px){.bsWrap{grid-template-columns:1fr}.bsTop{grid-template-columns:1fr 1fr}}
-</style></head><body>
+</style><link rel="manifest" href="/app/manifest.webmanifest"><link rel="apple-touch-icon" href="/app/icon-180.png"><link rel="icon" type="image/png" sizes="32x32" href="/app/icon-32.png"><meta name="theme-color" content="#0B1517"></head><body>
 <header class="band" style="padding-bottom:8px"><div class="wrap top">
   <div><div class="pill" style="display:inline-block;margin-bottom:10px">View only · Live scoreboard</div><h1>KPIrates Face-Off</h1><div class="mute" id="sub">Loading the live scores…</div></div>
   <a href="/?d=cincinnati" class="mute" style="color:var(--ink)">← Back to the KPIrates app</a>
@@ -229,4 +229,5 @@ async function load(){try{const r=await fetch('/.netlify/functions/cinlive',{cac
 load();setInterval(load,120000);
 })();
 </script>
+<script src="/app/app.js"></script>
 </body></html>

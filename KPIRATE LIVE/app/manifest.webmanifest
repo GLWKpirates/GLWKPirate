@@ -1,0 +1,22 @@
+{
+  "id": "/",
+  "name": "KPIrates",
+  "short_name": "KPIrates",
+  "description": "Live store and district KPIs.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0B1517",
+  "theme_color": "#0B1517",
+  "icons": [
+    { "src": "/app/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/app/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/app/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Cincinnati", "url": "/?d=cincinnati" },
+    { "name": "KPOD", "url": "/?d=kpod-goats" },
+    { "name": "Michiana", "url": "/?d=michiana" },
+    { "name": "Southwest Michigan", "url": "/?d=sw-michigan" }
+  ]
+}

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#17323C"/><stop offset="1" stop-color="#0B1517"/></linearGradient></defs>
+<rect width="512" height="512" fill="url(#bg)"/>
+<!-- crossed bones -->
+<g stroke="#E3B450" stroke-width="26" stroke-linecap="round"><path d="M122 214 L390 382M390 214 L122 382"/></g>
+<g fill="#E3B450"><circle cx="112" cy="222" r="19"/><circle cx="128" cy="200" r="19"/><circle cx="400" cy="222" r="19"/><circle cx="384" cy="200" r="19"/><circle cx="112" cy="374" r="19"/><circle cx="128" cy="396" r="19"/><circle cx="400" cy="374" r="19"/><circle cx="384" cy="396" r="19"/></g>
+<!-- skull -->
+<path d="M256 98C180 98 134 150 134 216c0 42 18 70 44 88v22c0 10 8 18 18 18h120c10 0 18-8 18-18v-22c26-18 44-46 44-88 0-66-46-118-122-118Z" fill="#F3E8CB" stroke="#0F2229" stroke-width="12"/>
+<path d="M138 178 L372 150" stroke="#0F2229" stroke-width="13"/>
+<path d="M154 176 L250 164 C256 214 236 262 206 264 C172 264 152 222 154 176Z" fill="#0F2229"/><circle cx="310" cy="220" r="31" fill="#0F2229"/>
+<path d="M256 256 L241 284 H271Z" fill="#0F2229"/>
+<!-- teeth: a climbing bar chart -->
+<g fill="#E3B450" stroke="#0F2229" stroke-width="7"><rect x="184" y="372" width="34" height="38" rx="4"/><rect x="221" y="356" width="34" height="54" rx="4"/><rect x="258" y="338" width="34" height="72" rx="4"/><rect x="295" y="318" width="34" height="92" rx="4"/></g>
+</svg>

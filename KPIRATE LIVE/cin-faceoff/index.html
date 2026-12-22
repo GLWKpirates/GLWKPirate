@@ -20,7 +20,7 @@ button{cursor:pointer}button:focus-visible,select:focus-visible,input:focus-visi
 button.go{background:var(--brass);color:#1a1206;border:0}button:disabled{opacity:.5;cursor:default}
 .mute{color:var(--mute)}.num{font-family:'Barlow Condensed',sans-serif;font-weight:800}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style></head><body>
+</style><link rel="manifest" href="/app/manifest.webmanifest"></head><body>
 
 <style>
 body.br .vd{display:none!important}body:not(.br) .vb{display:none!important}
@@ -982,5 +982,6 @@ bsDraw();
 try{const v=localStorage.getItem('fo-view');if(v==='br'||v==='bs'||v==='os')setView(v)}catch(e){}
 }
 </script>
+<script src="/app/app.js"></script>
 </body></html>
 
