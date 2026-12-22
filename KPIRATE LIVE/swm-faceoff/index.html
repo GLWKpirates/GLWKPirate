@@ -342,23 +342,28 @@ ol.rules{padding-left:20px;margin:0}ol.rules li{margin:4px 0}
    Scores (Supabase) and saved games go through /.netlify/functions/swmfaceoff, which checks the password.
    "Post to Teams" becomes a results image to copy or download. */
 (function(){
-  var PW=null;try{PW=sessionStorage.getItem('swmfo-pw')}catch(e){}
+  /* Only a short-lived token is kept in this tab (good today and tomorrow), never the password.
+     OLDPW: a tab unlocked before this change still holds the password; it is traded for a token once, then erased. */
+  var PW=null,TK=null,OLDPW=null;try{TK=sessionStorage.getItem('swmfo-tk');OLDPW=sessionStorage.getItem('swmfo-pw');sessionStorage.removeItem('swmfo-pw')}catch(e){}
   var unlock,gate=new Promise(function(r){unlock=r});
-  function lock(){try{sessionStorage.removeItem('swmfo-pw')}catch(e){}PW=null;document.getElementById('gate').style.display='flex'}
+  function lock(){try{sessionStorage.removeItem('swmfo-tk');sessionStorage.removeItem('swmfo-pw')}catch(e){}PW=null;TK=null;document.getElementById('gate').style.display='flex'}
   async function api(op,extra){
-    var r=await fetch('/.netlify/functions/swmfaceoff',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({op:op,pw:PW},extra||{}))});
+    var r=await fetch('/.netlify/functions/swmfaceoff',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({op:op},TK?{token:TK}:{pw:PW},extra||{}))});
     if(r.status===401){lock();throw new Error('Locked: enter the password again.')}
     if(!r.ok)throw new Error('The game server did not answer ('+r.status+'). Try again.');
     return r.json()}
-  async function tryPw(pw){PW=pw;try{await api('auth');try{sessionStorage.setItem('swmfo-pw',pw)}catch(e){}document.getElementById('gate').style.display='none';unlock();return true}catch(e){return false}}
+  function openGate(){document.getElementById('gate').style.display='none';unlock()}
+  async function tryPw(pw){PW=pw;TK=null;try{var j=await api('auth');if(j&&j.token){TK=j.token;PW=null;try{sessionStorage.setItem('swmfo-tk',TK)}catch(e){}}openGate();return true}catch(e){return false}}
+  async function tryTk(){try{await api('auth');openGate();return true}catch(e){return false}}
   document.getElementById('gateForm').addEventListener('submit',async function(ev){ev.preventDefault();var v=document.getElementById('gatePw').value;document.getElementById('gateErr').textContent='Checking…';
     if(!(await tryPw(v))){document.getElementById('gateErr').textContent='That password didn\'t work.';PW=null}});
-  if(PW)tryPw(PW).then(function(ok){if(!ok)lock()});
+  if(TK)tryTk().then(function(ok){if(!ok)lock()});
+  else if(OLDPW)tryPw(OLDPW).then(function(ok){if(!ok)lock()});
 
   /* saved games: doc/collection API like the Claude page's database, polled every 30 seconds */
   var subs=[],polling=false;
   function snap(path,row){return{exists:!!row,id:path.split('/').slice(1).join('/'),data:function(){return row?JSON.parse(JSON.stringify(row.data)):undefined},metadata:{fromCache:false}}}
-  async function poll(){if(polling||!PW)return;polling=true;try{for(var i=0;i<subs.length;i++){var s=subs[i];try{
+  async function poll(){if(polling||!(TK||PW))return;polling=true;try{for(var i=0;i<subs.length;i++){var s=subs[i];try{
     if(s.kind==='doc'){var j=await api('get',{path:s.key}),sig=JSON.stringify(j.doc?j.doc.data:null);if(sig!==s.sig){s.sig=sig;s.cb(snap(s.key,j.doc))}}
     else{var k=await api('list',{coll:s.key}),sg=JSON.stringify(k.docs.map(function(d){return[d.path,d.data]}));if(sg!==s.sig){s.sig=sg;s.cb({docs:k.docs.map(function(d){return snap(d.path,d)}),empty:!k.docs.length,size:k.docs.length})}}
   }catch(e){if(s.err)s.err(e)}}}finally{polling=false}}
@@ -584,7 +589,7 @@ function loadMatch(){const x=duels[$('day').value];if(x){$('sa').value=x.a;$('sb
 function settle(){if(!db||!state)return;const{s,a,b,A,B,d}=state;
   db.doc('duels/'+d).set({date:d,a,b,aSM:A.manager_name||'',bSM:B.manager_name||'',aPts:s.a,bPts:s.b,winner:s.lead==='a'?a:s.lead==='b'?b:'',final:true,videoPaid:false}).catch(()=>{})}
 function showCached(){const x=duels[$('day').value];
-  $('arena').innerHTML=x&&x.final?`<div class="empty">Final: <b>${esc(STORES[x.a])} ${x.aPts}</b> — <b>${x.bPts} ${esc(STORES[x.b])}</b></div>`:'<div class="empty mute">Live scores need your Supabase connection, which isn\'t available in this view. Open Face-Off from your Claude artifacts list (not a shared link) to load scores.</div>'}
+  $('arena').innerHTML=x&&x.final?`<div class="empty">Final: <b>${esc(STORES[x.a])} ${esc(x.aPts)}</b> — <b>${esc(x.bPts)} ${esc(STORES[x.b])}</b></div>`:'<div class="empty mute">Live scores need your Supabase connection, which isn\'t available in this view. Open Face-Off from your Claude artifacts list (not a shared link) to load scores.</div>'}
 function hall(){
   const list=Object.values(duels).filter(x=>x.final&&x.winner).sort((p,q)=>p.date<q.date?-1:1);const t={};
   for(const x of list)for(const n of[x.a,x.b]){t[n]=t[n]||{w:0,l:0,st:0};const won=x.winner===n;won?t[n].w++:t[n].l++;t[n].st=won?(t[n].st>0?t[n].st+1:1):(t[n].st<0?t[n].st-1:-1)}

@@ -591,7 +591,7 @@ function loadMatch(){const x=duels[$('day').value];if(x){$('sa').value=x.a;$('sb
 function settle(){if(!db||!state)return;const{s,a,b,A,B,d}=state;
   db.doc('duels/'+d).set({date:d,a,b,aSM:A.manager_name||'',bSM:B.manager_name||'',aPts:s.a,bPts:s.b,winner:s.lead==='a'?a:s.lead==='b'?b:'',final:true,videoPaid:false}).catch(()=>{})}
 function showCached(){const x=duels[$('day').value];
-  $('arena').innerHTML=x&&x.final?`<div class="empty">Final: <b>${esc(STORES[x.a])} ${x.aPts}</b> — <b>${x.bPts} ${esc(STORES[x.b])}</b></div>`:'<div class="empty mute">Live scores need your Supabase connection, which isn\'t available in this view. Open Face-Off from your Claude artifacts list (not a shared link) to load scores.</div>'}
+  $('arena').innerHTML=x&&x.final?`<div class="empty">Final: <b>${esc(STORES[x.a])} ${esc(x.aPts)}</b> — <b>${esc(x.bPts)} ${esc(STORES[x.b])}</b></div>`:'<div class="empty mute">Live scores need your Supabase connection, which isn\'t available in this view. Open Face-Off from your Claude artifacts list (not a shared link) to load scores.</div>'}
 function hall(){
   const list=Object.values(duels).filter(x=>x.final&&x.winner).sort((p,q)=>p.date<q.date?-1:1);const t={};
   for(const x of list)for(const n of[x.a,x.b]){t[n]=t[n]||{w:0,l:0,st:0};const won=x.winner===n;won?t[n].w++:t[n].l++;t[n].st=won?(t[n].st>0?t[n].st+1:1):(t[n].st<0?t[n].st-1:-1)}

@@ -153,6 +153,7 @@ td .sm{display:block;font-size:11.5px;color:var(--muted)}
  <div class="legend"><span id="hid"></span>Summit and the % to goal for new voice, upgrades &amp; data, accessories, internet and CRU/FN come from the CE Scorecard. Counts, dollars and quality from Actuals/Quality CE; goals from Goals Sellers. Every % is trending to month-end, the way Alliance Results shows it (month to date ÷ goal × <span id="tr">days in month ÷ days elapsed</span>); revenue is trended the same way. Bars fill to 100%, and the tick marks the 90% standard. The small numbers are month-to-date actual of goal. Bonus qualified: 7 new voice + 1 internet sale (managers' bonus-estimator minimums can differ). SM tags come from the latest real-time report. Colors: green 90%+, amber 70–89%, red under 70%.</div>
 </div></main>
 <script>
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let R=[];
 let ST={};
 let TREND=1; // Alliance trends % to goal by calendar day; the server recovers the factor
@@ -170,7 +171,7 @@ function summary(){const a=R.filter(r=>store==="all"||r.store===store);const s=a
  const g=s.filter(r=>r.summit>=0.9).length,m=s.filter(r=>r.summit>=0.7&&r.summit<0.9).length,b=s.filter(r=>r.summit<0.7).length,q=a.filter(r=>qualifier(r).ok).length;
  const avgq=a.filter(r=>r.qual!=null);const aq=avgq.reduce((t,r)=>t+r.qual,0)/(avgq.length||1);
  document.getElementById("sum").innerHTML=`
- <div class="tile"><div class="k">Reps</div><div class="v num">${a.length}</div><div class="s">${store==="all"?Object.keys(ST).length+" stores":ST[store]}</div></div>
+ <div class="tile"><div class="k">Reps</div><div class="v num">${a.length}</div><div class="s">${store==="all"?Object.keys(ST).length+" stores":esc(ST[store])}</div></div>
  <div class="tile"><div class="k">90%+ Summit</div><div class="v num hit">${g}</div><div class="s">on track for 90%+</div></div>
  <div class="tile"><div class="k">70–89% Summit</div><div class="v num slow">${m}</div><div class="s">above the PIP line</div></div>
  <div class="tile"><div class="k">Under 70%</div><div class="v num miss">${b}</div><div class="s">PIP risk if it holds</div></div>
@@ -178,7 +179,7 @@ function summary(){const a=R.filter(r=>store==="all"||r.store===store);const s=a
 function bar(label,small,p){const w=Math.max(0,Math.min(p??0,1))*100;return `<div class="k"><div class="l">${label}<small>${small}</small></div><div class="trk"><i style="width:${w}%;background:${col(p)}"></i><em style="left:90%"></em></div><div class="p ${cls(p)}">${pc(p)}</div></div>`}
 function card(r){const q=qualifier(r);const s=r.summit;
  const flag=s==null?"":s<0.7?`<span class="flag miss">PIP risk</span>`:s>=0.9?`<span class="flag hit">On track</span>`:`<span class="flag slow">Above 70%</span>`;
- return `<div class="card"><div class="ch"><div class="who"><b>${r.name}${r.role?`<span class="role">${r.role}</span>`:""}</b><span>${r.storeName} #${r.store}</span></div>
+ return `<div class="card"><div class="ch"><div class="who"><b>${esc(r.name)}${r.role?`<span class="role">${esc(r.role)}</span>`:""}</b><span>${esc(r.storeName)} #${esc(r.store)}</span></div>
  <div class="summit"><div class="lab">Summit</div><div class="num ${cls(s)}">${pc(s)}</div>${flag}</div></div>
  <div class="kpis">
  ${bar("New voice",`${n0(r.act.nv)} of ${n0(r.goal.nv)}`,r.pct.nv)}
@@ -189,16 +190,16 @@ function card(r){const q=qualifier(r);const s=r.summit;
  ${bar("CRU/FN",`${n0((r.act.cru||0)+(r.act.fn||0))} of ${n0(r.goal.cru)}`,r.pct.cru)}
  </div>
  <div class="qual"><div>CSAT<b class="${cls(r.q.csat)}">${pc(r.q.csat)}</b></div><div>NextUp<b class="${cls(r.q.nextup)}">${pc(r.q.nextup)}</b></div><div>Extra+<b class="${cls(r.q.extra)}">${pc(r.q.extra)}</b></div><div>PA+HTP<b class="${cls(r.q.pahtp)}">${pc(r.q.pahtp)}</b></div><div class="qs">Quality<b class="${cls(r.qual)}">${pc(r.qual)}</b></div></div>
- <div class="cf"><span>HTP <b>${n0(r.act.htp)}</b></span><span>PA4 <b>${n0(r.act.pa4)}</b></span><span>AIA <b>${n0(r.act.aia)}</b></span><span class="bq ${q.ok?"hit":"miss"}">${q.t}</span></div></div>`}
+ <div class="cf"><span>HTP <b>${n0(r.act.htp)}</b></span><span>PA4 <b>${n0(r.act.pa4)}</b></span><span>AIA <b>${n0(r.act.aia)}</b></span><span class="bq ${q.ok?"hit":"miss"}">${esc(q.t)}</span></div></div>`}
 function table(a){const c=(v,p)=>`<td><b class="${cls(p)}">${pc(p)}</b><span class="sm">${v}</span></td>`;
  return `<div class="tw"><table><tr><th data-s="name">Rep</th><th data-s="summit">Summit</th><th data-s="nv">New voice</th><th data-s="int">Internet</th><th data-s="ups">Upgr &amp; data</th><th data-s="acc">Accessories</th><th>Revenue</th><th>CRU/FN</th><th>CSAT</th><th>NextUp</th><th>Extra+</th><th>PA+HTP</th><th data-s="qual">Quality</th><th>HTP</th><th>Bonus</th></tr>
- ${a.map(r=>{const q=qualifier(r);return `<tr><td><b>${r.name}</b>${r.role?`<span class="role">${r.role}</span>`:""}<span class="sm">${r.storeName}</span></td><td><b class="${cls(r.summit)} num" style="font-size:20px">${pc(r.summit)}</b></td>
+ ${a.map(r=>{const q=qualifier(r);return `<tr><td><b>${esc(r.name)}</b>${r.role?`<span class="role">${esc(r.role)}</span>`:""}<span class="sm">${esc(r.storeName)}</span></td><td><b class="${cls(r.summit)} num" style="font-size:20px">${pc(r.summit)}</b></td>
  ${c(`${n0(r.act.nv)}/${n0(r.goal.nv)}`,r.pct.nv)}${c(`${n0(r.act.int)}/${n0(r.goal.int)}`,r.pct.int)}${c(`${n0(r.act.ups)}/${n0(r.goal.ups)}`,r.pct.ups)}${c(`${money(r.act.acc)}`,r.pct.acc)}${c(money(r.act.rev),revp(r))}${c(`${n0((r.act.cru||0)+(r.act.fn||0))}/${n0(r.goal.cru)}`,r.pct.cru)}
- <td class="${cls(r.q.csat)}">${pc(r.q.csat)}</td><td class="${cls(r.q.nextup)}">${pc(r.q.nextup)}</td><td class="${cls(r.q.extra)}">${pc(r.q.extra)}</td><td class="${cls(r.q.pahtp)}">${pc(r.q.pahtp)}</td><td><b class="${cls(r.qual)}">${pc(r.qual)}</b></td><td>${n0(r.act.htp)}</td><td class="${q.ok?"hit":"miss"}">${q.ok?"✓":q.t.replace("Needs ","")}</td></tr>`}).join("")}</table></div>`}
+ <td class="${cls(r.q.csat)}">${pc(r.q.csat)}</td><td class="${cls(r.q.nextup)}">${pc(r.q.nextup)}</td><td class="${cls(r.q.extra)}">${pc(r.q.extra)}</td><td class="${cls(r.q.pahtp)}">${pc(r.q.pahtp)}</td><td><b class="${cls(r.qual)}">${pc(r.qual)}</b></td><td>${n0(r.act.htp)}</td><td class="${q.ok?"hit":"miss"}">${q.ok?"✓":esc(q.t.replace("Needs ",""))}</td></tr>`}).join("")}</table></div>`}
 function draw(){summary();const a=list();document.getElementById("out").innerHTML=view==="cards"?`<div class="grid">${a.map(card).join("")}</div>`:table(a);
  document.querySelectorAll("th[data-s]").forEach(th=>th.onclick=()=>{sort=th.dataset.s;document.getElementById("sort").value=sort;draw()})}
 const chips=document.getElementById("chips");
-chips.innerHTML=[["all","All stores"],...Object.entries(ST)].map(([k,v])=>`<button class="chip${k==="all"?" on":""}" data-k="${k}">${v}</button>`).join("");
+chips.innerHTML=[["all","All stores"],...Object.entries(ST)].map(([k,v])=>`<button class="chip${k==="all"?" on":""}" data-k="${esc(k)}">${esc(v)}</button>`).join("");
 chips.onclick=e=>{const b=e.target.closest(".chip");if(!b)return;store=b.dataset.k;chips.querySelectorAll(".chip").forEach(x=>x.classList.toggle("on",x===b));draw()};
 document.getElementById("sort").onchange=e=>{sort=e.target.value;draw()};
 document.getElementById("vc").onclick=()=>{view="cards";vc.classList.add("on");vt.classList.remove("on");draw()};
@@ -213,7 +214,7 @@ fetch("/.netlify/functions/repview?d="+encodeURIComponent(DK)).then(r=>r.ok?r.js
  document.getElementById("when").textContent=`CE Results · ${b.month}, trending to month-end · data through ${b.month.slice(0,3)} ${b.dataThrough}`;
  document.getElementById("tr").textContent=`${b.daysInMonth}/${b.dataThrough} days`;
  if(b.hidden)document.getElementById("hid").textContent=`${b.hidden} newer reps without a CE Scorecard yet aren't shown. `;
- chips.innerHTML=[["all","All stores"],...Object.entries(ST)].map(([k,v])=>`<button class="chip${k==="all"?" on":""}" data-k="${k}">${v}</button>`).join("");
+ chips.innerHTML=[["all","All stores"],...Object.entries(ST)].map(([k,v])=>`<button class="chip${k==="all"?" on":""}" data-k="${esc(k)}">${esc(v)}</button>`).join("");
  draw()}).catch(()=>{document.getElementById("out").innerHTML='<p class="sub">CE Results isn\'t available right now. Try again in a few minutes.</p>';document.getElementById("when").textContent="CE Results"});
 </script><script src="/app/app.js"></script>
 </body></html>

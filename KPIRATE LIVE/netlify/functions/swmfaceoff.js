@@ -1,8 +1,9 @@
 // Southwest Michigan Face-Off: the server side of the password-protected Face-Off tab
 // (/swm-faceoff/). Everything goes through here so nothing secret is ever in the browser or this
 // public repo:
-//   - the tab's password lives in Supabase (table app_secrets, row swm_faceoff_password), and every
-//     request must carry it;
+//   - the tab's password lives in Supabase (table app_secrets, row swm_faceoff_password). Entering it
+//     earns a short-lived token (made from the password and the date, good today and tomorrow); the
+//     page keeps only that token, and every request must carry the token or the password;
 //   - live scores come from Supabase through the read-only function swm_faceoff_sql (SELECT only,
 //     sales tables only, read-only transaction);
 //   - the game's saved state (duels, Armada Cup brackets, settings) lives in Supabase table
@@ -22,11 +23,11 @@ exports.handler = async function (event) {
 
   var pw;
   try { pw = await password(key); } catch (e) { return json(502, { error: 'unavailable' }); }
-  if (!pw || String(body.pw || '') !== pw) return json(401, { error: 'wrong password' });
+  if (!pw || !authorized(pw, String(body.pw || ''), String(body.token || ''))) return json(401, { error: 'wrong password' });
 
   try {
     switch (body.op) {
-      case 'auth': return json(200, { ok: true });
+      case 'auth': return json(200, { ok: true, token: makeToken(pw, 0) });
       case 'sql': {
         var q = String(body.q || '');
         if (q.length > 4000) return json(400, { error: 'query too long' });
@@ -69,6 +70,19 @@ exports.handler = async function (event) {
 function docPath(p) {
   p = String(p || '');
   return /^[a-z_]{1,40}\/[A-Za-z0-9_\-:.]{1,80}$/.test(p) ? p : '';
+}
+
+// The password itself, or the short-lived token the page got for it (same idea as gmobile.js).
+function makeToken(pw, off) {
+  var d = new Date(Date.now() - off * 86400000).toISOString().slice(0, 10);
+  return require('crypto').createHmac('sha256', pw).update('kp-swm|' + d).digest('hex');
+}
+function authorized(pw, given, token) {
+  var crypto = require('crypto');
+  var same = function (x, y) { var a = Buffer.from(x), b = Buffer.from(y); return a.length === b.length && crypto.timingSafeEqual(a, b); };
+  if (given) return same(given, pw);
+  if (token.length !== 64) return false;
+  return [0, 1].some(function (off) { return same(makeToken(pw, off), token); });
 }
 
 async function password(key) {
