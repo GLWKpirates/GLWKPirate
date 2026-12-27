@@ -104,7 +104,7 @@ body.bs .vd,body.bs .vb{display:none!important}body:not(.bs) .vbs{display:none!i
   <div class="bsTop" id="bsTop"></div>
   <div class="bsWrap">
     <div><div class="sea" id="sea"><div class="empty mute" style="grid-column:1/-1">Launch a battle below to hide Captain ClerkBeard's fleet.</div></div>
-      <div class="firebar"><button id="bsFire" class="go" disabled>🔥 Fire</button><button id="bsOv" aria-pressed="false" title="Fire before the sale shows in the numbers">⚡ Override: results delayed</button><button id="bsSnap">📸 Board image</button><span id="bsAim" class="mute">Pick a KPIrate, then a target square.</span></div>
+      <div class="firebar"><button id="bsFire" class="go" disabled>🔥 Fire</button><button id="bsOv" aria-pressed="false" title="Fire before the sale shows in the numbers">⚡ Override: results delayed</button><button id="bsSnap">📸 Board image</button><button id="bsFin" title="Lock the final results: no more shots, prizes settled">🏁 Finalize battle</button><span id="bsAim" class="mute">Pick a KPIrate, then a target square.</span></div>
       <div id="bsShot" hidden style="margin-top:12px"><div class="row" style="margin-bottom:8px"><button id="bsCopyImg" class="go">Copy image</button><button id="bsDlImg">Download PNG</button><span id="bsImgMsg" class="mute" style="font-size:14px"></span></div><img id="bsImg" alt="Battleship board image" style="width:100%;border-radius:12px;border:1px solid var(--line)"></div></div>
     <div><h3 style="font-size:26px;margin-bottom:8px">KPIrates</h3><div class="gun" id="gun"></div>
       <div style="display:flex;gap:14px;align-items:center;margin-top:18px"><img src="clerkbeard.svg" alt="Captain ClerkBeard" width="96" height="115" style="flex:none;border-radius:12px;background:#12212f;border:1px solid var(--line)"><div><h3 style="font-size:26px;margin:0">Captain ClerkBeard's Fleet</h3><div class="mute" style="font-size:14px">Never asks. Never offers. Waits for the tide.</div></div></div><div class="fleet" id="fleet"></div><h3 style="font-size:26px;margin:20px 0 2px"><svg viewBox="0 0 32 28" width="30" height="26" aria-hidden="true" style="vertical-align:-3px;margin-right:6px"><path d="M3 12 Q3 3 16 3 Q29 3 29 12Z" fill="#8a4b20" stroke="#3b1e0b" stroke-width="1.5"/><rect x="3" y="12" width="26" height="14" rx="1.5" fill="#a65c28" stroke="#3b1e0b" stroke-width="1.5"/><path d="M9 3.6V26M23 3.6V26" stroke="#e6b450" stroke-width="2.5"/><path d="M3 12H29" stroke="#e6b450" stroke-width="2"/><rect x="13.5" y="10" width="5" height="7" rx="1" fill="#e6b450" stroke="#3b1e0b"/><circle cx="16" cy="13" r="1" fill="#3b1e0b"/><circle cx="12" cy="3.5" r="1.3" fill="#ffe28a"/><circle cx="20" cy="3" r="1.1" fill="#ffe28a"/></svg>Plunder</h3><div class="mute" style="font-size:14px;margin-bottom:6px">Fridge money each store has won. Every dollar goes to the store.</div><div class="plunder" id="plunder"></div></div>
@@ -819,7 +819,7 @@ const BS_SHIPS={10:[["Queen Anne's Revenge",5],['Royal Fortune',4],['Whydah',3],
 let BSG=null,BSH={},bsEarn={},bsGunner='',bsTarget=-1,bsBusy=false,bsArmNew=false;
 const bsCol=i=>String.fromCharCode(65+i);
 const BS_HIT=10,BS_FLEET=25,BS_CROWN=70,bs$=x=>'$'+(x%1?x.toFixed(2):x);
-function bsPlunder(g){const shots=(g&&g.shots)||[],won=!!g&&bsAllSunk(g),over=!!g&&today()>bsEnd(g);
+function bsPlunder(g){const shots=(g&&g.shots)||[],won=!!g&&bsAllSunk(g),over=!!g&&(!!g.final||today()>bsEnd(g));
  const ns=Object.keys(STORES),maxB=Math.max(0,...ns.map(n=>(bsEarn[n]||{}).b||0)),lead=maxB?ns.filter(n=>((bsEarn[n]||{}).b||0)===maxB):[];
  const rows=ns.map(n=>{const h=shots.filter(s=>s.st===n&&s.h).length,b=(bsEarn[n]||{}).b||0,ld=lead.includes(n),cr=ld&&over?Math.round(BS_CROWN/lead.length*100)/100:0,fl=won?BS_FLEET:0;
   return {n,h,b,ld,cr,fl,tot:h*BS_HIT+cr+fl}}).sort((a,b)=>b.tot-a.tot||b.h-a.h||b.b-a.b);
@@ -843,9 +843,10 @@ function bsLeft(n){return BSG?Math.max(0,((bsEarn[n]||{}).t||0)-bsUsed(BSG,n)):0
 function bsAhead(n){return BSG?Math.max(0,bsUsed(BSG,n)-((bsEarn[n]||{}).t||0)):0}
 let bsOv=false;
 function bsAllSunk(g){return g.ships.every((s,i)=>bsSunk(g,i))}
-function bsPhase(g){const t=today();if(bsAllSunk(g))return 'won';if(t<g.start)return 'soon';if(t>bsEnd(g))return 'lost';return 'live'}
+function bsPhase(g){const t=today();if(bsAllSunk(g))return 'won';if(g.final)return 'lost';if(t<g.start)return 'soon';if(t>bsEnd(g))return 'lost';return 'live'}
 async function bsSave(){if(!db||!BSG)return;try{await db.doc('battleship/current').set(BSG);if((BSG.shots||[]).length){BSH[BSG.id]=BSG;await db.doc('battleship_hist/'+BSG.id).set(BSG)}}catch(e){bsStatus('Could not save the battle. Try again.',1)}}
-async function bsRefresh(){if(!BSG){bsDraw();return}if(!mcp){bsDraw();return}
+const bsFrozen=g=>{const E={};for(const n of Object.keys(STORES)){const e=(g.final.earn||{})[n]||{};E[n]={p:e.p||0,a:e.a||0,h:e.h||0,b:e.b||0,t:e.t||0}}return E};
+async function bsRefresh(){if(!BSG){bsDraw();return}if(BSG.final){bsEarn=bsFrozen(BSG);bsStatus('🏁 Final results, locked '+nice(BSG.final.date)+'. Shots counted through '+nice(BSG.final.through)+'.');bsDraw();return}if(!mcp){bsDraw();return}
  const end=bsEnd(BSG)<today()?bsEnd(BSG):today();$('bsRef').disabled=true;$('bsRef').textContent='Loading…';
  const tier=BSG.tier||0.9,ns=Object.keys(STORES).map(n=>"'"+n+"'").join(','),m0=BSG.start.slice(0,8)+'01';
  try{const rws=await sql(`select store_num,business_date,ppv,aia_submits,htp from rt_daily where business_date between '${m0}' and '${end}' and store_num in (${ns})`);
@@ -869,11 +870,13 @@ async function bsRefresh(){if(!BSG){bsDraw();return}if(!mcp){bsDraw();return}
  $('bsRef').disabled=false;$('bsRef').textContent='Refresh shots';bsDraw()}
 function bsDraw(){
  const g=BSG;bsRules();bsHist();
- if(!g){$('plunder').innerHTML='';$('sea').style.gridTemplateColumns='1fr';$('sea').innerHTML='<div class="empty mute">Launch a battle below to hide Captain ClerkBeard\'s fleet.</div>';$('gun').innerHTML='';$('fleet').innerHTML='';$('bsTop').innerHTML='';$('bsBan').textContent='';$('bsPrev').textContent='—';$('bsFire').disabled=true;return}
+ if(!g){$('plunder').innerHTML='';$('sea').style.gridTemplateColumns='1fr';$('sea').innerHTML='<div class="empty mute">Launch a battle below to hide Captain ClerkBeard\'s fleet.</div>';$('gun').innerHTML='';$('fleet').innerHTML='';$('bsTop').innerHTML='';$('bsBan').textContent='';$('bsPrev').textContent='—';$('bsFire').disabled=true;$('bsFin').hidden=true;return}
+ $('bsFin').hidden=false;
  const N=g.size,ph=bsPhase(g),shots=g.shots||[],hits=shots.filter(s=>s.h).length,sunk=g.ships.filter((s,i)=>bsSunk(g,i)).length;
  const totLeft=Object.keys(STORES).reduce((s,n)=>s+bsLeft(n),0);
  $('bsSub').textContent=`${nice(g.start)} – ${nice(bsEnd(g))} · ${N} × ${N} sea · the KPIrates versus Captain ClerkBeard's hidden fleet`;
- $('bsBan').textContent=ph==='won'?`🏴‍☠️ The KPIrates sank the whole fleet! Every store gets $25 for the fridge.`:ph==='lost'?`⚓ The week is over and ${g.ships.length-sunk} ship${g.ships.length-sunk===1?'':'s'} still float. Captain ClerkBeard's fleet survives.`:ph==='soon'?`Battle starts ${nice(g.start)}. Sales from that day on load the cannons.`:`${g.ships.length-sunk} ship${g.ships.length-sunk===1?'':'s'} still afloat · ${totLeft} cannonball${totLeft===1?'':'s'} loaded across the district`;
+ $('bsBan').textContent=(g.final?'🏁 FINAL · ':'')+(ph==='won'?`🏴‍☠️ The KPIrates sank the whole fleet! Every store gets $25 for the fridge.`:ph==='lost'?`⚓ The week is over and ${g.ships.length-sunk} ship${g.ships.length-sunk===1?'':'s'} still float. Captain ClerkBeard's fleet survives.`:ph==='soon'?`Battle starts ${nice(g.start)}. Sales from that day on load the cannons.`:`${g.ships.length-sunk} ship${g.ships.length-sunk===1?'':'s'} still afloat · ${totLeft} cannonball${totLeft===1?'':'s'} loaded across the district`);
+ $('bsFin').textContent=g.final?'↩ Reopen battle':'🏁 Finalize battle';bsArmFin=false;
  $('bsTop').innerHTML=`<div><b>${sunk} / ${g.ships.length}</b><span>ships sunk</span></div><div><b>${hits}</b><span>hits of ${shots.length} shots</span></div><div><b>${totLeft}</b><span>shots ready to fire</span></div><div><b>${ph==='live'?Math.max(0,Math.round((new Date(bsEnd(g)+'T23:59')-new Date())/864e5)):0}</b><span>days left</span></div>`;
  const sea=$('sea');sea.style.gridTemplateColumns=`22px repeat(${N},minmax(0,1fr))`;
  let h='<span></span>'+Array.from({length:N},(_,i)=>`<span class="lab">${bsCol(i)}</span>`).join('');
@@ -891,14 +894,14 @@ function bsDraw(){
  $('bsAim').textContent=ph!=='live'?'':!bsGunner?'Pick a KPIrate, then a target square.':!L&&bsOv?(bsTarget<0?`⚡ Override on: ${STORES[bsGunner]} fires ahead of the numbers. Pick a target square.`:`⚡ ${STORES[bsGunner]} fires at ${bsName(g,bsTarget)} ahead of the numbers.`):!L?`${STORES[bsGunner]} has no shots loaded. Sale posted but not showing yet? Tap Override.`:bsTarget<0?`${STORES[bsGunner]} has ${L} shot${L===1?'':'s'}. Pick a target square.`:`${STORES[bsGunner]} fires at ${bsName(g,bsTarget)}.`;
  $('bsLog').innerHTML=shots.length?shots.slice().reverse().slice(0,40).map(s=>{const si=s.h?bsShipOf(g,s.c):-1;return `<div><b>${esc(STORES[s.st]||s.st)}</b> fired at ${bsName(g,s.c)} — ${s.h?(s.sk?'💥 sank the '+esc(g.ships[si].name)+'!':'🔥 hit!'):'splash.'} <span class="mute">${new Date(s.at).toLocaleString('en-US',{weekday:'short',hour:'numeric',minute:'2-digit'})}</span></div>`}).join(''):'<span class="mute">No shots fired yet.</span>';
  const P=bsPlunder(g),sk=g.ships.filter((s,i)=>bsSunk(g,i)).length;
- $('plunder').innerHTML=P.rows.map(r=>`<div><span><b>${esc(STORES[r.n])}</b><small>${r.h} hit${r.h===1?'':'s'} × $10 = ${bs$(r.h*BS_HIT)} · ${r.b} bonus shot${r.b===1?'':'s'}${r.ld?(P.over?` · 👑 crown ${bs$(r.cr)}`:' · 👑 leading the crown'):''}${r.fl?' · 🏴‍☠️ fleet $25':''}</small></span><b class="m">${bs$(r.tot)}</b></div>`).join('')+`<div class="ft">💰 <b>${bs$(P.tot)}</b> won so far · 🎯 every hit is $10 · 👑 most bonus shots this week wins $70 (ties split) · 🏴‍☠️ sink all ${g.ships.length} ships by ${nice(bsEnd(g))} and every store gets $25 (${sk} of ${g.ships.length} sunk)</div>`;
+ $('plunder').innerHTML=P.rows.map(r=>`<div><span><b>${esc(STORES[r.n])}</b><small>${r.h} hit${r.h===1?'':'s'} × $10 = ${bs$(r.h*BS_HIT)} · ${r.b} bonus shot${r.b===1?'':'s'}${r.ld?(P.over?` · 👑 crown ${bs$(r.cr)}`:' · 👑 leading the crown'):''}${r.fl?' · 🏴‍☠️ fleet $25':''}</small></span><b class="m">${bs$(r.tot)}</b></div>`).join('')+`<div class="ft">💰 <b>${bs$(P.tot)}</b> ${g.final?'won':'won so far'} · 🎯 every hit is $10 · 👑 most bonus shots this week wins $70 (ties split) · 🏴‍☠️ sink all ${g.ships.length} ships by ${nice(bsEnd(g))} and every store gets $25 (${sk} of ${g.ships.length} sunk)</div>`;
  $('bsPrev').innerHTML=bsTeams()}
 function bsTeams(){const g=BSG;if(!g)return '—';const shots=g.shots||[],ph=bsPhase(g),sunk=g.ships.filter((s,i)=>bsSunk(g,i));
  const P=bsPlunder(g),crew=Object.keys(STORES).map(n=>({n,h:shots.filter(s=>s.st===n&&s.h).length,f:bsUsed(g,n),k:g.ships.filter((s,i)=>bsSunk(g,i)&&(shots.filter(x=>s.cells.includes(x.c)).sort((a,b)=>a.at<b.at?1:-1)[0]||{}).st===n).length,L:bsLeft(n)})).sort((a,b)=>b.k-a.k||b.h-a.h||b.L-a.L);
- const head=ph==='won'?'🏴‍☠️ <b>VICTORY! The KPIrates sank Captain ClerkBeard\'s entire fleet!</b>':ph==='lost'?'⚓ <b>Captain ClerkBeard\'s fleet survived the week.</b>':'⚔️ <b>BATTLESHIP WEEK — KPIrates VS. Captain ClerkBeard</b>';
+ const head=(g.final?'🏁 <b>FINAL RESULTS</b><br>':'')+(ph==='won'?'🏴‍☠️ <b>VICTORY! The KPIrates sank Captain ClerkBeard\'s entire fleet!</b>':ph==='lost'?'⚓ <b>Captain ClerkBeard\'s fleet survived the week.</b>':'⚔️ <b>BATTLESHIP WEEK — KPIrates VS. Captain ClerkBeard</b>');
  return `<p>${head}</p><p>🚢 Ships sunk: <b>${sunk.length} of ${g.ships.length}</b>${sunk.length?' ('+sunk.map(s=>esc(s.name)).join(', ')+')':''}<br>🎯 Hits: <b>${shots.filter(s=>s.h).length}</b> of ${shots.length} shots · 📅 ${nice(g.start)} – ${nice(bsEnd(g))}</p>`+
   `<p><b>WarBoard</b><br>`+crew.map(x=>{const r=P.rows.find(y=>y.n===x.n);return `${esc(STORES[x.n])}: ${x.k?'💥'.repeat(x.k)+' ':''}${x.h} hit${x.h===1?'':'s'} · ${x.L} shot${x.L===1?'':'s'} loaded · 💰 ${bs$(r.tot)}${r.ld?' 👑':''}`}).join('<br>')+`</p>`+
-  `<p><b>Plunder</b> (all store fridge money)<br>🎯 Every hit = $10 for your store · 💰 ${bs$(P.tot)} won so far<br>👑 Most bonus shots this week wins $70${P.lead.length?' · '+(P.over?'won by ':'leading: ')+P.lead.map(n=>esc(STORES[n])).join(', ')+` (${P.maxB})`:''}<br>🏴‍☠️ Sink all ${g.ships.length} ships by ${nice(bsEnd(g))} and every store gets $25</p>`+
+  `<p><b>Plunder</b> (all store fridge money)<br>🎯 Every hit = $10 for your store · 💰 ${bs$(P.tot)} ${g.final?'won':'won so far'}<br>👑 Most bonus shots this week wins $70${P.lead.length?' · '+(P.over?'won by ':'leading: ')+P.lead.map(n=>esc(STORES[n])).join(', ')+` (${P.maxB})`:''}<br>🏴‍☠️ Sink all ${g.ships.length} ships by ${nice(bsEnd(g))} and every store gets $25</p>`+
   (ph==='live'?`<p>Every New Voice, AIA and HTP loads a cannonball, plus bonus shots each day a store meets its Daily Needs for New Voice or AIA. Load the guns, KPIrates! 🏴‍☠️</p>`:'')}
 function bsRules(){$('bsRules').innerHTML=[
  'Captain ClerkBeard\'s fleet hides on the grid at random. No one sees a ship, Gil included, until it\'s hit.',
@@ -964,6 +967,15 @@ $('bsCopyImg').onclick=async()=>{if(!bsBlob)return;try{await navigator.clipboard
 $('bsDlImg').onclick=async()=>{if(!bsBlob)return;try{const dl=await claude.use('downloads');if(!dl){$('bsImgMsg').textContent='Downloads are not available here. Right-click the picture and choose Save image.';return}
  await dl.save({filename:'battleship-'+today()+'.png',data:bsBlob});$('bsImgMsg').textContent='Saved ✔'}catch(e){$('bsImgMsg').textContent='The save was cancelled or blocked. Right-click the picture and choose Save image.'}};
 $('bsRef').onclick=bsRefresh;
+let bsArmFin=false;
+$('bsFin').onclick=async()=>{const g=BSG;if(!g||bsBusy)return;if(!db){bsStatus('Saving needs the Face-Off connection on this page.',1);return}
+ if(!bsArmFin){bsArmFin=true;$('bsFin').textContent=g.final?'Tap again to reopen: firing comes back':'Tap again to lock the final results';setTimeout(()=>{if(bsArmFin){bsArmFin=false;$('bsFin').textContent=BSG&&BSG.final?'↩ Reopen battle':'🏁 Finalize battle'}},5000);return}
+ bsArmFin=false;bsBusy=true;
+ try{if(g.final){delete g.final;await bsSave();bsStatus('Battle reopened. Shots can be fired again.');bsBusy=false;await bsRefresh();return}
+  await bsRefresh();if(!Object.keys(bsEarn).length||$('bsStatus').style.color){bsStatus('Could not count the final shots, so nothing was locked. Try again.',1);bsBusy=false;return}
+  const t=today(),e=bsEnd(g);g.final={at:new Date().toISOString(),date:t,through:e<t?e:t,earn:JSON.parse(JSON.stringify(bsEarn))};
+  await bsSave();bsGunner='';bsTarget=-1;bsOv=false;bsBusy=false;await bsRefresh()}
+ catch(err){bsBusy=false;bsStatus('Could not finalize the battle. Try again.',1)}};
 let bsArmReset=false;
 $('bsReset').onclick=async()=>{if(!BSG){$('bsSetMsg').textContent='No battle to reset.';return}if(!db){$('bsSetMsg').textContent='Resetting needs this page open on claude.ai.';return}
  if(!bsArmReset){bsArmReset=true;$('bsReset').textContent='Tap again to remove this battle';setTimeout(()=>{bsArmReset=false;$('bsReset').textContent='↺ Reset battle'},5000);return}
@@ -975,7 +987,7 @@ $('bsPost').onclick=async()=>{if(!BSG){bsStatus('Launch a battle first.',1);retu
  try{await mcp.callTool('Microsoft 365','teams_send_chat_message',{chatId:$('bsChat').value,body:bsTeams(),bodyType:'html'});bsStatus('Battle report image ready at '+new Date().toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})+' ✔')}catch(e){bsStatus('Teams post failed — '+errText(e,'Microsoft 365'),1)}};
 $('bsCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('bsPrev').innerText);bsStatus('Copied.')}catch(e){bsStatus('Copy was blocked by the browser.',1)}};
 (()=>{const d=new Date(),dow=d.getDay();d.setDate(d.getDate()+(dow===0?0:7-dow));$('bsStart').value=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})();
-function bsSub(){db.doc('battleship/current').onSnapshot(sn=>{const x=sn.exists?sn.data():null;if(x&&x.id){const fresh=!BSG||BSG.id!==x.id;BSG=x;if(fresh&&mcp)bsRefresh();else bsDraw()}else if(sn.exists||!sn.metadata||!sn.metadata.fromCache){BSG=null;bsDraw()}},()=>{});
+function bsSub(){db.doc('battleship/current').onSnapshot(sn=>{const x=sn.exists?sn.data():null;if(x&&x.id){const fresh=!BSG||BSG.id!==x.id||!!BSG.final!==!!x.final;BSG=x;if(x.final)bsEarn=bsFrozen(x);if(fresh&&(mcp||x.final))bsRefresh();else bsDraw()}else if(sn.exists||!sn.metadata||!sn.metadata.fromCache){BSG=null;bsDraw()}},()=>{});
  db.collection('battleship_hist').onSnapshot(q=>{BSH={};for(const d of q.docs){const x=d.data();if(x&&x.id)BSH[x.id]=x}bsHist()},()=>{})}
 bsDraw();
 

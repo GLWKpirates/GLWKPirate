@@ -204,11 +204,11 @@ function drawRec(){const list=Object.keys(STORES).map(n=>({n,...REC[n]})).filter
 const BS_HIT=10,BS_FLEET=25,BS_CROWN=70,bs$=x=>'$'+(x%1?x.toFixed(2):x),col=i=>String.fromCharCode(65+i);
 function drawBattle(){const B=D.battle;$('sBs').hidden=!B;if(!B)return;
   const N=B.size,shots=B.shots||[],at={};for(const s of shots)at[s.c]=s;
-  const sunkN=B.ships.filter(x=>x.sunk).length,won=sunkN===B.ships.length,over=D.today>B.end,ph=won?'won':over?'lost':D.today<B.start?'soon':'live';
+  const sunkN=B.ships.filter(x=>x.sunk).length,won=sunkN===B.ships.length,over=D.today>B.end||!!B.final,ph=won?'won':over?'lost':D.today<B.start?'soon':'live';
   $('bsChip').className='chip '+(ph==='live'?'live':ph==='soon'?'':'final');$('bsChip').textContent=ph==='live'?'● Live':ph==='soon'?'Up next':'Final';
   $('bsDates').textContent=nice(B.start)+' – '+nice(B.end);
   const ns=Object.keys(STORES),left=ns.reduce((t,n)=>t+((B.earn[n]||{}).left||0),0),hits=shots.filter(s=>s.h).length;
-  $('bsBan').textContent=ph==='won'?'🏴‍☠️ The KPIrates sank the whole fleet! Every store gets $25 for the fridge.':ph==='lost'?`⚓ The week is over and ${B.ships.length-sunkN} ship${B.ships.length-sunkN===1?'':'s'} still float. Captain ClerkBeard's fleet survives.`:ph==='soon'?'Battle starts '+nice(B.start)+'.':`${B.ships.length-sunkN} ship${B.ships.length-sunkN===1?'':'s'} still afloat · ${left} cannonball${left===1?'':'s'} loaded across the district`;
+  $('bsBan').textContent=(B.final?'🏁 FINAL · ':'')+(ph==='won'?'🏴‍☠️ The KPIrates sank the whole fleet! Every store gets $25 for the fridge.':ph==='lost'?`⚓ The week is over and ${B.ships.length-sunkN} ship${B.ships.length-sunkN===1?'':'s'} still float. Captain ClerkBeard's fleet survives.`:ph==='soon'?'Battle starts '+nice(B.start)+'.':`${B.ships.length-sunkN} ship${B.ships.length-sunkN===1?'':'s'} still afloat · ${left} cannonball${left===1?'':'s'} loaded across the district`);
   const daysLeft=ph==='live'?Math.max(0,Math.round((new Date(B.end+'T23:59')-new Date())/864e5)):0;
   $('bsTop').innerHTML=`<div><b>${sunkN} / ${B.ships.length}</b><span>ships sunk</span></div><div><b>${hits}</b><span>hits of ${shots.length} shots</span></div><div><b>${left}</b><span>shots ready to fire</span></div><div><b>${daysLeft}</b><span>days left</span></div>`;
   let h='<span></span>'+Array.from({length:N},(_,i)=>`<span class="lab">${col(i)}</span>`).join('');
@@ -221,7 +221,7 @@ function drawBattle(){const B=D.battle;$('sBs').hidden=!B;if(!B)return;
   $('bsFleet').innerHTML=B.ships.map(x=>`<div class="${x.sunk?'sk':''}"><span><span class="sn">${esc(x.name)}</span>${x.sunk&&x.by?` <small style="display:inline">· sunk by ${esc(STORES[x.by]||'')}</small>`:x.hits?` <small style="display:inline">· 🔥 ${x.hits} of ${x.len} hit</small>`:''}</span><span class="pegs">${'<i class="h"></i>'.repeat(x.hits||0)}${'<i></i>'.repeat(x.len-(x.hits||0))}</span></div>`).join('');
   $('bsLog').innerHTML=shots.length?shots.slice().sort((a,b)=>a.at<b.at?1:-1).slice(0,40).map(s=>`<div><b>${esc(STORES[s.st]||s.st)}</b> fired at ${col(s.c%N)}${Math.floor(s.c/N)+1} — ${s.h?(s.sk?'💥 sank the '+esc(s.ship)+'!':'🔥 hit!'):'splash.'} <span class="mute">${esc(new Date(s.at).toLocaleString('en-US',{weekday:'short',hour:'numeric',minute:'2-digit'}))}</span></div>`).join(''):'<span class="mute">No shots fired yet.</span>';
   const tot=rows.reduce((t,r)=>t+r.tot,0);
-  $('bsFoot').textContent=`💰 ${bs$(tot)} fridge money won so far. Every hit is $10 · most bonus shots this week wins $70 (ties split) · sink all ${B.ships.length} ships by ${nice(B.end)} and every store gets $25. Shots counted through ${nice(B.through)}. Gil fires the shots you call in Teams.`}
+  $('bsFoot').textContent=`💰 ${bs$(tot)} fridge money ${B.final?'won. Final results.':'won so far.'} Every hit is $10 · most bonus shots this week wins $70 (ties split) · sink all ${B.ships.length} ships by ${nice(B.end)} and every store gets $25. Shots counted through ${nice(B.through)}. Gil fires the shots you call in Teams.`}
 function draw(){if(!D)return;REC=records();drawDuel();drawOne();drawCup();drawBattle();drawRec();$('sNone').hidden=!!(D.duel||D.cup||D.oneshot||D.battle);
   const t=new Date(D.at);$('sub').textContent='Updated '+t.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})+' · tap a matchup to see every round'}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;open=open===b.dataset.k?'':b.dataset.k;draw()});

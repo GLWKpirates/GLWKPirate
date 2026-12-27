@@ -77,7 +77,10 @@ async function battleView(key, g, today) {
   // Shots earned: same rules as the Face-Off page (every New Voice, AIA and HTP, plus a bonus shot each day a store meets its Daily Needs for New Voice or AIA).
   var earn = {}; STORES.forEach(function (n) { earn[n] = { p: 0, a: 0, h: 0, b: 0, t: 0 }; });
   var end = endDay < today ? endDay : today;
-  if (g.start <= today) {
+  if (g.final && g.final.earn) {
+    end = g.final.through || end;
+    STORES.forEach(function (n) { var f = g.final.earn[n] || {}; earn[n] = { p: f.p || 0, a: f.a || 0, h: f.h || 0, b: f.b || 0, t: 0 }; });
+  } else if (g.start <= today) {
     var tier = g.tier || 0.9, m0 = g.start.slice(0, 8) + '01', sl = '(' + STORES.join(',') + ')';
     var rws = await sb(key, '/rest/v1/rt_daily?select=store_num,business_date,ppv,aia_submits,htp&business_date=gte.' + m0 + '&business_date=lte.' + end + '&store_num=in.' + sl);
     var act = await sb(key, '/rest/v1/store_actuals?select=store_num,as_of_date,new_voice,internet_tv&as_of_date=gte.' + m0 + '&as_of_date=lte.' + end + '&store_num=in.' + sl);
@@ -108,7 +111,7 @@ async function battleView(key, g, today) {
     });
   }
   STORES.forEach(function (n) { var e = earn[n]; e.t = e.p + e.a + e.h + e.b; e.used = shots.filter(function (s) { return s.st === n; }).length; e.left = Math.max(0, e.t - e.used); e.ahead = Math.max(0, e.used - e.t); });
-  return { id: g.id, start: g.start, end: endDay, through: end, size: g.size, tier: g.tier || 0.9, ships: ships, shots: pubShots, earn: earn };
+  return { id: g.id, start: g.start, end: endDay, through: end, size: g.size, tier: g.tier || 0.9, ships: ships, shots: pubShots, earn: earn, final: g.final ? g.final.date : null };
 }
 
 function etDate(daysAgo) {
