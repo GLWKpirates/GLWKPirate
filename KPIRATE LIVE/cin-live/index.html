@@ -115,6 +115,7 @@ h1{font-size:clamp(36px,6vw,64px)}h2{font-size:clamp(28px,3.6vw,40px)}
   <div class="bsWrap"><div><div class="sea" id="bsSea"></div><div class="bsH">Captain's log</div><div class="bsLog" id="bsLog"></div></div>
   <div><div class="bsH" style="margin-top:0">KPIrates</div><div class="bsList" id="bsCrew"></div><div class="bsH">Captain ClerkBeard's fleet</div><div class="bsList" id="bsFleet"></div><p class="mute" id="bsFoot" style="font-size:14px"></p></div></div>
 </div></section>
+<section class="band" id="sArc" hidden><div class="wrap"><div class="sec"><h2>Battleship Archive</h2><span class="mute">Every past Battleship Week, shot by shot</span></div><div class="bsList" id="arc"></div></div></section>
 <section class="band" id="sRec" hidden><div class="wrap"><div class="sec"><h2>Records</h2><span class="mute">Every finished Duel, 1-Shot and Armada Cup matchup</span></div><div class="rec" id="rec"></div></div></section>
 <section class="band" id="sNone" hidden><div class="wrap"><div class="empty"><h2>No duels live right now</h2><p class="mute">Check back when the next Face-Off, 1-Shot or Armada Cup starts.</p></div></div></section>
 </main>
@@ -222,10 +223,15 @@ function drawBattle(){const B=D.battle;$('sBs').hidden=!B;if(!B)return;
   $('bsLog').innerHTML=shots.length?shots.slice().sort((a,b)=>a.at<b.at?1:-1).slice(0,40).map(s=>`<div><b>${esc(STORES[s.st]||s.st)}</b> fired at ${col(s.c%N)}${Math.floor(s.c/N)+1} — ${s.h?(s.sk?'💥 sank the '+esc(s.ship)+'!':'🔥 hit!'):'splash.'} <span class="mute">${esc(new Date(s.at).toLocaleString('en-US',{weekday:'short',hour:'numeric',minute:'2-digit'}))}</span></div>`).join(''):'<span class="mute">No shots fired yet.</span>';
   const tot=rows.reduce((t,r)=>t+r.tot,0);
   $('bsFoot').textContent=`💰 ${bs$(tot)} fridge money ${B.final?'won. Final results.':'won so far.'} Every hit is $10 · most bonus shots this week wins $70 (ties split) · sink all ${B.ships.length} ships by ${nice(B.end)} and every store gets $25. Shots counted through ${nice(B.through)}. Gil fires the shots you call in Teams.`}
-function draw(){if(!D)return;REC=records();drawDuel();drawOne();drawCup();drawBattle();drawRec();$('sNone').hidden=!!(D.duel||D.cup||D.oneshot||D.battle);
+const ARC=(new URLSearchParams(location.search).get('bs')||'').replace(/[^A-Za-z0-9-]/g,'');
+function drawArc(){const L=(D.bsArchive||[]).filter(x=>!D.battle||x.id!==D.battle.id);$('sArc').hidden=ARC||!L.length;if(ARC||!L.length)return;
+  $('arc').innerHTML=L.map(x=>`<div><span><a href="?bs=${encodeURIComponent(x.id)}" style="color:inherit"><b>⚓ ${esc(nice(x.start))} – ${esc(nice(x.end))}</b></a><small>${x.sunk} of ${x.ships} ships sunk · ${x.shots} shots fired</small></span><b class="m">${x.sunk===x.ships?'🏴‍☠️ KPIrates won':'⚓ ClerkBeard won'}</b></div>`).join('')}
+function draw(){if(!D)return;if(ARC){drawBattle();['sDuel','sOne','sCup','sRec','sArc','sNone'].forEach(k=>$(k).hidden=true);if(!D.battle){$('sub').textContent='That battle wasn’t found.';return}
+  $('sub').innerHTML='Battleship Archive · <a href="./" style="color:inherit">← back to Live Scores</a>';$('bsChip').textContent='Archive';return}
+  REC=records();drawDuel();drawOne();drawCup();drawBattle();drawArc();drawRec();$('sNone').hidden=!!(D.duel||D.cup||D.oneshot||D.battle);
   const t=new Date(D.at);$('sub').textContent='Updated '+t.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})+' · tap a matchup to see every round'}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;open=open===b.dataset.k?'':b.dataset.k;draw()});
-async function load(){try{const r=await fetch('/.netlify/functions/cinlive',{cache:'no-store'});if(!r.ok)throw 0;D=await r.json();draw()}catch(e){if(!D)$('sub').textContent='Couldn’t load the scores. Trying again shortly.'}}
+async function load(){try{const r=await fetch('/.netlify/functions/cinlive'+(ARC?'?bs='+encodeURIComponent(ARC):''),{cache:'no-store'});if(ARC&&r.status===404){D={battle:null};draw();return}if(!r.ok)throw 0;D=await r.json();draw()}catch(e){if(!D)$('sub').textContent='Couldn’t load the scores. Trying again shortly.'}}
 load();setInterval(load,120000);
 })();
 </script>

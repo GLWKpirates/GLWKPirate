@@ -11,11 +11,23 @@ exports.handler = async function (event) {
   if (event.httpMethod !== 'GET') return json(405, { error: 'GET only' });
   var key = process.env.SUPABASE_SECRET_KEY;
   if (!key) return json(503, { error: 'not configured' });
+  var q = event.queryStringParameters || {};
+  if (q.bs) {
+    // One archived Battleship Week, by id (read-only, same view as the live board).
+    if (!/^[A-Za-z0-9-]{1,40}$/.test(q.bs)) return json(400, { error: 'bad id' });
+    try {
+      var hd = await sb(key, '/rest/v1/cin_faceoff_docs?select=data&path=eq.' + encodeURIComponent('battleship_hist/' + q.bs));
+      var g = hd && hd[0] && hd[0].data;
+      if (!g) return json(404, { error: 'not found' });
+      var td = etDate(0);
+      return json(200, { today: td, archive: true, battle: await battleView(key, g, td, true), at: new Date().toISOString() });
+    } catch (e) { return json(502, { error: 'unavailable' }); }
+  }
   if (cache && Date.now() - cache.at < 60 * 1000) return json(200, cache.body);
   try {
     var today = etDate(0), yday = etDate(1);
-    var docs = await sb(key, '/rest/v1/cin_faceoff_docs?select=path,data&coll=in.(duels,brackets,oneshots,settings,battleship)');
-    var byColl = { duels: {}, brackets: [], oneshots: [], settings: {}, battleship: {} };
+    var docs = await sb(key, '/rest/v1/cin_faceoff_docs?select=path,data&coll=in.(duels,brackets,oneshots,settings,battleship,battleship_hist)');
+    var byColl = { duels: {}, brackets: [], oneshots: [], settings: {}, battleship: {}, battleship_hist: [] };
     (docs || []).forEach(function (d) {
       var c = d.path.split('/')[0], id = d.path.slice(c.length + 1);
       if (c === 'duels') byColl.duels[id] = d.data;
@@ -49,7 +61,15 @@ exports.handler = async function (event) {
     var pick = function (x) { return x ? JSON.parse(JSON.stringify(x)) : null; };
     var battle = null;
     try { battle = await battleView(key, byColl.battleship.current, today); } catch (e) { battle = null; }
-    var body = { today: today, mode: mode, battle: battle, duel: pick(duel), cup: pick(cup), oneshot: pick(one), hist: hist, rows: rows || [], goals: goals || [], at: new Date().toISOString() };
+    // A battle that's over (fleet sunk or finalized) moves to the archive list as a link.
+    if (battle && (battle.final || battle.ships.every(function (x) { return x.sunk; }))) battle = null;
+    // Archive list for Live Scores: every saved Battleship Week (dates and result only).
+    var bsArchive = byColl.battleship_hist.filter(function (x) { return x && x.id && x.start && x.ships && (x.shots || []).length; }).map(function (x) {
+      var hit = {}; (x.shots || []).forEach(function (s) { hit[s.c] = 1; });
+      var sunk = x.ships.filter(function (sh) { return sh.cells.every(function (c) { return hit[c]; }); }).length;
+      return { id: x.id, start: x.start, end: bsEnd(x), sunk: sunk, ships: x.ships.length, shots: (x.shots || []).length, final: !!x.final };
+    }).sort(function (a, b) { return a.start < b.start ? 1 : -1; });
+    var body = { today: today, mode: mode, battle: battle, bsArchive: bsArchive, duel: pick(duel), cup: pick(cup), oneshot: pick(one), hist: hist, rows: rows || [], goals: goals || [], at: new Date().toISOString() };
     cache = { at: Date.now(), body: body };
     return json(200, body);
   } catch (e) { return json(502, { error: 'unavailable' }); }
@@ -60,10 +80,10 @@ exports.handler = async function (event) {
 var BS_CLOSED = ['2026-12-25', '2027-12-25'];
 function addDays(ds, n) { var p = ds.split('-').map(Number), t = new Date(Date.UTC(p[0], p[1] - 1, p[2] + n)); return t.toISOString().slice(0, 10); }
 function bsEnd(g) { var e = addDays(g.start, 6); for (var d = g.start; d <= e; d = addDays(d, 1)) if (BS_CLOSED.indexOf(d) >= 0) e = addDays(e, 1); return e; }
-async function battleView(key, g, today) {
+async function battleView(key, g, today, archived) {
   if (!g || !g.id || !g.start || !g.ships || !g.size) return null;
   var endDay = bsEnd(g);
-  if (endDay < addDays(today, -3)) return null; // a finished battle stays up for three days
+  if (!archived && endDay < addDays(today, -3)) return null; // a finished battle stays up for three days
   var shots = g.shots || [];
   var shotAt = {}; shots.forEach(function (s) { shotAt[s.c] = s; });
   var sunk = g.ships.map(function (sh) { return sh.cells.every(function (c) { return shotAt[c]; }); });
