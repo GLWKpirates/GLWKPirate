@@ -27,11 +27,11 @@ async function call(fn, q) { var r = await fn.handler(q); return r.statusCode ==
 async function monthly(key) {
   var D = {}; V.STORES.forEach(function (s) { D[s[0]] = s[2]; }); ['501', '502', '319', '317', '1163', '327', '401', '325'].forEach(function (s) { D[s] = 0; });
   var last = await V.sb(key, 'rt_daily?select=business_date&order=business_date.desc&limit=1'), m = String(last[0].business_date).slice(0, 7), et = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' }).slice(0, 7); if (et > m) m = et;
-  var was = M.prevMonth(m), q = await Promise.all([1, 2].map(function (h) { return V.sb(key, 'rt_daily?select=business_date,store_num,total_rev,ppv,ups,data,aia_submits,fiber_submits,acc_sale_price,htp&business_date=' + (h === 1 ? 'gte.' + m + '-01&business_date=lt.' + m + '-16' : 'gte.' + m + '-16') + '&limit=1000'); }).concat([
+  var was = M.prevMonth(m), q = await Promise.all([1, 2].map(function (h) { return V.sb(key, 'rt_daily?select=business_date,store_num,total_rev,ppv,ups,data,aia_submits,fiber_submits,video,acc_sale_price,htp&business_date=' + (h === 1 ? 'gte.' + m + '-01&business_date=lt.' + m + '-16' : 'gte.' + m + '-16') + '&limit=1000'); }).concat([
     V.sb(key, 'store_goals?select=store_num,goal_month,voice_goal,revenue_goal&goal_month=eq.' + was + '-01'),
     V.sb(key, 'store_actuals?select=store_num,total_revenue,as_of_date,pulled_at&pulled_at=gte.' + was + '-25&pulled_at=lt.' + m + '-02&order=pulled_at.desc&limit=500')]));
   var days = [0, 1, 2, 3, 4].map(function () { return []; }), goals = days.map(function () { return { rev: 0, voice: 0 }; }), seen = {}, prevRev = 0, n = M.n;
-  q[0].concat(q[1]).forEach(function (r) { var d = D[r.store_num]; if (d !== undefined) days[d].push({ d: r.business_date, rev: n(r.total_rev), voice: n(r.ppv), ups: n(r.ups) + n(r.data), net: n(r.aia_submits) + n(r.fiber_submits), accy: n(r.acc_sale_price), htp: n(r.htp) }); });
+  q[0].concat(q[1]).forEach(function (r) { var d = D[r.store_num]; if (d !== undefined) days[d].push({ d: r.business_date, rev: n(r.total_rev), voice: n(r.ppv), ups: n(r.ups) + n(r.data), net: n(r.aia_submits) + (d ? n(r.fiber_submits) + n(r.video) : 0), accy: n(r.acc_sale_price), htp: n(r.htp) }); });
   q[2].forEach(function (g) { var d = D[g.store_num]; if (d !== undefined) { goals[d].rev += n(g.revenue_goal); goals[d].voice += n(g.voice_goal); } });
   q[3].forEach(function (a) { if (D[a.store_num] === undefined || seen[a.store_num] || M.through(a).slice(0, 7) !== was) return; seen[a.store_num] = 1; prevRev += n(a.total_revenue); });
   return { days: days, goals: goals, prevRev: prevRev };
