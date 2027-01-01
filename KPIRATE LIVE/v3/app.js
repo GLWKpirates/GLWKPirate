@@ -43,6 +43,7 @@ function setDistrict(k) {
   PAGE = page; TRACK = cin() ? '#3A4678' : 'rgba(255,255,255,.2)'; KCOL.forEach((c, k) => { COL[k] = cin() ? c : pri; });
   NUM = DC.NUM; NAMES = DC.NAMES; ORD = DC.ORD; ABC = DC.ABC; blank();
   TABS = ALLTABS.filter((t) => cin() || !(/^(coach|ukg|gm)$/.test(t[0]) || (t[0] === 'live' && !DC.faceoff)));
+  if (DC.faceoff && DC.faceoff.page) TABS = [...TABS, ['faceoff', 'Face-Off', 'M4 4l12 12M4 4v3l9.5 9.5M4 4h3l9.5 9.5M13 19l6-6M16 16l4 4M20 4L8 16M20 4v3l-4 4M20 4h-3l-4 4M11 19l-6-6M8 16l-4 4', DC.faceoff.page]]; // its own password page
   try { document.title = cin() ? 'KPIrates' : DC.name + ' | KPIrates'; } catch (e) {}
 }
 const NOCC = { s: [], m: [], n: [], risk: [], tot: [0, 0, 0, 0, 0], snap: '', today: '', left: 1, at: null };
@@ -523,7 +524,7 @@ class V3 extends Page {
       when: WHEN, nS: NUM.length, brandA: DC.brand[0], brandB: DC.brand[1], pics: !!DC.pics, fleetT: cin() ? 'The fleet' : 'The stores', topGap: DC.pics ? '-30px' : '16px', pic1: pic(0), pic2: pic(1), cupT: DC.faceoff ? DC.faceoff.cup : '', mon: DAY ? say(DAY, { month: 'long' }) : '', leftText: leftText(DLEFT, DAY ? say(DAY, { month: 'long' }) : ''), leftN: DLEFT + (DLEFT === 1 ? ' day left' : ' days left'), opsThru: OPSLAST ? nice(OPSLAST) : 'the last report',
       notice: READY && NOGOAL ? say(DAY, { month: 'long' }) + " goals aren't loaded yet. Needs and % to goal fill in once they are." : READY && BAD ? "Can't reach the live numbers right now. Showing the last ones loaded (" + WHEN + ').' : '',
       loading: !READY && !/^(gm|cc)$/.test(tab), loadT: BAD ? "The live numbers didn't load." : 'Loading live numbers', loadBad: BAD, retry: () => { BAD = false; this.setState({}); refresh(true); },
-      tn: Math.ceil(TABS.length / 2), tw: TABS.length, tabs: TABS.map(([id, name, icon], i) => ({ name, icon: id === 'stores' && !cin() ? SHOP : icon, bg: i === this.at(tab) ? 'var(--pri)' : 'transparent', cur: i === this.at(tab) ? 'page' : 'false', go: () => this.go(id) }))
+      tn: Math.ceil(TABS.length / 2), tw: TABS.length, tabs: TABS.map(([id, name, icon, page], i) => ({ name, icon: id === 'stores' && !cin() ? SHOP : icon, bg: i === this.at(tab) ? 'var(--pri)' : 'transparent', cur: i === this.at(tab) ? 'page' : 'false', go: () => page ? (window.V3_LEAVE || ((u) => { location.href = u; }))(page) : this.go(id) }))
     };
   }
 }
@@ -536,7 +537,7 @@ const hashOf = (s) => s.store >= 0 ? '#store-' + NUM[s.store] : '#' + s.tab;
 let moving = false;
 function route(p) { if (moving) return; const h = hashOf(p.state); if (location.hash !== h) { if (location.hash || h !== '#today') history.pushState(null, '', h); } }
 function follow() {
-  const h = location.hash.slice(1), m = /^store-(\d+)$/.exec(h), i = m ? at(m[1]) : -1, tab = i >= 0 ? 'stores' : TABS.some((t) => t[0] === h) || h === 'cc' ? h : 'today';
+  const h = location.hash.slice(1), m = /^store-(\d+)$/.exec(h), i = m ? at(m[1]) : -1, tab = i >= 0 ? 'stores' : TABS.some((t) => t[0] === h && !t[3]) || h === 'cc' ? h : 'today';
   moving = true; app.setState({ tab, store: i, pin: '', gmShake: false, dir: 'back' }); moving = false;
 }
 window.addEventListener('popstate', () => { follow(); window.scrollTo(0, 0); });
