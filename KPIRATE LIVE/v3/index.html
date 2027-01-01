@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KPIrates V3</title><meta name="robots" content="noindex"><meta name="theme-color" content="#0A1033">
+<link rel="icon" type="image/png" sizes="32x32" href="/app/icon-32.png"><link rel="apple-touch-icon" href="/app/icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..900&amp;display=swap">
+<style>
+body{margin:0;background:#F2F5FC}
+a{color:#1F3BFF}a:hover{color:#0A1033}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid #FFB800;outline-offset:3px}
+.fwd{animation:fwd .42s cubic-bezier(.2,.8,.2,1)}
+.back{animation:back .42s cubic-bezier(.2,.8,.2,1)}
+.pic{animation:pic .9s cubic-bezier(.2,.8,.2,1)}
+.grow{transform-origin:left;animation:grow .7s cubic-bezier(.2,.8,.2,1)}
+.rise{transform-origin:bottom;animation:rise .7s cubic-bezier(.2,.8,.2,1)}
+.lift{transition:transform .2s,box-shadow .2s}.lift:hover{transform:translateY(-3px);box-shadow:0 14px 30px rgba(10,16,51,.14)}
+@keyframes fwd{from{opacity:0;transform:translateX(44px)}}
+@keyframes back{from{opacity:0;transform:translateX(-44px)}}
+@keyframes pic{from{transform:scale(1.07)}}
+@keyframes grow{from{transform:scaleX(0)}}
+@keyframes rise{from{transform:scaleY(0)}}
+@media (prefers-reduced-motion:reduce){.fwd,.back,.pic,.grow,.rise{animation:none}.lift,.slide{transition:none!important}}
+.tabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}.tabs button{min-height:44px}
+@media (min-width:900px){.tabs{grid-template-columns:repeat(12,minmax(0,1fr))}.tabs button{min-height:50px}}
+.duo,.duo *{box-sizing:border-box}
+.duo{max-width:350px;margin:0 auto;padding:10px;border-radius:46px;background:#05060A;border:3px solid #8C93A3;box-shadow:0 0 0 1px #3A3F4C,0 24px 50px rgba(10,16,51,.35)}
+.duoscreen{position:relative;overflow:hidden;overflow:clip;border-radius:34px;min-height:590px;background:linear-gradient(170deg,#0B1030 0%,#1B2A55 46%,#2C5068 78%,#12303C 100%);color:#FFFFFF;display:flex;flex-direction:column}
+.duoship{position:absolute;left:50%;bottom:-70px;width:420px;transform:translateX(-50%);opacity:.5}
+.duoleft{position:relative;padding:22px 20px 0;display:flex;flex-direction:column;align-items:center;text-align:center}
+.duotime{font-size:58px;font-weight:700;letter-spacing:-.03em;line-height:1}
+.duoright{position:relative;padding:20px 16px 22px;margin-top:auto}
+.duohome{position:relative;flex:1;padding:30px 14px 22px;display:flex;flex-direction:column;justify-content:space-between}
+.duohomeclock{display:none}
+.duoapps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 4px}
+button.duoapp{border:0;background:transparent;padding:0;font-family:inherit}
+.duoapp{display:flex;flex-direction:column;align-items:center;gap:7px;text-decoration:none;color:#FFFFFF;font-size:13px;font-weight:600;text-align:center;line-height:1.2;text-shadow:0 1px 4px rgba(0,0,0,.6);animation:duopop .45s cubic-bezier(.2,1.3,.4,1) both}.duoapp:hover{color:#FFFFFF}
+.duoapp span{width:72px;height:72px;border-radius:18px;display:grid;place-items:center;box-shadow:0 6px 16px rgba(0,0,0,.4);transition:transform .15s}.duoapp:active span{transform:scale(.92)}
+@keyframes duopop{from{opacity:0;transform:scale(.4)}}
+.duokey{width:72px;height:72px;border:0;border-radius:50%;background:rgba(255,255,255,.2);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:#FFFFFF;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0;transition:background-color .25s}
+.duokey:active{background:rgba(255,255,255,.55);transition:none}
+.duorings{position:absolute;left:50%;bottom:-60px;width:440px;transform:translateX(-50%);opacity:.45}
+.duocrease{display:none}
+.duoshake{animation:duoshake .42s}
+@keyframes duoshake{20%{transform:translateX(-14px)}40%{transform:translateX(12px)}60%{transform:translateX(-9px)}80%{transform:translateX(6px)}}
+@media (prefers-reduced-motion:reduce){.duoshake,.duoapp{animation:none}}
+@media (min-width:820px){.duo{max-width:780px}.duoscreen{flex-direction:row;min-height:0;aspect-ratio:2670/1878}.duoleft{width:50%;padding:44px 20px 0}.duotime{font-size:92px}.duohomeclock{display:flex;flex-direction:column;align-items:center;position:relative;width:50%;padding:44px 20px 0}.duohome{flex:none;width:50%;padding:48px 26px 26px}.duorings{left:25%;bottom:-20px;width:390px;opacity:.95}.duoship{left:25%;bottom:-62px;width:440px;opacity:.9}.duoright{width:50%;margin:auto 0;padding:10px 16px}.duocrease{display:block;position:absolute;left:50%;top:0;bottom:0;width:46px;margin-left:-23px;pointer-events:none;background:linear-gradient(90deg,transparent,rgba(0,0,0,.20) 44%,rgba(255,255,255,.12) 52%,transparent)}}
+</style></head>
+<body><div id="v3"></div><noscript>KPIrates needs JavaScript turned on.</noscript>
+<script src="./tpl.js"></script><script src="./app.js"></script></body></html>
