@@ -1,7 +1,7 @@
 // KPIrates V3: one district's live numbers, in the same shape and by the same rules as v2data.js (Cincinnati).
 //   GET ?d=kpod-goats | michiana | sw-michigan | toledo
 // Read only. Each district is cached on its own.
-var L = require('../lib/v3.js');
+var L = require('../lib/v3.js'), M = require('../lib/month.js');
 var DISTRICTS = L.DISTRICTS;
 var SB_URL = 'https://gpejqdfogcwbbztrmonk.supabase.co';
 var CACHE_MS = 90 * 1000;
@@ -34,6 +34,7 @@ exports.handler = async function (event) {
     var sold = await daysSinceSold(STORES).catch(function () { return {}; });
     // HTP goals aren't in store_goals; each store's tab in the workbook has its own (cell C8).
     var htpGoals = await htpTargets(STORES).catch(function () { return {}; });
+    res[2] = await M.goalsFor(res[2], monthNow(res[0], res[1]), STORES);
     var body = build(res[0], res[1], res[2], sold, htpGoals, STORES);
     if (!body) throw new Error('no rows');
     cache[d] = { at: Date.now(), body: body };
@@ -44,6 +45,11 @@ exports.handler = async function (event) {
   }
 };
 
+// The month the page is on, by the same rule build() uses for its day.
+function monthNow(rt, actuals) {
+  var t = rt.reduce(function (m, r) { return r.business_date > m ? r.business_date : m; }, ''), a = actuals.reduce(function (m, x) { return String(x.pulled_at) > String(m.pulled_at || '') ? x : m; }, {}), th = a.pulled_at ? throughDate(a) : '';
+  return (th >= t && th ? nextDay(th) : t).slice(0, 7);
+}
 function build(rt, actuals, goals, sold, htpGoals, STORES) {
   sold = sold || {}; htpGoals = htpGoals || {};
   var n = function (v) { var x = parseFloat(v); return isFinite(x) ? x : 0; };
@@ -57,6 +63,7 @@ function build(rt, actuals, goals, sold, htpGoals, STORES) {
     var th = throughDate(newest);
     if (th >= today) { today = nextDay(th); pulled = newest.pulled_at; }
   }
+  actuals = M.fresh(actuals, rt); // leave out any that still carry last month
   var month = today.slice(0, 7);
   var p = today.split('-'), last = new Date(Date.UTC(+p[0], +p[1], 0)).getUTCDate();
   var start = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2]) - 30 * 864e5).toISOString().slice(0, 10);

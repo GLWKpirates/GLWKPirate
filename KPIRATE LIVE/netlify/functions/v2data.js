@@ -5,6 +5,7 @@
 // Cached in memory for CACHE_MS so a busy morning call turns into a handful of Supabase requests.
 // If anything fails, the app keeps the numbers it shipped with.
 
+var M = require('../lib/month.js');
 var SB_URL = 'https://gpejqdfogcwbbztrmonk.supabase.co';
 var CACHE_MS = 90 * 1000;
 var STORES = ['501', '502', '319', '317', '1163', '327', '401', '325'];
@@ -34,6 +35,7 @@ exports.handler = async function () {
     var sold = await daysSinceSold().catch(function () { return {}; });
     // HTP goals aren't in store_goals; each store's tab in the workbook has its own (cell C8).
     var htpGoals = await htpTargets().catch(function () { return {}; });
+    res[2] = await M.goalsFor(res[2], monthNow(res[0], res[1]), STORES);
     var body = build(res[0], res[1], res[2], sold, htpGoals);
     if (!body) throw new Error('no rows');
     cache = { at: Date.now(), body: body };
@@ -44,6 +46,11 @@ exports.handler = async function () {
   }
 };
 
+// The month the page is on, by the same rule build() uses for its day.
+function monthNow(rt, actuals) {
+  var t = rt.reduce(function (m, r) { return r.business_date > m ? r.business_date : m; }, ''), a = actuals.reduce(function (m, x) { return String(x.pulled_at) > String(m.pulled_at || '') ? x : m; }, {}), th = a.pulled_at ? throughDate(a) : '';
+  return (th >= t && th ? nextDay(th) : t).slice(0, 7);
+}
 function build(rt, actuals, goals, sold, htpGoals) {
   sold = sold || {}; htpGoals = htpGoals || {};
   var n = function (v) { var x = parseFloat(v); return isFinite(x) ? x : 0; };
@@ -57,6 +64,7 @@ function build(rt, actuals, goals, sold, htpGoals) {
     var th = throughDate(newest);
     if (th >= today) { today = nextDay(th); pulled = newest.pulled_at; }
   }
+  actuals = M.fresh(actuals, rt); // leave out any that still carry last month
   var month = today.slice(0, 7);
   var p = today.split('-'), last = new Date(Date.UTC(+p[0], +p[1], 0)).getUTCDate();
   var start = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2]) - 30 * 864e5).toISOString().slice(0, 10);

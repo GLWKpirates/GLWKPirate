@@ -227,7 +227,9 @@ function storeList(dss) { return (dss || []).slice(1).map(function (r) { var n =
 
 /* ---------- Command Center numbers ---------- */
 var KP = [['rev', 'total revenue'], ['voice', 'new voice'], ['ups', 'prepaid'], ['net', 'internet'], ['accy', 'accessory'], ['htp', 'htp']];
-function buildCC(F, accy, atr) {
+// mo (from v3cc.js): each district's sales this month by day, last month's revenue and last month's goals, to tell when the
+// workbook hasn't turned the month yet.
+function buildCC(F, accy, atr, mo) {
   var stores = storeList(F.Days_Since_Sold), stamp = (F.Days_Since_Sold[0] || []).filter(function (x) { return /^\d{4}-\d\d-\d\dT/.test(x); })[0], today = stamp ? etDay(stamp) : etDay(Date.now());
   var name = namer(F.Manager_Overrides), rt = {}, belt = {};
   (F.RealTime_Data || []).slice(1).forEach(function (r) { rt[String(r[0]).trim()] = r; });
@@ -262,6 +264,17 @@ function buildCC(F, accy, atr) {
   });
   // Days left go by the day the numbers are for: after midnight the sheet counts the new month while sales are still last night's.
   var q = today.split('-'); dim = new Date(Date.UTC(+q[0], +q[1], 0)).getUTCDate(); left = dim - +q[2] + 1;
+  var daily = PRE.map(function (p, i) { var o = {}; (F[i ? p + 'KPIRATE DAILY' : 'KPIRATE Daily'] || []).slice(1, 7).forEach(function (r) { KP.forEach(function (k) { if (String(r[0] || '').toLowerCase().indexOf(k[1]) >= 0) o[k[0]] = cents(less(i).reduce(function (v, x) { return v - num(String(r[x.c]).split(' / ')[0]); }, num(String(r[1]).split(' / ')[0]))); }); }); return o; });
+  var noGoal = false;
+  if (mo) {
+    var month = today.slice(0, 7), before = mo.days.map(function (L) { return L.reduce(function (o, x) { if (x.d.slice(0, 7) === month && x.d < today) KP.forEach(function (k) { o[k[0]] = (o[k[0]] || 0) + x[k[0]]; }); return o; }, {}); });
+    var ahead = M.reduce(function (t, m, i) { return t + m.rev[0] - (daily[i].rev || 0) - (before[i].rev || 0); }, 0);
+    // Still holding last month: count this month from its own days instead.
+    if (mo.prevRev > 0 && ahead > mo.prevRev / 2) { M.forEach(function (m, i) { KP.forEach(function (k) { m[k[0]] = [cents((before[i][k[0]] || 0) + (daily[i][k[0]] || 0)), m[k[0]][1], 0]; }); }); S.forEach(function (s) { s[3] = [0, 0, 0, 0]; s[5] = 0; }); }
+    // Goals that are still last month's aren't this month's goals.
+    M.forEach(function (m, i) { var g = mo.goals[i]; if (g && g.rev > 0 && Math.abs(g.rev - m.rev[1]) < 1 && Math.abs(g.voice - m.voice[1]) < 0.5) { noGoal = true; KP.forEach(function (k) { if (k[0] !== 'htp') m[k[0]] = [m[k[0]][0], 0, 0]; }); } });
+    if (noGoal) S.forEach(function (s) { s[3] = [0, 0, 0, 0]; s[5] = 0; });
+  }
   // What each district needed when the day began: goal x tier, less the month before today's sales, over the days left.
   M.forEach(function (m, i) {
     var day = {}, out = {}; KP.forEach(function (k) { day[k[0]] = 0; });
@@ -281,7 +294,7 @@ function buildCC(F, accy, atr) {
     if (e && e.length > 4) amt = e[1] > 0 ? e[1] : nv >= min && e[2] > 0 ? e[2] : e[4];
     risk.push([name(r[0]), i, nv, net, min, amt]); });
   // early: no store has a % to goal yet, so there is nothing to rank
-  return { early: !S.some(function (s) { return s[3].some(function (x) { return x > 0; }); }), s: S, m: M, n: N, risk: risk, tot: tot, snap: atr ? atr.snap : '', today: today, left: left, at: stamp || null };
+  return { noGoal: noGoal, early: !S.some(function (s) { return s[3].some(function (x) { return x > 0; }); }), s: S, m: M, n: N, risk: risk, tot: tot, snap: atr ? atr.snap : '', today: today, left: left, at: stamp || null };
 }
 function json(status, body) { return { statusCode: status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }, body: JSON.stringify(body) }; }
 module.exports = { GONE: GONE, gone: gone, STORES: STORES, DISTRICTS: DISTRICTS, DK: DK, buildDays: buildDays, tagStores: tagStores, MAIN: MAIN, PRE: PRE, sb: sb, rpc: rpc, getSecrets: getSecrets, makeToken: makeToken, faceToken: faceToken, goodToken: goodToken, gviz: gviz, dorTabs: dorTabs, parseCsv: parseCsv, storeList: storeList, buildOps: buildOps, buildCC: buildCC, namer: namer, json: json };
