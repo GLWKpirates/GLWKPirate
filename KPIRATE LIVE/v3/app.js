@@ -29,29 +29,57 @@ function blank() {
   BELT = []; TOP3 = []; SINCE = []; STREAKROWS = []; RISK = []; SNAP = ''; REPS = []; CESUB = ''; ROSTER = {}; SHOW = {};
   COACH = null; COACHAT = ''; BOUNTY = []; UKG = null; DAYS = []; CLOSE = each(() => ''); SCAN = each(() => ''); MERCH = []; TICKETS = []; COPS = []; OPSLAST = ''; LIVE = null;
 }
+/* A viewer can pick their own color outside Cincinnati. It is kept on their device only. From the one picked color come the
+   dark panels, page tint and quiet bars; a color too light for white text is darkened until it reads. */
+const COLORS = [['Green', '#0A6B47'], ['Teal', '#0B6A70'], ['Lake blue', '#0A668F'], ['Royal blue', '#1F4FD8'], ['Purple', '#6B2FA0'], ['Pink', '#B0186A'], ['Burgundy', '#98224A'], ['Rust', '#A33A12'], ['Bronze', '#7A5210'], ['Slate', '#455068']];
+const MYCOLOR = { mem: {}, get(k) { let c = this.mem[k]; if (c === undefined) { try { c = localStorage.getItem('v3-color-' + k) || ''; } catch (e) { c = ''; } } return /^#[0-9a-f]{6}$/i.test(c) ? c.toUpperCase() : ''; }, set(k, c) { this.mem[k] = c; try { c ? localStorage.setItem('v3-color-' + k, c) : localStorage.removeItem('v3-color-' + k); } catch (e) {} } };
+const rgbOf = (x) => [1, 3, 5].map((i) => parseInt(x.slice(i, i + 2), 16) / 255), onWhite = (x) => { const [r, g, b] = rgbOf(x).map((v) => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); return 1.05 / (0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05); };
+const hsl = (h, s, l) => { const f = (n) => { const k = (n + h / 30) % 12, a = s / 100 * Math.min(l / 100, 1 - l / 100); return Math.round(255 * (l / 100 - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, '0'); }; return ('#' + f(0) + f(8) + f(4)).toUpperCase(); };
+function scheme(x) {
+  const [r, g, b] = rgbOf(x), hi = Math.max(r, g, b), lo = Math.min(r, g, b), d = hi - lo, l = (hi + lo) / 2, sat = d ? d / (1 - Math.abs(2 * l - 1)) * 100 : 0, h = !d ? 0 : ((hi === r ? (g - b) / d : hi === g ? (b - r) / d + 2 : (r - g) / d + 4) * 60 + 360) % 360;
+  let main = x.toUpperCase(), L = l * 100; while (onWhite(main) < 6 && L > 5) main = hsl(h, Math.min(sat, 88), L -= 1);
+  return [hsl(h, Math.min(sat, 52), 11), main, hsl(h, Math.min(sat, 45), 96), hsl(h, Math.min(sat, 36), 84)];
+}
+function palette() {
+  // Panels, buttons and links take the district's own colors; outside Cincinnati every KPI shares one color.
+  const [navy, pri, page, off] = DC.colors || ['#0A1033', '#1F3BFF', '#F2F5FC'];
+  try { const r = document.documentElement.style; r.setProperty('--navy', navy); r.setProperty('--pri', pri); r.setProperty('--edge', cin() ? '#5B6899' : 'rgba(255,255,255,.38)'); document.querySelector('meta[name=theme-color]').content = navy; } catch (e) {}
+  PAGE = page; TRACK = cin() ? '#3A4678' : 'rgba(255,255,255,.2)'; KCOL.forEach((c, k) => { COL[k] = cin() ? c : pri; });
+  LOOK = {}; if (!cin()) DC.NAMES.forEach((n) => { LOOK[n] = { page, hero: pri, dark: navy, bar: pri, off }; });
+}
+function recolor(c) { if (cin()) return; MYCOLOR.set(KEY, c); DC.colors = c ? scheme(c) : window.V3_D[KEY].colors; palette(); app.paint(); }
 function setDistrict(k) {
   KEY = window.V3_D && window.V3_D[k] ? k : 'cincinnati'; LOOK = {};
   if (cin()) DC = CIN;
   else {
-    const q = window.V3_D[KEY], ord = q.stores.map((_, i) => i), [dark, hero, page, off] = q.colors;
-    DC = { ...q, ORD: ord, ABC: ord, NUM: q.stores.map((x) => x[0]), NAMES: q.stores.map((x) => x[1]), pics: null };
-    DC.NAMES.forEach((n) => { LOOK[n] = { page, hero, dark, bar: hero, off }; });
+    const q = window.V3_D[KEY], ord = q.stores.map((_, i) => i), mine = MYCOLOR.get(KEY), colors = mine ? scheme(mine) : q.colors;
+    DC = { ...q, colors, own: q.colors[1], ORD: ord, ABC: ord, NUM: q.stores.map((x) => x[0]), NAMES: q.stores.map((x) => x[1]), pics: null };
   }
-  // Panels, buttons and links take the district's own colors; outside Cincinnati every KPI shares one color.
-  const [navy, pri, page] = DC.colors || ['#0A1033', '#1F3BFF', '#F2F5FC'];
-  try { const r = document.documentElement.style; r.setProperty('--navy', navy); r.setProperty('--pri', pri); r.setProperty('--edge', cin() ? '#5B6899' : 'rgba(255,255,255,.38)'); document.querySelector('meta[name=theme-color]').content = navy; } catch (e) {}
-  PAGE = page; TRACK = cin() ? '#3A4678' : 'rgba(255,255,255,.2)'; KCOL.forEach((c, k) => { COL[k] = cin() ? c : pri; });
+  palette();
   NUM = DC.NUM; NAMES = DC.NAMES; ORD = DC.ORD; ABC = DC.ABC; blank();
   TABS = ALLTABS.filter((t) => cin() || !(/^(coach|ukg|gm)$/.test(t[0]) || (t[0] === 'live' && !DC.faceoff)));
   if (DC.faceoff && DC.faceoff.page) TABS = [...TABS, ['faceoff', 'Face-Off', 'M4 4l12 12M4 4v3l9.5 9.5M4 4h3l9.5 9.5M13 19l6-6M16 16l4 4M20 4L8 16M20 4v3l-4 4M20 4h-3l-4 4M11 19l-6-6M8 16l-4 4', DC.faceoff.page]]; // its own password page
   try { document.title = cin() ? 'KPIrates' : DC.name + ' | KPIrates'; } catch (e) {}
 }
-// Who pulls a KPI's month up or down: stores at or above the district's own % to goal help, the rest hurt.
-function monthSides(k, open) {
-  if (k < 0) return { up: [], down: [] };
-  const ratio = (i) => goalOf(i, k) > 0 ? Math.round(monthOf(i, k) * 100) / 100 / goalOf(i, k) : NaN, D = ratio(-1), cut = (r) => Math.round(r * 1000), L = ORD.map((i) => ({ i, r: ratio(i) })).filter((x) => isFinite(x.r)), top = Math.max(1.2, D, ...L.map((x) => x.r));
-  const row = (x) => ({ n: S[x.i].n, p: pct(x.r), w: x.r / top * 100 + '%', of: month(x.i)[k].of, open: () => open(x.i) }), up = L.filter((x) => cut(x.r) >= cut(D)).sort((a, b) => b.r - a.r).map(row), down = L.filter((x) => cut(x.r) < cut(D)).sort((a, b) => a.r - b.r).map(row), has = isFinite(D) && L.length > 0;
-  return { up, down, upN: up.length, downN: down.length, up0: !up.length, down0: !down.length, has, none: !has, noneT: 'Store goals for ' + (DAY ? say(DAY, { month: 'long' }) : 'this month') + " aren't loaded yet, so there is nothing to compare.", mark: D / top * 100 + '%', track: 'rgba(255,255,255,.2)', sub: 'district, on track for the month (' + month(-1)[k].of + ')' };
+// The back of a month card: who pulls that KPI up and who pulls it down. At 100% or better always counts as helping,
+// even when the group as a whole is higher. D and every r are ratios to goal; each row has n, r, of and open.
+function sides(D, L, o) {
+  L = L.filter((x) => isFinite(x.r)); const cut = (r) => Math.round(r * 1000), top = Math.max(1.2, D || 0, ...L.map((x) => x.r)), good = (x) => cut(x.r) >= cut(D) || cut(x.r) >= 1000, has = isFinite(D) && L.length > 0;
+  const row = (x) => ({ ...x, p: o.pct(x.r), w: x.r / top * 100 + '%' }), up = has ? L.filter(good).sort((a, b) => b.r - a.r).map(row) : [], down = has ? L.filter((x) => !good(x)).sort((a, b) => a.r - b.r).map(row) : [];
+  return { ...o, up, down, upN: up.length, downN: down.length, up0: !up.length, down0: !down.length, has, none: !has, mark: (D || 0) / top * 100 + '%', track: 'rgba(255,255,255,.2)' };
+}
+const NOMO = { up: [], down: [] };
+function monthSides(k, open) { // one district's stores
+  if (k < 0) return NOMO;
+  const ratio = (i) => goalOf(i, k) > 0 ? Math.round(monthOf(i, k) * 100) / 100 / goalOf(i, k) : NaN;
+  return sides(ratio(-1), ORD.map((i) => ({ n: S[i].n, r: ratio(i), of: month(i)[k].of, open: () => open(i) })), { pct, upT: 'At 100% or above the district', downT: 'Below the district', foot: "The gold mark is the district's " + pct(ratio(-1)) + '. Tap a store to open its page.', who: 'No stores',
+    noneT: 'Store goals for ' + (DAY ? say(DAY, { month: 'long' }) : 'this month') + " aren't loaded yet, so there is nothing to compare.", sub: 'district, on track for the month (' + month(-1)[k].of + ')' });
+}
+function marketSides(k, open) { // the market's districts, for Command Center
+  if (k < 0) return NOMO;
+  const c = CK[k], D = cpaced(-1, c), of = (a) => cval(k, a[0]) + ' of ' + cval(k, a[1]), sum = [0, 1].map((t) => csum(CC.m, (m) => m[c][t]));
+  return sides(D == null ? NaN : D / 100, CC.m.map((m, i) => ({ n: CD[i][0].replace('Cincinnati KPIrates', 'Cincinnati'), r: m[c][2] > 0 ? m[c][2] / 100 : NaN, of: of(m[c]), open: () => open(i) })), { pct: (r) => cpc(r * 100), upT: 'At 100% or above the market', downT: 'Below the market', foot: "The gold mark is the market's " + cpc(D) + '. Tap a district to open it.', who: 'No districts',
+    noneT: "The month's % to goal hasn't posted yet, so there is nothing to compare.", sub: 'market, on track for the month (' + of(sum) + ')' });
 }
 const NOCC = { s: [], m: [], n: [], risk: [], tot: [0, 0, 0, 0, 0], snap: '', today: '', left: 1, at: null };
 let CC = NOCC, OPS = [], OPSWAIT = true, CCBAD = false, GMLINKS = [];
@@ -352,7 +380,7 @@ const TOKENS = { get(w) { try { return sessionStorage.getItem('v3-' + w) || ''; 
 /* ==================== the engine ====================
    Draws window.V3_TPL with the values from renderVals(). Each place in the template keeps its own element between
    draws, so a refresh changes only what moved: nothing flashes, animations don't replay, and the keypad keeps focus. */
-const SVG = 'http://www.w3.org/2000/svg', EV = { onClick: 'click', onChange: 'change' };
+const SVG = 'http://www.w3.org/2000/svg', EV = { onClick: 'click', onChange: 'change', onInput: 'input' };
 const read = (p, x) => { let v = x; for (const k of p.split('.')) { if (v == null) return v; v = v[k]; } return v; };
 const fill = (s, x) => { const one = /^{{\s*([\w.]+)\s*}}$/.exec(s); if (one) return read(one[1], x); return s.includes('{{') ? s.replace(/{{\s*([\w.]+)\s*}}/g, (_, p) => { const v = read(p, x); return v == null ? '' : v; }) : s; };
 function flat(nodes, x, pre, out) {
@@ -405,22 +433,22 @@ class V3 extends Page {
       reps: list.map((r) => ({ n: r[0], s: S[r[1]].n + (S[r[1]].m === r[0] ? ', SM' : ''), sum: p0(r[2]), c: grade(r[2]), w: r[2] >= 0.9 ? 'On track' : r[2] >= 0.7 ? 'Above 70%' : 'PIP risk', k: ['New voice', 'Internet', 'Upgr & data', 'Accessories', 'Revenue', 'CRU/FN'].map((n, i) => ({ n, of: (i === 3 || i === 4 ? usd : String)(r[4][i]) + ' of ' + (i === 3 || i === 4 ? usd : String)(r[5][i]), p: p0(r[3][i]), c: grade(r[3][i]), b: r[3][i] >= 0.9 ? '#00856F' : r[3][i] >= 0.7 ? '#FFB800' : '#D93A1A', w: Math.min(100, (r[3][i] || 0) * 100) + '%' })), q: ['CSAT', 'NextUp', 'Extra+', 'PA+HTP', 'Quality'].map((n, i) => ({ n, v: p0(r[6][i]), c: grade(r[6][i]) })), htp: r[7][0], pa4: r[7][1], aia: r[7][2], bonus: bq(r) ? 'Bonus qualifier ✓' : 'Not at 7 voice + 1', bc: bq(r) ? OK : BAD_, cells: [r[2], ...r[3], r[6][4]].map((x) => ({ v: p0(x), c: grade(x) })) }))
     };
   }
-  state = { ccApp: '', ccD: -1, ccFloor: 0, ccDays: 0, ccDayD: 0, ccOpsD: -1, ccCat: '', ccF: {}, ccAll: {}, ccBelt: '', pin: '', gmOpen: false, ccOpen: false, gmMsg: '', gmWait: {}, gmShake: false, opsCat: '', opsAt: -1, mo: -1, tab: 'today', store: -1, dir: 'fwd', belt: -1, tier: 1, range: 7, ceStore: -1, ceSort: 0, ceView: 0 };
+  state = { ccApp: '', ccD: -1, ccFloor: 0, ccDays: 0, ccDayD: 0, ccOpsD: -1, ccCat: '', ccF: {}, ccAll: {}, ccBelt: '', pin: '', gmOpen: false, ccOpen: false, gmMsg: '', gmWait: {}, gmShake: false, opsCat: '', opsAt: -1, mo: -1, ccMo: -1, colors: false, tab: 'today', store: -1, dir: 'fwd', belt: -1, tier: 1, range: 7, ceStore: -1, ceSort: 0, ceView: 0 };
   top() { window.scrollTo(0, 0); }
   at(x) { return TABS.findIndex((t) => t[0] === x); }
   go(id) {
     if (id === this.state.tab && this.state.store < 0 && !(id === 'ops' && this.state.opsAt >= 0)) return;
-    this.setState({ tab: id, store: -1, opsAt: -1, mo: -1, pin: '', gmShake: false, dir: this.state.store < 0 && this.at(id) >= this.at(this.state.tab) ? 'fwd' : 'back' }); this.top();
+    this.setState({ tab: id, store: -1, opsAt: -1, mo: -1, ccMo: -1, colors: false, pin: '', gmShake: false, dir: this.state.store < 0 && this.at(id) >= this.at(this.state.tab) ? 'fwd' : 'back' }); this.top();
   }
   // Month cards on Today: turn the card edge-on, swap its face and size, then turn it the rest of the way while it grows.
-  async flip(k) {
-    const to = this.state.mo === k ? -1 : k, grid = document.getElementById('months'), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (this.turning || !grid) return; if (still || !grid.animate) { this.setState({ mo: to }); return; }
+  async flip(k, at = 'mo') {
+    const to = this.state[at] === k ? -1 : k, grid = document.getElementById('months'), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (this.turning || !grid) return; if (still || !grid.animate) { this.setState({ [at]: to }); return; }
     this.turning = true;
     try {
       const cards = [...grid.children], el = cards[k], was = cards.map((c) => c.getBoundingClientRect()); el.style.zIndex = 2;
       const a = el.animate([{ transform: 'perspective(1100px) rotateY(0deg)' }, { transform: 'perspective(1100px) rotateY(90deg)' }], { duration: 200, easing: 'cubic-bezier(.45,0,.9,.55)', fill: 'forwards' });
-      await a.finished; this.setState({ mo: to }); a.cancel();
+      await a.finished; this.setState({ [at]: to }); a.cancel();
       const mid = (r) => [r.left + r.width / 2, r.top + r.height / 2];
       cards.forEach((c, i) => { const n = c.getBoundingClientRect(), [x0, y0] = mid(was[i]), [x1, y1] = mid(n), dx = x0 - x1, dy = y0 - y1;
         if (c === el) c.animate([{ transform: `perspective(1600px) translate(${dx}px, ${dy}px) scale(${was[i].width / n.width}, ${was[i].height / n.height}) rotateY(-90deg)` }, { transform: 'perspective(1600px) translate(0, 0) scale(1, 1) rotateY(0deg)' }], { duration: 460, easing: 'cubic-bezier(.15,.75,.25,1)' });
@@ -470,7 +498,7 @@ class V3 extends Page {
       zero: () => this.tap('0'), del, clear: () => this.setState({ pin: '', gmShake: false }), lock: () => this.shut(w, ''),
       note: gmOpen ? w === 'cc' ? 'Tap an app to open it. Tap All apps to come back here.' : 'Tap an app to open it. It stays unlocked in this tab for up to 12 hours.' : 'Tap the numbers, or type them on a keyboard.' };
   }
-  ccOpen1(id) { this.setState({ ccApp: id, ccD: -1, ccBelt: '', dir: 'fwd' }); this.top(); }
+  ccOpen1(id) { this.setState({ ccApp: id, ccD: -1, ccMo: -1, ccBelt: '', dir: 'fwd' }); this.top(); }
   ccTable(o, d, full) {
     const key = o.k + (full ? 'f' : ''), all = this.state.ccAll[key], cap = full ? 15 : 60, hit = (q) => d < 0 || (q[0] >> d) & 1, rows = o.r.filter(hit), K = [null, OK, AMB, BAD_];
     const row = (q) => ({ bg: 'transparent', c: q.slice(1).map((c, i) => Array.isArray(c) ? ctd(c[0], K[c[1]], 'left', c[1] ? 700 : 500) : ctd(c, null, 'left', i ? 500 : 600, c.length > 40 ? 'pre-line' : 'nowrap')) }), hd = (h) => h.map((v) => ({ v, a: 'left' })), sub = o.sub ? o.sub.r.filter(hit) : [];
@@ -479,11 +507,11 @@ class V3 extends Page {
   }
   ccNav() {
     const { ccApp } = this.state, go = {}; CAPPS.forEach((a) => { go[a[0]] = () => this.ccOpen1(a[0]); });
-    return { go, home: () => { this.setState({ ccApp: '', ccD: -1, dir: 'back' }); this.top(); }, nav: CAPPS.map(([id, name]) => ({ name, on: id === ccApp, bg: id === ccApp ? 'var(--navy)' : 'transparent', fg: id === ccApp ? '#FFFFFF' : '#0A1033', pick: go[id] })) };
+    return { go, home: () => { this.setState({ ccApp: '', ccD: -1, ccMo: -1, dir: 'back' }); this.top(); }, nav: CAPPS.map(([id, name]) => ({ name, on: id === ccApp, bg: id === ccApp ? 'var(--navy)' : 'transparent', fg: id === ccApp ? '#FFFFFF' : '#0A1033', pick: go[id] })) };
   }
   ccViews() {
     if (!CC.s.length) { const view = { wait: true }; return { ...this.ccNav(), v: view, waitT: CCBAD ? "The market numbers can't be reached right now. This page keeps trying." : 'Loading the market numbers' }; }
-    const { ccApp, ccD, ccFloor, ccDays, ccDayD, ccOpsD, ccCat, ccF, ccBelt, tier } = this.state, d = ccD, L = cst(d), t = (i) => csum(L, (x) => x[7][i]), isD = d >= 0, set = (o) => () => this.setState(o);
+    const { ccApp, ccD, ccMo, ccFloor, ccDays, ccDayD, ccOpsD, ccCat, ccF, ccBelt, tier } = this.state, d = ccD, L = cst(d), t = (i) => csum(L, (x) => x[7][i]), isD = d >= 0, set = (o) => () => this.setState(o);
     const g = t(1), ppv = t(3), aia = t(4), gr = t(5), gp = Math.max(0, Math.ceil(0.04 * g - 1e-9) - ppv), ga = Math.max(0, Math.ceil(0.1 * gr - 1e-9) - aia), c = (x) => x ? '#8FF0D2' : '#FFC0B0', ok = (x) => x ? OK : BAD_;
     const byRev = [0, 1, 2, 3, 4].sort((a, b) => CC.m[b].rev[2] - CC.m[a].rev[2]), early = !!CC.early, ranked = (early ? [] : CC.s.slice()).sort((a, b) => b[5] - a[5]);
     const br = (x, i, sub, tag) => { const id = tag + x[0]; return { n: x[0], m: sub, place: i + 1, first: tag === 'b' && i === 0, open: ccBelt === id, bg: tag === 'b' && i === 0 ? 'var(--pri)' : 'transparent', rc: tag === 'b' && i === 0 ? '#FFCE4A' : '#C5CEEC', mc: tag === 'b' && i === 0 ? '#FFFFFF' : '#C5CEEC', c: tag === 'b' && i === 0 ? '#FFB800' : x[5] >= 90 ? '#6FE3C1' : '#FF9E8A', w: Math.min(100, x[5] / 1.6) + '%', score: cpc(x[5]), toggle: set({ ccBelt: ccBelt === id ? '' : id }),
@@ -499,8 +527,8 @@ class V3 extends Page {
       isD, isM: !isD, allD: () => { this.setState({ ccD: -1, dir: 'back' }); this.top(); }, h1: isD ? CD[d][0] : "Today against the market's needs", p1: isD ? CD[d][1] + ', ' + L.length + ' stores. Today against its needs.' : 'Market Director, all 5 districts and ' + CC.s.length + ' stores. ' + leftText(CC.left, ccMon) + '.', early: early && (ccApp === 'rank' || ccApp === 'crash' || (ccApp === 'overview' && isD)), nS: CC.s.length, at: CC.at ? say(CC.today, { month: 'short', day: 'numeric' }) + ', ' + clock(CC.at) : 'just now', riskP: 'Sellers below a bonus qualifier for the month.' + (CC.snap ? ' Snapshot from ' + CC.snap + '.' : ''), opsP: opsFrom(OPS), also: isD ? "The need is where the day started, before today's sales." : "The need is the whole market's goal against its sales, so a district that's ahead helps cover one that's behind.",
       top: [{ v: usd(t(0)), l: isD ? 'revenue today' : 'market revenue today' }, { v: cnum(g), l: 'guests' }, { v: p1(t(2) / g), l: 'total close rate' }, { v: t(8), l: 'HTP sold' }],
       cr: [{ v: p1(ppv / g), l: 'PPV CR (' + ppv + ' of ' + cnum(g) + ' guests)', c: c(ppv / g >= 0.04) }, { v: !g ? '—' : gp ? '+' + gp + ' PPV' : 'Hit', l: 'gap to 4% PPV CR', c: c(!gp) }, { v: p1(aia / gr), l: 'AIA CR (' + aia + ' of ' + gr + ' AIA green)', c: c(aia / gr >= 0.1) }, { v: !gr ? '—' : ga ? '+' + ga + ' AIA' : 'Hit', l: 'gap to 10% AIA CR', c: c(!ga) }],
-      gauges: [0, 1, 2, 3, 4].map((k) => { const { v, n } = cneed(d, CK[k]); return dial(k, v, n, cval); }), month: NAME.map((name, x) => { const p = cpaced(d, CK[x]), a = csum(cds(d), (i) => CC.m[i][CK[x]][0]), q = csum(cds(d), (i) => CC.m[i][CK[x]][1]); return { name, c: COL[x], pct: cpc(p), pc: ccol(p), w: Math.min(100, p / 1.2) + '%', of: cval(x, a) + ' of ' + cval(x, q) }; }),
-      made: CC.m.filter((x) => x.rev[2] >= 90).length, fleet: byRev.map((i) => { const p = CC.m[i].rev[2]; return { n: CD[i][0], m: CD[i][1], v: cpc(p), w: Math.min(100, p / 1.2) + '%', c: p >= 100 ? OK : p >= 90 ? AMB : BAD_, txt: [['Voice', 'voice'], ['Upg', 'ups'], ['Net', 'net'], ['Accy', 'accy'], ['HTP', 'htp']].map(([n, k]) => n + ' ' + Math.round(CC.m[i][k][2] - (CC.m[i][k][2] < 90 && CC.m[i][k][2] >= 89.5 ? 1 : 0)) + '%').join(', '), open: () => { this.setState({ ccD: i, dir: 'fwd' }); this.top(); } }; }),
+      gauges: [0, 1, 2, 3, 4].map((k) => { const { v, n } = cneed(d, CK[k]); return dial(k, v, n, cval); }), month: NAME.map((name, x) => { const p = cpaced(d, CK[x]), a = csum(cds(d), (i) => CC.m[i][CK[x]][0]), q = csum(cds(d), (i) => CC.m[i][CK[x]][1]); return { name, c: COL[x], pct: cpc(p), pc: ccol(p), w: Math.min(100, p / 1.2) + '%', of: cval(x, a) + ' of ' + cval(x, q), plain: isD, front: !isD && ccMo !== x, back: !isD && ccMo === x, span: !isD && ccMo === x ? '1 / -1' : 'auto', flip: () => this.flip(x, 'ccMo') }; }),
+      made: CC.m.filter((x) => x.rev[2] >= 90).length, fleet: byRev.map((i) => { const p = CC.m[i].rev[2]; return { n: CD[i][0], m: CD[i][1], v: cpc(p), w: Math.min(100, p / 1.2) + '%', c: p >= 100 ? OK : p >= 90 ? AMB : BAD_, txt: [['Voice', 'voice'], ['Upg', 'ups'], ['Net', 'net'], ['Accy', 'accy'], ['HTP', 'htp']].map(([n, k]) => n + ' ' + Math.round(CC.m[i][k][2] - (CC.m[i][k][2] < 90 && CC.m[i][k][2] >= 89.5 ? 1 : 0)) + '%').join(', '), open: () => { this.setState({ ccD: i, ccMo: -1, dir: 'fwd' }); this.top(); } }; }),
       floorSeg: cseg([[0, 'Market total'], [1, 'By district']], ccFloor, (v) => this.setState({ ccFloor: v })), floorM: !ccFloor, floorD: !!ccFloor,
       floorC: [['Total CR', p1(t(2) / g), t(2) + ' of ' + cnum(g) + ' guests'], ['PPV CR', p1(ppv / g), ppv + ' of ' + cnum(g) + ' guests', ok(ppv / g >= 0.04)], ['AIA CR', p1(aia / gr), aia + ' of ' + gr + ' AIA green', ok(aia / gr >= 0.1)], ['Upgrade CR', p1(t(6) / g), t(6) + ' of ' + cnum(g) + ' guests'], ['Opportunities', t(2), 'today'], ['Guests in', cnum(g), 'today'], ['Revenue so far', usd(t(0)), 'today'], ['Revenue per guest', '$' + (t(0) / g).toFixed(2), 'today'], ['Accessory revenue', usd(t(7)), 'today'], ['HTP sales', t(8), 'today']].map(([l, v, s, k]) => ({ l, v, s, c: k || '#0A1033' })),
       floorT: { h: cth(['District', 'Total CR', 'PPV CR', 'AIA CR', 'Upgrade CR', 'Opps', 'Guests', 'Revenue', 'Rev per guest', 'Accy rev', 'HTP']), r: [0, 1, 2, 3, 4].map((i) => fl(CD[i][0], cst(i), 'transparent')).concat([fl('Market', CC.s, '#E9EDF9')]) },
@@ -543,8 +571,8 @@ class V3 extends Page {
   renderVals() {
     const { tab, store, dir, belt, tier, range } = this.state, inStore = store >= 0 && READY, is = (x) => tab === x && !inStore && (READY || x === 'gm' || x === 'cc');
     return {
-      pageBg: inStore && themeOf(store) ? themeOf(store).page : PAGE, cls: dir, isToday: is('today'), isStores: is('stores'), isStore: inStore, isRank: is('rank'), isNeeds: is('needs'), isStreaks: is('streaks'), isRisk: is('risk'), isOps: is('ops'), isCoach: is('coach'), isUkg: is('ukg'), isLive: is('live'), isCe: is('ce'), isGm: is('gm'), gm: this.phone('gm'), isCc: is('cc') && !(this.state.ccOpen && this.state.ccApp), isCcApp: is('cc') && this.state.ccOpen && !!this.state.ccApp, cv: is('cc') && this.state.ccOpen ? this.ccViews() : { go: {}, v: {} }, cc: this.phone('cc'), ccGo: () => { if (is('cc')) this.setState({ ccApp: '', ccD: -1, dir: 'back' }); else this.go('cc'); this.top(); }, ccBg: is('cc') ? 'var(--pri)' : 'transparent', ...this.ce(),
-      mcols: this.state.mo >= 0 ? 5 : 6,
+      pageBg: inStore && themeOf(store) ? themeOf(store).page : PAGE, cls: dir, isToday: is('today'), isStores: is('stores'), isStore: inStore, isRank: is('rank'), isNeeds: is('needs'), isStreaks: is('streaks'), isRisk: is('risk'), isOps: is('ops'), isCoach: is('coach'), isUkg: is('ukg'), isLive: is('live'), isCe: is('ce'), isGm: is('gm'), gm: this.phone('gm'), isCc: is('cc') && !(this.state.ccOpen && this.state.ccApp), isCcApp: is('cc') && this.state.ccOpen && !!this.state.ccApp, cv: is('cc') && this.state.ccOpen ? this.ccViews() : { go: {}, v: {} }, cc: this.phone('cc'), ccGo: () => { if (is('cc')) this.setState({ ccApp: '', ccD: -1, ccMo: -1, dir: 'back' }); else this.go('cc'); this.top(); }, ccBg: is('cc') ? 'var(--pri)' : 'transparent', ...this.ce(),
+      mcols: (tab === 'cc' ? this.state.ccMo : this.state.mo) >= 0 ? 5 : 6,
       dist: { ...head(-1), month: month(-1).map((m, k) => { const open = this.state.mo === k; return { ...m, front: !open, back: open, span: open ? '1 / -1' : 'auto', flip: () => this.flip(k) }; }) }, made: S.filter((s, i) => s.d[0] >= needOf(i, 0)[0]).length,
       fleet: ORD.slice().sort((a, b) => S[b].d[0] - S[a].d[0]).map((i) => { const v = S[i].d[0], n = needOf(i, 0), hit = v >= n[1]; return { n: S[i].n, m: S[i].m, v: usd(v), w: (n[2] >= 0 ? n[2] ? Math.min(100, v / n[2] * 100) : 100 : 0) + '%', c: !(n[1] >= 0) ? '#48527A' : hit ? OK : v >= n[0] ? '#8A5A00' : BAD_, txt: !(n[1] >= 0) ? 'No goal loaded yet' : n[1] === 0 ? 'Need already met' : p1(v / n[1]) + (v < n[0] ? ', ' + usd(n[0] - v) + ' short of 90%' : v < n[1] ? ', ' + usd(n[1] - v) + ' to 100%' : ''), open: () => this.open(i) }; }),
       cards: ORD.map((i) => { const s = S[i], r = s.g[0] > 0 ? s.t[0] / s.g[0] : NaN; return { n: s.n, m: s.m, v: usd(s.d[0]), month: isFinite(r) ? Math.round(r < 0.9 && r >= 0.895 ? 89 : r * 100) + '%' : '—', mc: !isFinite(r) ? '#48527A' : r >= 0.9 ? OK : BAD_, chips: [['Voice', 1], ['AIA', 3], ['HTP', 5]].map(([l, k]) => ({ t: l + ' ' + s.d[k], bg: s.d[k] ? '#DDF5EE' : '#FFE1DA', fg: s.d[k] ? '#00574A' : '#99260A' })), open: () => this.open(i) }; }),
@@ -553,7 +581,9 @@ class V3 extends Page {
       belt: BELT.map((b, i) => ({ n: b.n, m: b.m, parts: b.parts, place: i + 1, first: i === 0, open: belt === i, bg: i === 0 ? 'var(--pri)' : 'transparent', rc: i === 0 ? '#FFCE4A' : '#C5CEEC', mc: i === 0 ? '#FFFFFF' : '#C5CEEC', c: i === 0 ? '#FFB800' : b.score >= 0.9 ? '#6FE3C1' : '#FF9E8A', w: Math.min(100, b.score / 1.6 * 100) + '%', score: pct(b.score), toggle: () => this.setState({ belt: belt === i ? -1 : i }) })), top3: TOP3,
       tierName: ['90%', '100%', '120%'][tier], tiers: ['90%', '100%', '120%'].map((name, i) => ({ name, on: i === tier, bg: i === tier ? '#FFB800' : 'transparent', fg: i === tier ? '#0A1033' : '#FFFFFF', pick: () => this.setState({ tier: i }) })), needs: [-1, ...ORD].map((i) => this.needCard(i)),
       since: SINCE, streakRows: STREAKROWS, ...riskPage(), ...coachPage(), ...ukgPage(), ...this.opsPage(),
-      mo: monthSides(tab === 'today' ? this.state.mo : -1, (i) => this.open(i)), when: WHEN, nS: NUM.length, brandA: DC.brand[0], brandB: DC.brand[1], pics: !!DC.pics, fleetT: cin() ? 'The fleet' : 'The stores', topGap: DC.pics ? '-30px' : '16px', pic1: pic(0), pic2: pic(1), cupT: DC.faceoff ? DC.faceoff.cup : '', mon: DAY ? say(DAY, { month: 'long' }) : '', leftText: leftText(DLEFT, DAY ? say(DAY, { month: 'long' }) : ''), leftN: DLEFT + (DLEFT === 1 ? ' day left' : ' days left'), opsThru: OPSLAST ? nice(OPSLAST) : 'the last report',
+      mo: tab === 'cc' ? marketSides(this.state.ccOpen && this.state.ccApp === 'overview' && this.state.ccD < 0 && CC.m.length ? this.state.ccMo : -1, (i) => { this.setState({ ccD: i, ccMo: -1, dir: 'fwd' }); this.top(); }) : monthSides(tab === 'today' ? this.state.mo : -1, (i) => this.open(i)), hasColors: !cin(), colorsOn: !cin() && this.state.colors, colorsGo: () => { this.setState({ colors: !this.state.colors }); this.top(); }, colorsOff: () => this.setState({ colors: false }), colorNow: cin() ? '#1F3BFF' : MYCOLOR.get(KEY) || DC.own, colorAny: (e) => recolor(e.target.value),
+      swatches: cin() ? [] : [[DC.name + "'s own color", ''], ...COLORS.filter((c) => c[1] !== DC.own)].map(([n, c]) => { const on = (MYCOLOR.get(KEY) || '') === c; return { n, c: c || DC.own, on, tick: on ? 1 : 0, ring: on ? 'var(--navy)' : 'transparent', pick: () => recolor(c) }; }),
+      when: WHEN, nS: NUM.length, brandA: DC.brand[0], brandB: DC.brand[1], pics: !!DC.pics, fleetT: cin() ? 'The fleet' : 'The stores', topGap: DC.pics ? '-30px' : '16px', pic1: pic(0), pic2: pic(1), cupT: DC.faceoff ? DC.faceoff.cup : '', mon: DAY ? say(DAY, { month: 'long' }) : '', leftText: leftText(DLEFT, DAY ? say(DAY, { month: 'long' }) : ''), leftN: DLEFT + (DLEFT === 1 ? ' day left' : ' days left'), opsThru: OPSLAST ? nice(OPSLAST) : 'the last report',
       notice: READY && NOGOAL ? say(DAY, { month: 'long' }) + " goals aren't loaded yet. Needs and % to goal fill in once they are." : READY && BAD ? "Can't reach the live numbers right now. Showing the last ones loaded (" + WHEN + ').' : '',
       loading: !READY && !/^(gm|cc)$/.test(tab), loadT: BAD ? "The live numbers didn't load." : 'Loading live numbers', loadBad: BAD, retry: () => { BAD = false; this.setState({}); refresh(true); },
       tn: Math.ceil(TABS.length / 2), tw: TABS.length, tabs: TABS.map(([id, name, icon, page], i) => ({ name, icon: id === 'stores' && !cin() ? SHOP : icon, bg: i === this.at(tab) ? 'var(--pri)' : 'transparent', cur: i === this.at(tab) ? 'page' : 'false', go: () => page ? (window.V3_LEAVE || ((u) => { location.href = u; }))(page) : this.go(id) }))
@@ -602,6 +632,6 @@ let hid = 0; document.addEventListener('visibilitychange', () => { if (document.
 follow();
 refresh(true);
 // Used by the design preview to move between districts without leaving the page.
-window.V3_GO = (k) => { setDistrict(k); app.state.opsCat = ''; app.state.opsAt = -1; app.state.mo = -1; app.state.belt = -1; app.state.ceStore = -1; app.setState({ tab: 'today', store: -1, dir: 'back' }); refresh(true); window.scrollTo(0, 0); };
+window.V3_GO = (k) => { setDistrict(k); app.state.opsCat = ''; app.state.opsAt = -1; app.state.mo = -1; app.state.ccMo = -1; app.state.colors = false; app.state.belt = -1; app.state.ceStore = -1; app.setState({ tab: 'today', store: -1, dir: 'back' }); refresh(true); window.scrollTo(0, 0); };
 ['gm', 'cc'].forEach((w) => { const t = TOKENS.get(w); if (t) app.unlock(w, { token: t }); });
 })();
