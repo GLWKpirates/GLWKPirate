@@ -331,6 +331,8 @@ function ukgPage() {
 /* Daily ops */
 const opsFrom = (L) => { const o = L.find((x) => x.k === 'close'), h = o && o.h[o.h.length - 1], m = /^(\d+)-([A-Z][a-z]{2})/.exec(h || ''); return m ? 'Results through ' + m[2] + ' ' + m[1] + '.' : ''; };
 const opsAmount = (o) => { const i = o.h.findIndex((h) => /^(Price|Value|Dollars lost)$/.test(h)), t = o.k === 'comp' && o.sub ? o.sub : o, j = o.k === 'comp' ? t.h.indexOf('Total') : i; return j < 0 ? 0 : t.r.reduce((a, r) => a + (parseFloat(String(Array.isArray(r[j + 1]) ? r[j + 1][0] : r[j + 1]).replace(/[^0-9.\-]/g, '')) || 0), 0); };
+// One store's rows of a report. Comp offsets keep their store in the by-employee list, so that becomes the report.
+const onlyStore = (o, num) => { const t = o.k === 'comp' && o.sub ? o.sub : o, s = t.s || []; return { ...o, h: t.h, r: t.r.filter((_, x) => (s[x] || []).includes(num)), sub: null }; };
 const opsPieces = (o) => { const j = o.h.indexOf('On hand'); return o.r.reduce((a, r) => a + (+r[j + 1] || 0), 0); };
 
 /* G-Mobile apps: the names and links arrive from the server after the passcode; only the icons live here. */
@@ -396,13 +398,14 @@ class V3 extends Page {
       reps: list.map((r) => ({ n: r[0], s: S[r[1]].n + (S[r[1]].m === r[0] ? ', SM' : ''), sum: p0(r[2]), c: grade(r[2]), w: r[2] >= 0.9 ? 'On track' : r[2] >= 0.7 ? 'Above 70%' : 'PIP risk', k: ['New voice', 'Internet', 'Upgr & data', 'Accessories', 'Revenue', 'CRU/FN'].map((n, i) => ({ n, of: (i === 3 || i === 4 ? usd : String)(r[4][i]) + ' of ' + (i === 3 || i === 4 ? usd : String)(r[5][i]), p: p0(r[3][i]), c: grade(r[3][i]), b: r[3][i] >= 0.9 ? '#00856F' : r[3][i] >= 0.7 ? '#FFB800' : '#D93A1A', w: Math.min(100, (r[3][i] || 0) * 100) + '%' })), q: ['CSAT', 'NextUp', 'Extra+', 'PA+HTP', 'Quality'].map((n, i) => ({ n, v: p0(r[6][i]), c: grade(r[6][i]) })), htp: r[7][0], pa4: r[7][1], aia: r[7][2], bonus: bq(r) ? 'Bonus qualifier ✓' : 'Not at 7 voice + 1', bc: bq(r) ? OK : BAD_, cells: [r[2], ...r[3], r[6][4]].map((x) => ({ v: p0(x), c: grade(x) })) }))
     };
   }
-  state = { ccApp: '', ccD: -1, ccFloor: 0, ccDays: 0, ccDayD: 0, ccOpsD: -1, ccCat: '', ccF: {}, ccAll: {}, ccBelt: '', pin: '', gmOpen: false, ccOpen: false, gmMsg: '', gmWait: {}, gmShake: false, opsCat: '', tab: 'today', store: -1, dir: 'fwd', belt: -1, tier: 1, range: 7, ceStore: -1, ceSort: 0, ceView: 0 };
+  state = { ccApp: '', ccD: -1, ccFloor: 0, ccDays: 0, ccDayD: 0, ccOpsD: -1, ccCat: '', ccF: {}, ccAll: {}, ccBelt: '', pin: '', gmOpen: false, ccOpen: false, gmMsg: '', gmWait: {}, gmShake: false, opsCat: '', opsAt: -1, tab: 'today', store: -1, dir: 'fwd', belt: -1, tier: 1, range: 7, ceStore: -1, ceSort: 0, ceView: 0 };
   top() { window.scrollTo(0, 0); }
   at(x) { return TABS.findIndex((t) => t[0] === x); }
   go(id) {
-    if (id === this.state.tab && this.state.store < 0) return;
-    this.setState({ tab: id, store: -1, pin: '', gmShake: false, dir: this.state.store < 0 && this.at(id) >= this.at(this.state.tab) ? 'fwd' : 'back' }); this.top();
+    if (id === this.state.tab && this.state.store < 0 && !(id === 'ops' && this.state.opsAt >= 0)) return;
+    this.setState({ tab: id, store: -1, opsAt: -1, pin: '', gmShake: false, dir: this.state.store < 0 && this.at(id) >= this.at(this.state.tab) ? 'fwd' : 'back' }); this.top();
   }
+  openOps(i) { this.setState({ tab: 'ops', store: -1, opsAt: i, opsCat: '', dir: 'fwd' }); this.top(); }
   open(i) { this.setState({ tab: 'stores', store: i, dir: 'fwd', range: 7 }); this.top(); }
   storePage(i, range) {
     const h = HIST[i].slice(-30), max = Math.max(1, ...h.map((r) => r[2])), shown = h.slice(-range).reverse(), tot = (x) => shown.reduce((a, r) => a + r[x], 0), last = h.length - 1;
@@ -420,7 +423,7 @@ class V3 extends Page {
     return { ...h0, ...look, n: S[i].n, boss: S[i].m ? S[i].m + ', store manager' : 'Store manager', streak: run || 'No streak going right now', best: [STREAK[i][3], STREAK[i][4]].filter(Boolean).join(', '), from: h.length ? md(h[0][0]) : '',
       bars: h.map((r, x) => ({ h: Math.max(2, r[2] / max * 100) + '%', c: x === last ? '#FFB800' : x > last - range ? look.bar : look.off, t: dow(r[0]) + ' ' + md(r[0]) + ': ' + usd(r[2]) })),
       rows: [...shown.map((r) => ({ day: r[0] === DAY ? 'Today' : dow(r[0]) + ' ' + md(r[0]), bg: r[0] === DAY ? '#FFF6DC' : '#FFFFFF', c: row(r) })), { day: shown.length + ' days', bg: '#E9EDF9', c: row(['', tot(1), tot(2), tot(3), tot(4), tot(5), tot(6), tot(7), tot(8), tot(9)]) }],
-      close: closeOf(i), scan: scanOf(i), risk: RISK.filter((r) => r.at === i), riskText: riskLine(RISK.filter((r) => r.at === i)),
+      openOps: () => this.openOps(i), opsLine: COPS.length ? this.opsPage(i, '').opsLine : '', close: closeOf(i), scan: scanOf(i), risk: RISK.filter((r) => r.at === i), riskText: riskLine(RISK.filter((r) => r.at === i)),
       people: cin() ? [coachCard(i), ukgCard(i)] : [] };
   }
   needCard(i) {
@@ -500,14 +503,18 @@ class V3 extends Page {
   }
   // Locking also throws away everything that door had loaded.
   shut(w, msg) { TOKENS.set(w, ''); if (w === 'gm') { GMLINKS = []; try { sessionStorage.removeItem('gm-token'); } catch (e) {} } else { CC = NOCC; OPS = []; OPSWAIT = true; } this.setState({ [w + 'Open']: false, pin: '', gmMsg: msg, ...(w === 'cc' ? { ccApp: '', ccD: -1, ccCat: '', ccBelt: '' } : {}) }); }
-  opsPage() {
-    const { opsCat } = this.state, n = (L, c) => [...L.join('')].filter((x) => x === c).length, miss = n(CLOSE, 'x'), scan = n(SCAN, 'x'), low = MERCH.filter((m) => m.bad).length;
+  // at = one store's place in the district, or -1 for every store
+  opsPage(at = this.state.opsAt, opsCat = this.state.opsCat) {
+    const one1 = at >= 0, LIST = one1 ? COPS.map((o) => onlyStore(o, NUM[at])) : COPS, CLS = one1 ? [CLOSE[at]] : CLOSE, SCN = one1 ? [SCAN[at]] : SCAN, MER = one1 ? MERCH.filter((m) => m.n === S[at].n) : MERCH, TIC = one1 ? TICKETS.filter((t) => t.n === NAMES[at]) : TICKETS, ROWS = one1 ? [at] : ORD;
+    const n = (L, c) => [...L.join('')].filter((x) => x === c).length, miss = n(CLS, 'x'), scan = n(SCN, 'x'), low = MER.filter((m) => m.bad).length;
     const one = { close: [miss, 'missed'], scan: [scan, 'problems'], merch: [low, 'under 90%'], alive: [0, 'stores'], fac: [0, 'open'], shrink: [0, 'open'], nons: [0, ''], hyla: [0, ''], rest: [0, ''], comp: [0, ''], obs: [0, 'pieces'], eol: [0, 'to send'], count: [0, 'stores'], draw: [0, 'open'], s2s: [0, 'open'], note: [0, 'to send'] };
-    const T = COPS.filter((o) => one[o.k] && !(o.gone && !o.r.length)).map((o) => { const p = one[o.k], v = /^(close|scan|merch)$/.test(o.k) ? p[0] : o.k === 'obs' ? opsPieces(o) : o.k === 'comp' && o.sub ? o.sub.r.length : o.r.length, soft = o.k === 'obs' || o.k === 'comp', on = opsCat === o.k; return { k: o.k, n: o.l, v: v || 'Clear', s: v ? p[1] || usd(opsAmount(o)) : '', on, bg: !v ? '#DDF5EE' : soft ? '#FFF0C7' : '#FFE1DA', fg: !v ? '#00574A' : soft ? '#6B4600' : '#99260A', ol: on ? '3px solid #1F3BFF' : 'none', hot: !!v, pick: () => this.setState({ opsCat: on ? '' : o.k }) }; });
-    const cat = COPS.find((o) => o.k === opsCat), home = { n: 'All reports', v: T.filter((t) => t.hot).length, s: 'need attention', on: !cat, bg: 'var(--navy)', fg: '#FFFFFF', ol: !cat ? '3px solid #FFB800' : 'none', pick: () => this.setState({ opsCat: '' }) };
-    const t = cat ? this.ccTable(cat, -1, false) : null; if (t && !t.has) t.noneT = 'Nothing open right now.';
-    return { opsTiles: COPS.length ? [home, ...T] : [], opsPick: !!t, opsHome: !t, opsBoards: t ? [t] : [], opsDays: DAYS, closeG: DAYS.length ? ORD.map((i) => ({ n: S[i].n, d: closeOf(i) })) : [], scanG: DAYS.length ? ORD.map((i) => ({ n: S[i].n, d: scanOf(i) })) : [], merch: MERCH, tickets: TICKETS,
-      opsReport: OPSLAST ? say(addDay(OPSLAST, 1), { month: 'short', day: 'numeric' }) + ' report, results through ' + nice(OPSLAST) : COPS.length ? '' : waiting('v3ops', 'Ops reports'), closeN: !DAYS.length ? 'Not loaded yet' : miss ? miss + ' missed' : 'Every checklist done', scanN: !DAYS.length ? 'Not loaded yet.' : scan + (scan === 1 ? ' problem.' : ' problems.'), merchN: !MERCH.length ? 'Not loaded yet' : low ? low + ' under 90%' : 'Clear', tickN: !COPS.length ? 'Not loaded yet' : TICKETS.length ? TICKETS.length + ' open' : 'None open' };
+    const T = LIST.filter((o) => one[o.k] && !(o.gone && !o.r.length)).map((o) => { const p = one[o.k], v = /^(close|scan|merch)$/.test(o.k) ? p[0] : o.k === 'obs' ? opsPieces(o) : o.k === 'comp' && o.sub ? o.sub.r.length : o.r.length, soft = o.k === 'obs' || o.k === 'comp', on = opsCat === o.k; return { k: o.k, n: o.l, v: v || 'Clear', s: v ? p[1] || usd(opsAmount(o)) : '', on, bg: !v ? '#DDF5EE' : soft ? '#FFF0C7' : '#FFE1DA', fg: !v ? '#00574A' : soft ? '#6B4600' : '#99260A', ol: on ? '3px solid #1F3BFF' : 'none', hot: !!v, pick: () => this.setState({ opsCat: on ? '' : o.k }) }; });
+    const cat = LIST.find((o) => o.k === opsCat), home = { n: 'All reports', v: T.filter((t) => t.hot).length, s: 'need attention', on: !cat, bg: 'var(--navy)', fg: '#FFFFFF', ol: !cat ? '3px solid #FFB800' : 'none', pick: () => this.setState({ opsCat: '' }) };
+    const t = cat ? this.ccTable(cat, -1, false) : null; if (t && !t.has) t.noneT = one1 ? 'Nothing for ' + S[at].n + ' right now.' : 'Nothing open right now.';
+    const hot = T.filter((t) => t.hot).length;
+    return { opsLine: hot ? hot + (hot === 1 ? ' report needs' : ' reports need') + ' attention' : 'Every report is clear', opsOne: one1, opsSel: String(at), opsBack: one1 ? () => this.open(at) : () => {}, opsBackT: one1 ? S[at].n + ' store page' : '', opsPickAt: (e) => this.setState({ opsAt: +e.target.value }), opsOpts: [{ v: '-1', n: 'All ' + NUM.length + ' stores' }, ...ABC.map((i) => ({ v: String(i), n: S[i].n }))],
+      opsTiles: COPS.length ? [home, ...T] : [], opsPick: !!t, opsHome: !t, opsBoards: t ? [t] : [], opsDays: DAYS, closeG: DAYS.length ? ROWS.map((i) => ({ n: S[i].n, d: closeOf(i) })) : [], scanG: DAYS.length ? ROWS.map((i) => ({ n: S[i].n, d: scanOf(i) })) : [], merch: MER, tickets: TIC,
+      opsReport: OPSLAST ? say(addDay(OPSLAST, 1), { month: 'short', day: 'numeric' }) + ' report, results through ' + nice(OPSLAST) : COPS.length ? '' : waiting('v3ops', 'Ops reports'), closeN: !DAYS.length ? 'Not loaded yet' : miss ? miss + ' missed' : 'Every checklist done', scanN: !DAYS.length ? 'Not loaded yet.' : scan + (scan === 1 ? ' problem.' : ' problems.'), merchN: !MERCH.length ? 'Not loaded yet' : low ? low + ' under 90%' : 'Clear', tickN: !COPS.length ? 'Not loaded yet' : TIC.length ? TIC.length + ' open' : 'None open' };
   }
   renderVals() {
     const { tab, store, dir, belt, tier, range } = this.state, inStore = store >= 0 && READY, is = (x) => tab === x && !inStore && (READY || x === 'gm' || x === 'cc');
@@ -533,12 +540,12 @@ class V3 extends Page {
 setDistrict(new URLSearchParams(location.search).get('d') || '');
 const app = new V3();
 // The address keeps the page you're on (#needs, #store-501), so Back works and a page can be bookmarked.
-const hashOf = (s) => s.store >= 0 ? '#store-' + NUM[s.store] : '#' + s.tab;
+const hashOf = (s) => s.store >= 0 ? '#store-' + NUM[s.store] : '#' + s.tab + (s.tab === 'ops' && s.opsAt >= 0 ? '-' + NUM[s.opsAt] : '');
 let moving = false;
 function route(p) { if (moving) return; const h = hashOf(p.state); if (location.hash !== h) { if (location.hash || h !== '#today') history.pushState(null, '', h); } }
 function follow() {
-  const h = location.hash.slice(1), m = /^store-(\d+)$/.exec(h), i = m ? at(m[1]) : -1, tab = i >= 0 ? 'stores' : TABS.some((t) => t[0] === h && !t[3]) || h === 'cc' ? h : 'today';
-  moving = true; app.setState({ tab, store: i, pin: '', gmShake: false, dir: 'back' }); moving = false;
+  const h = location.hash.slice(1), m = /^store-(\d+)$/.exec(h), i = m ? at(m[1]) : -1, q = /^ops-(\d+)$/.exec(h), tab = i >= 0 ? 'stores' : q ? 'ops' : TABS.some((t) => t[0] === h && !t[3]) || h === 'cc' ? h : 'today';
+  moving = true; app.setState({ tab, store: i, opsAt: q ? at(q[1]) : -1, pin: '', gmShake: false, dir: 'back' }); moving = false;
 }
 window.addEventListener('popstate', () => { follow(); window.scrollTo(0, 0); });
 document.addEventListener('keydown', (e) => {
@@ -570,6 +577,6 @@ let hid = 0; document.addEventListener('visibilitychange', () => { if (document.
 follow();
 refresh(true);
 // Used by the design preview to move between districts without leaving the page.
-window.V3_GO = (k) => { setDistrict(k); app.state.opsCat = ''; app.state.belt = -1; app.state.ceStore = -1; app.setState({ tab: 'today', store: -1, dir: 'back' }); refresh(true); window.scrollTo(0, 0); };
+window.V3_GO = (k) => { setDistrict(k); app.state.opsCat = ''; app.state.opsAt = -1; app.state.belt = -1; app.state.ceStore = -1; app.setState({ tab: 'today', store: -1, dir: 'back' }); refresh(true); window.scrollTo(0, 0); };
 ['gm', 'cc'].forEach((w) => { const t = TOKENS.get(w); if (t) app.unlock(w, { token: t }); });
 })();

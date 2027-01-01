@@ -168,6 +168,28 @@ function buildOps(T, stores) {
   return O;
 }
 
+// Which store(s) each row belongs to, so the app can show one store's reports. Reports spell locations several ways
+// ("OH OREGON #305", "OH OREGON", "OH HAMILTON CWA94"). Adds o.s beside o.r: one list of store numbers per row.
+function tagStores(ops, stores) {
+  var flat = function (v) { return String(Array.isArray(v) ? v[0] : v || '').toUpperCase().trim(); }, full = {}, code = {};
+  stores.forEach(function (s) { full[s.loc.toUpperCase()] = s.n; full[s.loc.toUpperCase().replace(/#\d+/, '').trim()] = s.n; });
+  var find = function (v) {
+    v = flat(v); if (!v) return '';
+    var m = /#(\d+)/.exec(v); if (m && stores.some(function (s) { return s.n === m[1]; })) return m[1];
+    if (full[v]) return full[v];
+    var w = v.replace(/[^A-Z0-9 ]/g, ' ').split(/\s+/).filter(function (x) { return x && !/\d/.test(x) && !/^(OH|KY|IN|MI)$/.test(x); }).map(function (x) { return { PLZ: 'PLAZA', PK: 'PARK' }[x] || x; }); if (!w.length) return '';
+    var hit = stores.filter(function (s) { var L = s.loc.toUpperCase().replace(/[^A-Z0-9 ]/g, ' ').split(/\s+/); return w.every(function (x) { return L.indexOf(x) >= 0; }); });
+    if (!hit.length) hit = stores.filter(function (s) { return s.loc.toUpperCase().split(/\s+/)[1] === w[0]; }); // "OH FINDLAY - TIFFIN AVE": the town alone
+    return hit.length === 1 ? hit[0].n : '';
+  };
+  var cols = function (h, re) { return h.map(function (x, i) { return re.test(x) ? i + 1 : 0; }).filter(Boolean); };
+  var LOC = /^(Location|Store|Home store|From|To)$/, OPUS = /OPUS/;
+  ops.forEach(function (o) { if (o.k !== 'close' && o.k !== 'scan') return; var a = cols(o.h, LOC)[0], b = cols(o.h, OPUS)[0]; o.r.forEach(function (r) { var n = find(r[a]); if (n && b) code[flat(r[b])] = n; }); });
+  ops.forEach(function (o) { [o, o.sub].forEach(function (t) { if (!t) return; var a = cols(t.h, LOC), b = cols(t.h, OPUS);
+    t.s = t.r.map(function (r) { var n = a.map(function (i) { return find(r[i]); }).concat(b.map(function (i) { return code[flat(r[i])] || ''; })).filter(Boolean); return n.filter(function (x, i) { return n.indexOf(x) === i; }); }); }); });
+  return ops;
+}
+
 /* ---------- the last 7 days of checklists and scans, merch results and open tickets, by store number ---------- */
 function buildDays(T, stores) {
   var out = { scans: {}, close: {}, merch: {}, facilities: [] }, byLoc = {}, MON = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
@@ -246,4 +268,4 @@ function buildCC(F, accy, atr) {
   return { early: !S.some(function (s) { return s[3].some(function (x) { return x > 0; }); }), s: S, m: M, n: N, risk: risk, tot: tot, snap: atr ? atr.snap : '', today: today, left: left, at: stamp || null };
 }
 function json(status, body) { return { statusCode: status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }, body: JSON.stringify(body) }; }
-module.exports = { STORES: STORES, DISTRICTS: DISTRICTS, DK: DK, buildDays: buildDays, MAIN: MAIN, PRE: PRE, sb: sb, rpc: rpc, getSecrets: getSecrets, makeToken: makeToken, faceToken: faceToken, goodToken: goodToken, gviz: gviz, dorTabs: dorTabs, parseCsv: parseCsv, storeList: storeList, buildOps: buildOps, buildCC: buildCC, namer: namer, json: json };
+module.exports = { STORES: STORES, DISTRICTS: DISTRICTS, DK: DK, buildDays: buildDays, tagStores: tagStores, MAIN: MAIN, PRE: PRE, sb: sb, rpc: rpc, getSecrets: getSecrets, makeToken: makeToken, faceToken: faceToken, goodToken: goodToken, gviz: gviz, dorTabs: dorTabs, parseCsv: parseCsv, storeList: storeList, buildOps: buildOps, buildCC: buildCC, namer: namer, json: json };

@@ -17,6 +17,7 @@ exports.handler = async function (event) {
     var name = V.namer(q[4]), sm = {}, show = {};
     (q[5] || []).slice(1).forEach(function (r) { var s = st.filter(function (x) { return x.loc === String(r[0]).trim() && x.d === di; })[0]; if (s && r[1]) sm[s.n] = name(r[1], s.n); });
     (q[4] || []).slice(1).forEach(function (r) { if (r[0] && r[1] && !/^\d+$/.test(r[0])) show[String(r[0]).toLowerCase().replace(/\s+/g, ' ').trim()] = String(r[1]).trim(); });
+    V.tagStores(ops, st.filter(function (x) { return x.d === di; }));
     var g = V.buildDays(q[0], st.filter(function (x) { return x.d === di; }));
     var body = { sm: sm, show: show, ops: ops, dates: g.dates, scans: g.scans, close: g.close, merch: g.merch, facilities: g.facilities, coach: b.coach, coachUpdated: b.coachUpdated, bounty: b.bounty, bountyExported: b.bountyExported };
     cache[k] = { at: Date.now(), body: body };
