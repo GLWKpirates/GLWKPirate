@@ -8,6 +8,14 @@ var DK = ['cincinnati', 'kpod-goats', 'michiana', 'sw-michigan', 'toledo'];
 var DN = ['cincinnati', 'kentucky pod', 'michiana', 'southwest michigan', 'toledo'];
 var PRE = ['', 'KPOD GOATS ', 'MICHIANA ', 'SOUTHWEST MICHIGAN ', 'TOLEDO '];
 
+// [store number, its tab in the workbook, district]
+var STORES = [['1401', 'IN CORYDON #1401', 1], ['1404', 'IN JEFFERSONVILLE #1404', 1], ['1406', 'IN NEW ALBANY #1406', 1], ['1407', 'IN VETERANS PKWY #1407', 1], ['1501', 'KY DIXIE HIGHWAY #1501', 1], ['1502', 'KY FACTORY LANE #1502', 1], ['1504', 'KY HOLIDAY MANOR #1504', 1],
+  ['1505', 'KY LA GRANGE #1505', 1], ['1506', 'KY LOUISVILLE #1506', 1], ['1507', 'KY MT WASHINGTON #1507', 1], ['1509', 'KY RADCLIFF #1509', 1], ['1510', 'KY S HURSTBOURNE PKWY #1510', 1], ['1511', 'KY SHELBYVILLE RD #1511', 1], ['1512', 'KY TYLER CENTER #1512', 1],
+  ['101', 'MI ADRIAN #101', 2], ['137', 'MI COLDWATER #137', 2], ['303', 'OH DEFIANCE #303', 2], ['1402', 'IN FRANKFORT PLAZA #1402', 2], ['1403', 'IN GLENBROOK SQ MALL #1403', 2], ['106', 'MI HILLSDALE #106', 2],
+  ['1047', 'MI BENTON HARBOR #1047', 3], ['1041', 'MI GRAND HAVEN #1041', 3], ['1069', 'MI HASTINGS #1069', 3], ['1051', 'MI KALAMAZOO #1051', 3], ['1057', 'MI PAW PAW #1057', 3], ['1058', 'MI PLAINWELL #1058', 3], ['1059', 'MI SOUTH HAVEN #1059', 3], ['1060', 'MI STURGIS #1060', 3], ['1061', 'MI THREE RIVERS #1061', 3],
+  ['1121', 'OH FINDLAY - TIFF AVE #1121', 4], ['311', 'OH TOLEDO FRANKLIN PARK MALL #311', 4], ['1123', 'OH FREMONT #1123', 4], ['314', 'OH HOLLAND #314', 4], ['329', 'OH MAUMEE #329', 4], ['108', 'MI MONROE #108', 4], ['305', 'OH OREGON #305', 4], ['1153', 'OH TIFFIN #1153', 4], ['306', 'OH TOLEDO #306', 4]];
+var DISTRICTS = {}; STORES.forEach(function (x) { var k = DK[x[2]]; (DISTRICTS[k] = DISTRICTS[k] || []).push(x[0]); });
+
 /* ---------- Supabase ---------- */
 function headers(key) { var h = { apikey: key, Accept: 'application/json', 'Content-Type': 'application/json' }; if (/^eyJ/.test(key)) h.Authorization = 'Bearer ' + key; return h; }
 async function sb(key, path) { var r = await fetch(SB_URL + '/rest/v1/' + path, { headers: headers(key), signal: AbortSignal.timeout(8000) }); if (!r.ok) throw new Error('supabase ' + r.status); return r.json(); }
@@ -160,6 +168,33 @@ function buildOps(T, stores) {
   return O;
 }
 
+/* ---------- the last 7 days of checklists and scans, merch results and open tickets, by store number ---------- */
+function buildDays(T, stores) {
+  var out = { scans: {}, close: {}, merch: {}, facilities: [] }, byLoc = {}, MON = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
+  stores.forEach(function (s) { byLoc[s.loc] = s.n; });
+  var num_ = function (v) { return byLoc[String(v || '').trim()] || ''; }, md = function (v) { var m = /(\d{1,2})\/(\d{1,2})/.exec(String(v || '')); return m ? +m[1] + '/' + +m[2] : ''; };
+  var days = function (h) { // header text -> ISO day; newer columns read "1-Dec" with no year
+    var o = {}, yr = new Date().getFullYear(), lastM = 0;
+    h.forEach(function (x, c) { if (c < 3) return; x = String(x || ''); var m, y, mo, d;
+      if ((m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(x))) { mo = +m[1]; d = +m[2]; y = +m[3]; }
+      else if ((m = /^(\d{1,2})-([A-Za-z]{3})/.exec(x)) && MON[m[2].toLowerCase()]) { mo = MON[m[2].toLowerCase()]; d = +m[1]; y = lastM ? yr + (mo < lastM ? 1 : 0) : yr; }
+      else return;
+      yr = y; lastM = mo; o[c] = y + '-' + ('0' + mo).slice(-2) + '-' + ('0' + d).slice(-2); });
+    return o; };
+  var sc = T['Daily Device Scans'];
+  if (sc && sc[1]) {
+    var iso = days(sc[1]), cols = Object.keys(iso).filter(function (c) { return sc.slice(2).some(function (r) { return r[c]; }); }).sort(function (a, b) { return iso[a] < iso[b] ? -1 : 1; }).slice(-7);
+    out.dates = cols.map(function (c) { return iso[c]; });
+    sc.slice(2).forEach(function (r) { var n = num_(r[2]); if (n) out.scans[n] = cols.map(function (c) { return String(r[c] || '').trim(); }); });
+    var cl = T['Closing Checklist'];
+    if (cl && cl[1]) { var ci = days(cl[1]), at = {}; Object.keys(ci).forEach(function (c) { at[ci[c]] = c; });
+      cl.slice(2).forEach(function (r) { var n = num_(r[2]); if (n) out.close[n] = out.dates.map(function (d) { return at[d] == null ? null : !/^no$/i.test(String(r[at[d]] || '').trim()); }); }); }
+  }
+  (T['Merch Audit Update'] || []).slice(1).forEach(function (r) { var n = num_(r[1]); if (!n) return; var p = parseFloat(String(r[4]).replace('%', '')); out.merch[n] = [isFinite(p) ? p : r[4], md(r[6])]; });
+  (T['Open Facilities Tickets'] || []).slice(1).forEach(function (r) { var n = num_(r[1]), t = String(r[4] || '').trim(); if (n) out.facilities.push([n, t.charAt(0) + t.slice(1).toLowerCase(), (r[3] || 'Open') + ', assigned to ' + (r[5] || 'nobody yet'), 'Requested ' + md(r[6])]); });
+  return out;
+}
+
 /* ---------- stores ---------- */
 function storeList(dss) { return (dss || []).slice(1).map(function (r) { var n = /#(\d+)/.exec(r[0] || ''), d = DK.indexOf(String(r[5] || '').trim()); return n && d >= 0 ? { n: n[1], loc: r[0].trim(), d: d, last: [r[1], r[2], r[3]] } : null; }).filter(Boolean); }
 
@@ -211,4 +246,4 @@ function buildCC(F, accy, atr) {
   return { early: !S.some(function (s) { return s[3].some(function (x) { return x > 0; }); }), s: S, m: M, n: N, risk: risk, tot: tot, snap: atr ? atr.snap : '', today: today, left: left, at: stamp || null };
 }
 function json(status, body) { return { statusCode: status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }, body: JSON.stringify(body) }; }
-module.exports = { MAIN: MAIN, PRE: PRE, sb: sb, rpc: rpc, getSecrets: getSecrets, makeToken: makeToken, faceToken: faceToken, goodToken: goodToken, gviz: gviz, dorTabs: dorTabs, parseCsv: parseCsv, storeList: storeList, buildOps: buildOps, buildCC: buildCC, namer: namer, json: json };
+module.exports = { STORES: STORES, DISTRICTS: DISTRICTS, DK: DK, buildDays: buildDays, MAIN: MAIN, PRE: PRE, sb: sb, rpc: rpc, getSecrets: getSecrets, makeToken: makeToken, faceToken: faceToken, goodToken: goodToken, gviz: gviz, dorTabs: dorTabs, parseCsv: parseCsv, storeList: storeList, buildOps: buildOps, buildCC: buildCC, namer: namer, json: json };

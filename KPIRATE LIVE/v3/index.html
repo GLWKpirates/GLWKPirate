@@ -5,8 +5,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..900&amp;display=swap">
 <style>
+:root{--navy:#0A1033;--pri:#1F3BFF;--edge:#5B6899}
 body{margin:0;background:#F2F5FC}
-a{color:#1F3BFF}a:hover{color:#0A1033}
+a{color:var(--pri)}a:hover{color:#0A1033}
 button{font:inherit;color:inherit;cursor:pointer}
 :focus-visible{outline:3px solid #FFB800;outline-offset:3px}
 .fwd{animation:fwd .42s cubic-bezier(.2,.8,.2,1)}
@@ -21,8 +22,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 @keyframes grow{from{transform:scaleX(0)}}
 @keyframes rise{from{transform:scaleY(0)}}
 @media (prefers-reduced-motion:reduce){.fwd,.back,.pic,.grow,.rise{animation:none}.lift,.slide{transition:none!important}}
-.tabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}.tabs button{min-height:44px}
-@media (min-width:900px){.tabs{grid-template-columns:repeat(12,minmax(0,1fr))}.tabs button{min-height:50px}}
+.tabs{display:grid;grid-template-columns:repeat(var(--tn),minmax(0,1fr))}.tabs button{min-height:44px}
+@media (min-width:900px){.tabs{grid-template-columns:repeat(var(--tw),minmax(0,1fr))}.tabs button{min-height:50px}}
 .duo,.duo *{box-sizing:border-box}
 .duo{max-width:350px;margin:0 auto;padding:10px;border-radius:46px;background:#05060A;border:3px solid #8C93A3;box-shadow:0 0 0 1px #3A3F4C,0 24px 50px rgba(10,16,51,.35)}
 .duoscreen{position:relative;overflow:hidden;overflow:clip;border-radius:34px;min-height:590px;background:linear-gradient(170deg,#0B1030 0%,#1B2A55 46%,#2C5068 78%,#12303C 100%);color:#FFFFFF;display:flex;flex-direction:column}
@@ -48,4 +49,4 @@ button.duoapp{border:0;background:transparent;padding:0;font-family:inherit}
 @media (max-width:600px){.when{width:100%}}
 </style></head>
 <body><div id="v3"></div><noscript>KPIrates needs JavaScript turned on.</noscript>
-<script src="./tpl.js"></script><script src="./app.js"></script><script src="/app/app.js"></script></body></html>
+<script src="./tpl.js"></script><script src="./districts.js"></script><script src="./app.js"></script><script src="/app/app.js"></script></body></html>

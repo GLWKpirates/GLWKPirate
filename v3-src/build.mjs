@@ -34,6 +34,6 @@ fs.writeFileSync(path.join(out, 'index.html'), `<!doctype html>
 <style>
 ${fs.readFileSync(path.join(here, 'style.css'), 'utf8')}</style></head>
 <body><div id="v3"></div><noscript>KPIrates needs JavaScript turned on.</noscript>
-<script src="./tpl.js"></script><script src="./app.js"></script><script src="/app/app.js"></script></body></html>
+<script src="./tpl.js"></script><script src="./districts.js"></script><script src="./app.js"></script><script src="/app/app.js"></script></body></html>
 `);
 console.log('built', fs.statSync(path.join(out, 'tpl.js')).size, 'bytes of template');
