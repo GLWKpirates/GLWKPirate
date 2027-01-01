@@ -404,8 +404,10 @@ ol.rules{padding-left:20px;margin:0}ol.rules li{margin:4px 0}
 const PROJ='gpejqdfogcwbbztrmonk';
 const STORES={'1041':'Grand Haven','1069':'Hastings','1051':'Kalamazoo','1057':'Paw Paw','1058':'Plainwell','1059':'South Haven','1060':'Sturgis','1061':'Three Rivers'};
 const PRESETS=[['1051','1058','Kalamazoo River Rumble'],['1060','1061','St. Joe County Clash'],['1057','1069','Backroads Brawl'],['1041','1059','Lake Michigan Coast Clash']];
-const STRAIGHT=[['ppv','New Voice (PPV)','int'],['aia_submits','Internet (AIA)','int'],['upg','Upgrades (UPG)','int'],['acc_sale_price','Accessories (ACCY)','usd0'],['total_rev','Revenue','usd0'],['htp','HTP','int']];
-const PACE=[['ppv','New Voice (PPV)','voice_goal'],['aia_submits','Internet (AIA)','internet_goal'],['acc_sale_price','Accessories (ACCY)','accy_goal'],['upg','Upgrades (UPG)','ups_data_goal']];
+// The Internet round counts AIA, fiber and TV from Jan 1, 2027. Earlier games keep the AIA-only count they were played on.
+const NETQ="aia_submits+case when business_date>='2027-01-01' then coalesce(fiber_submits,0)+coalesce(video,0) else 0 end aia_submits";
+const STRAIGHT=[['ppv','New Voice (PPV)','int'],['aia_submits','Internet','int'],['upg','Upgrades (UPG)','int'],['acc_sale_price','Accessories (ACCY)','usd0'],['total_rev','Revenue','usd0'],['htp','HTP','int']];
+const PACE=[['ppv','New Voice (PPV)','voice_goal'],['aia_submits','Internet','internet_goal'],['acc_sale_price','Accessories (ACCY)','accy_goal'],['upg','Upgrades (UPG)','ups_data_goal']];
 const PBONUS=[['ppv_cr','Bonus: PPV close rate'],['aia_close_rate','Bonus: AIA close rate']];
 let mode='pace';try{mode=localStorage.getItem('fo-mode')||'pace'}catch(e){}
 const $=id=>document.getElementById(id);
@@ -455,7 +457,7 @@ async function refresh(){
   saveMatch();drawScout();
   if(!mcp){showCached();return}
   $('refresh').disabled=true;$('refresh').textContent='Loading…';
-  try{const q=dd=>sql(`select store_num,manager_name,guests,ppv,ups,data,aia_submits,total_close_rate,ppv_cr,up_cr,aia_close_rate,rev_per_guest,acc_sale_price,htp,total_rev,pulled_at from rt_daily where business_date='${dd}' and store_num in ('${a}','${b}')`);
+  try{const q=dd=>sql(`select store_num,manager_name,guests,ppv,ups,data,${NETQ},total_close_rate,ppv_cr,up_cr,aia_close_rate,rev_per_guest,acc_sale_price,htp,total_rev,pulled_at from rt_daily where business_date='${dd}' and store_num in ('${a}','${b}')`);
     let list=await q(d);
     status('');
     rows={};for(const r of list){for(const k in r)if(!['store_num','manager_name','pulled_at'].includes(k))r[k]=Number(r[k]||0);r.upg=r.ups+r.data;rows[r.store_num]=r}
@@ -540,10 +542,10 @@ let timer=null;$('auto').onchange=$('every').onchange=()=>{clearInterval(timer);
 function rules(md){
   const R=md==='pace'?[
    '<b>Every round is % of today\'s goal.</b> Each store\'s daily goal is its monthly goal ÷ days in the month, rounded to whole units (at least 1). Newport at 2 of 4 (50%) loses to Sycamore at 2 of 3 (67%).',
-   'Four 1-point rounds: New Voice (PPV), Internet (AIA), Accessories (ACCY) and Upgrades (UPG).',
+   'Four 1-point rounds: New Voice (PPV), Internet (AIA, fiber and TV), Accessories (ACCY) and Upgrades (UPG).',
    '<b>Bonus round:</b> 1 point each for the higher PPV close rate and the higher AIA close rate.',
    'A tied round splits the points. A round both stores leave at zero is a misfire, and nobody scores it. Tied at the final bell? The higher average % to goal across the four rounds wins.']
-  :['<b>Raw numbers, head to head.</b> Six 1-point rounds: New Voice (PPV), Internet (AIA), Upgrades (UPG), Accessories (ACCY), Revenue and HTP. Most wins the round.',
+  :['<b>Raw numbers, head to head.</b> Six 1-point rounds: New Voice (PPV), Internet (AIA, fiber and TV), Upgrades (UPG), Accessories (ACCY), Revenue and HTP. Most wins the round.',
    'A tied round splits the point. A round both stores leave at zero is a misfire, and nobody scores it. Tied at the final bell? Total revenue breaks it.'];
   R.push('The losing store posts a shout-out video to the winners in the team chat by noon the next day. Anything unpaid shows under Videos owed below.');
   $('rules').innerHTML=R.map(x=>'<li>'+x+'</li>').join('');
@@ -556,7 +558,7 @@ $('mode').onchange=e=>{try{localStorage.setItem('fo-mode',e.target.value)}catch(
 let SC={},REC={};
 async function scout(){
   if(!mcp)return;const d=$('day').value,gm=d.slice(0,8)+'01',ids=Object.keys(STORES).map(x=>`'${x}'`).join(',');
-  try{const list=await sql(`with w as (select store_num,sum(ppv) ppv,sum(aia_submits) aia,sum(acc_sale_price) accy,sum(ups+coalesce(data,0)) ups,count(*) days from rt_daily where business_date>=date '${d}'-7 and business_date<date '${d}' and store_num in (${ids}) group by 1),
+  try{const list=await sql(`with w as (select store_num,sum(ppv) ppv,sum(aia_submits+coalesce(fiber_submits,0)+coalesce(video,0)) aia,sum(acc_sale_price) accy,sum(ups+coalesce(data,0)) ups,count(*) days from rt_daily where business_date>=date '${d}'-7 and business_date<date '${d}' and store_num in (${ids}) group by 1),
      m as (select distinct on (store_num) store_num,manager_name from rt_daily where store_num in (${ids}) order by store_num,business_date desc)
      select g.store_num,g.voice_goal,g.internet_goal,g.accy_goal,g.ups_data_goal,w.ppv,w.aia,w.accy,w.ups,w.days,m.manager_name from store_goals g left join w using(store_num) left join m using(store_num) where g.goal_month='${gm}' and g.store_num in (${ids})`);
     SC={};for(const r of list){for(const k in r)if(!['store_num','manager_name'].includes(k))r[k]=Number(r[k]||0);SC[r.store_num]=r}
@@ -564,7 +566,7 @@ async function scout(){
 function drawScout(){
   if(!Object.keys(SC).length)return;const[yy,mm]=$('day').value.split('-').map(Number),dim=new Date(yy,mm,0).getDate();
   const a=$('sa').value,b=$('sb').value;
-  const K=[['PPV','ppv','voice_goal',0],['AIA','aia','internet_goal',0],['ACCY','accy','accy_goal',1],['UPG','ups','ups_data_goal',0]];
+  const K=[['PPV','ppv','voice_goal',0],['NET','aia','internet_goal',0],['ACCY','accy','accy_goal',1],['UPG','ups','ups_data_goal',0]];
   $('scout').innerHTML=Object.keys(STORES).filter(n=>SC[n]).map(n=>{const r=SC[n],rc=REC[n]||{w:0,l:0,st:0,owe:0};
     const cells=K.map(([lab,k,gk,money])=>{const dg=r[gk]/dim,goal=money?'$'+Math.round(dg):Math.max(1,Math.round(dg));
       const pct=r.days?r[k]/(dg*r.days):null,c=pct==null?'':pct>=.9?'g':pct>=.75?'y':'r';
@@ -685,7 +687,7 @@ async function brRefresh(){
   const t=today(),ds=BR.dates.filter(d=>d<=t);if(!ds.length){BD={};brDraw();return}
   brBusy=true;$('bRef').disabled=true;$('bRef').textContent='Loading…';
   try{const ids=Object.keys(STORES).map(x=>`'${x}'`).join(','),dl=ds.map(d=>`'${d}'`).join(','),ms=[...new Set(ds.map(d=>`'${d.slice(0,8)}01'`))].join(',');
-    const list=await sql(`select business_date::text bd,store_num,manager_name,guests,ppv,ups,data,aia_submits,ppv_cr,aia_close_rate,acc_sale_price,htp,total_rev,pulled_at from rt_daily where business_date in (${dl}) and store_num in (${ids})`);
+    const list=await sql(`select business_date::text bd,store_num,manager_name,guests,ppv,ups,data,${NETQ},ppv_cr,aia_close_rate,acc_sale_price,htp,total_rev,pulled_at from rt_daily where business_date in (${dl}) and store_num in (${ids})`);
     const goals=await sql(`select goal_month::text gm,store_num,voice_goal,internet_goal,ups_data_goal,accy_goal,revenue_goal from store_goals where goal_month in (${ms}) and store_num in (${ids})`);
     const G={};for(const g of goals)G[String(g.gm).slice(0,10)+'|'+g.store_num]=g;
     BD={};for(const r of list){const bd=String(r.bd).slice(0,10);for(const k in r)if(!['bd','store_num','manager_name','pulled_at'].includes(k))r[k]=Number(r[k]||0);
@@ -790,7 +792,7 @@ async function osRefresh(){
   const d=OS.date;if(d>today()){OD={};osDraw();return}
   osBusy=true;$('oRef').disabled=true;$('oRef').textContent='Loading…';
   try{const ids=Object.keys(STORES).map(x=>`'${x}'`).join(',');
-    const list=await sql(`select store_num,manager_name,guests,ppv,ups,data,aia_submits,ppv_cr,aia_close_rate,acc_sale_price,htp,total_rev from rt_daily where business_date='${d}' and store_num in (${ids})`);
+    const list=await sql(`select store_num,manager_name,guests,ppv,ups,data,${NETQ},ppv_cr,aia_close_rate,acc_sale_price,htp,total_rev from rt_daily where business_date='${d}' and store_num in (${ids})`);
     const goals=await sql(`select store_num,voice_goal,internet_goal,ups_data_goal,accy_goal,revenue_goal from store_goals where goal_month='${d.slice(0,8)}01' and store_num in (${ids})`);
     const G={};for(const g of goals)G[g.store_num]=g;
     OD={};for(const r of list){for(const k in r)if(!['store_num','manager_name'].includes(k))r[k]=Number(r[k]||0);r.upg=r.ups+r.data;r.g=G[r.store_num];OD[r.store_num]=r}

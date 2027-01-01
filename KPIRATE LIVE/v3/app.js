@@ -183,8 +183,8 @@ function takeLive(v) { if (v && v.hist) LIVE = scores(v); }
 
 /* Face-Off scoring: the same rules as the Live Scores page, so records always agree. */
 function scores(D) {
-  const ST = [['ppv', 'New Voice (PPV)'], ['aia_submits', 'Internet (AIA)'], ['upg', 'Upgrades (UPG)'], ['acc_sale_price', 'Accessories (ACCY)', 1], ['total_rev', 'Revenue', 1], ['htp', 'HTP']];
-  const PC = [['ppv', 'New Voice (PPV)', 'voice_goal'], ['aia_submits', 'Internet (AIA)', 'internet_goal'], ['acc_sale_price', 'Accessories (ACCY)', 'accy_goal', 1], ['upg', 'Upgrades (UPG)', 'ups_data_goal']];
+  const ST = [['ppv', 'New Voice (PPV)'], ['aia_submits', cin() ? 'Internet (AIA)' : 'Internet'], ['upg', 'Upgrades (UPG)'], ['acc_sale_price', 'Accessories (ACCY)', 1], ['total_rev', 'Revenue', 1], ['htp', 'HTP']];
+  const PC = [['ppv', 'New Voice (PPV)', 'voice_goal'], ['aia_submits', cin() ? 'Internet (AIA)' : 'Internet', 'internet_goal'], ['acc_sale_price', 'Accessories (ACCY)', 'accy_goal', 1], ['upg', 'Upgrades (UPG)', 'ups_data_goal']];
   const SN = (n) => NAMES[at(n)] || n, name = (n, day) => (S[at(n)] || {}).m || '';
   const rows = (d) => { const o = {}; (D.rows || []).forEach((r) => { if (r.business_date !== d) return; const x = { ...r }; for (const k in x) if (!/^(store_num|manager_name|pulled_at|business_date)$/.test(k)) x[k] = Number(x[k] || 0); x.upg = x.ups + x.data; x.g = (D.goals || []).find((g) => g.store_num === x.store_num && g.goal_month === d.slice(0, 8) + '01'); o[x.store_num] = x; }); return o; };
   const duel = (a, b, d, md_, day) => {

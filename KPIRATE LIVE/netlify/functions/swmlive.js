@@ -4,7 +4,7 @@
 // plus store-level real-time numbers and goals for those days, for the 8 SWM Face-Off stores.
 var SB_URL = 'https://gpejqdfogcwbbztrmonk.supabase.co';
 var STORES = ['1041', '1069', '1051', '1057', '1058', '1059', '1060', '1061'];
-var COLS = 'business_date,store_num,manager_name,guests,ppv,ups,data,aia_submits,total_close_rate,ppv_cr,up_cr,aia_close_rate,rev_per_guest,acc_sale_price,htp,total_rev,pulled_at';
+var COLS = 'business_date,store_num,manager_name,guests,ppv,ups,data,aia_submits,fiber_submits,video,total_close_rate,ppv_cr,up_cr,aia_close_rate,rev_per_guest,acc_sale_price,htp,total_rev,pulled_at';
 var cache = null;
 
 exports.handler = async function (event) {
@@ -42,6 +42,8 @@ exports.handler = async function (event) {
     if (dl.length) {
       var sl = '(' + STORES.join(',') + ')';
       rows = await sb(key, '/rest/v1/rt_daily?select=' + COLS + '&business_date=in.(' + dl.join(',') + ')&store_num=in.' + sl);
+      // The Internet round counts AIA, fiber and TV from Jan 1, 2027. Earlier games keep the AIA-only count they were played on.
+      (rows || []).forEach(function (r) { if (r.business_date >= '2027-01-01') r.aia_submits = Number(r.aia_submits || 0) + Number(r.fiber_submits || 0) + Number(r.video || 0); delete r.fiber_submits; delete r.video; });
       var months = {}; dl.forEach(function (d) { months[d.slice(0, 8) + '01'] = 1; });
       goals = await sb(key, '/rest/v1/store_goals?select=goal_month,store_num,voice_goal,internet_goal,ups_data_goal,accy_goal,revenue_goal&goal_month=in.(' + Object.keys(months).join(',') + ')&store_num=in.' + sl);
     }
