@@ -22,6 +22,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 @keyframes grow{from{transform:scaleX(0)}}
 @keyframes rise{from{transform:scaleY(0)}}
 @media (prefers-reduced-motion:reduce){.fwd,.back,.pic,.grow,.rise{animation:none}.lift,.slide{transition:none!important}}
+#months{display:grid;grid-auto-flow:dense;gap:8px;grid-template-columns:repeat(3,minmax(0,1fr))}@media (min-width:700px){#months{grid-template-columns:repeat(var(--mc),minmax(0,1fr))}}
+.mcard{position:relative;min-width:0;display:grid}
 .tabs{display:grid;grid-template-columns:repeat(var(--tn),minmax(0,1fr))}.tabs button{min-height:44px}
 @media (min-width:900px){.tabs{grid-template-columns:repeat(var(--tw),minmax(0,1fr))}.tabs button{min-height:50px}}
 .duo,.duo *{box-sizing:border-box}

@@ -46,6 +46,13 @@ function setDistrict(k) {
   if (DC.faceoff && DC.faceoff.page) TABS = [...TABS, ['faceoff', 'Face-Off', 'M4 4l12 12M4 4v3l9.5 9.5M4 4h3l9.5 9.5M13 19l6-6M16 16l4 4M20 4L8 16M20 4v3l-4 4M20 4h-3l-4 4M11 19l-6-6M8 16l-4 4', DC.faceoff.page]]; // its own password page
   try { document.title = cin() ? 'KPIrates' : DC.name + ' | KPIrates'; } catch (e) {}
 }
+// Who pulls a KPI's month up or down: stores at or above the district's own % to goal help, the rest hurt.
+function monthSides(k, open) {
+  if (k < 0) return { up: [], down: [] };
+  const ratio = (i) => goalOf(i, k) > 0 ? Math.round(monthOf(i, k) * 100) / 100 / goalOf(i, k) : NaN, D = ratio(-1), cut = (r) => Math.round(r * 1000), L = ORD.map((i) => ({ i, r: ratio(i) })).filter((x) => isFinite(x.r)), top = Math.max(1.2, D, ...L.map((x) => x.r));
+  const row = (x) => ({ n: S[x.i].n, p: pct(x.r), w: x.r / top * 100 + '%', of: month(x.i)[k].of, open: () => open(x.i) }), up = L.filter((x) => cut(x.r) >= cut(D)).sort((a, b) => b.r - a.r).map(row), down = L.filter((x) => cut(x.r) < cut(D)).sort((a, b) => a.r - b.r).map(row), has = isFinite(D) && L.length > 0;
+  return { up, down, upN: up.length, downN: down.length, up0: !up.length, down0: !down.length, has, none: !has, noneT: 'Store goals for ' + (DAY ? say(DAY, { month: 'long' }) : 'this month') + " aren't loaded yet, so there is nothing to compare.", mark: D / top * 100 + '%', track: 'rgba(255,255,255,.2)', sub: 'district, on track for the month (' + month(-1)[k].of + ')' };
+}
 const NOCC = { s: [], m: [], n: [], risk: [], tot: [0, 0, 0, 0, 0], snap: '', today: '', left: 1, at: null };
 let CC = NOCC, OPS = [], OPSWAIT = true, CCBAD = false, GMLINKS = [];
 const FAIL = {};
@@ -280,6 +287,7 @@ const THEME = {
 };
 
 const waiting = (feed, what) => FAIL[feed] ? what + " couldn't be reached. This page keeps trying." : what + ' are loading.';
+const FLIPS = () => cin(); // trying the flip cards in Cincinnati first
 const themeOf = (i) => cin() ? THEME[S[i].n] : LOOK[S[i].n];
 const pic = (i) => { if (!DC.pics) return {}; const [src, alt, pos, bg] = DC.pics[i]; return { src, alt, pos, bg }; };
 const leftText = (n, mon) => mon ? n <= 1 ? 'Last day of ' + mon : n - 1 + (n === 2 ? ' day' : ' days') + ' left in ' + mon + ' after today' : '';
@@ -398,12 +406,29 @@ class V3 extends Page {
       reps: list.map((r) => ({ n: r[0], s: S[r[1]].n + (S[r[1]].m === r[0] ? ', SM' : ''), sum: p0(r[2]), c: grade(r[2]), w: r[2] >= 0.9 ? 'On track' : r[2] >= 0.7 ? 'Above 70%' : 'PIP risk', k: ['New voice', 'Internet', 'Upgr & data', 'Accessories', 'Revenue', 'CRU/FN'].map((n, i) => ({ n, of: (i === 3 || i === 4 ? usd : String)(r[4][i]) + ' of ' + (i === 3 || i === 4 ? usd : String)(r[5][i]), p: p0(r[3][i]), c: grade(r[3][i]), b: r[3][i] >= 0.9 ? '#00856F' : r[3][i] >= 0.7 ? '#FFB800' : '#D93A1A', w: Math.min(100, (r[3][i] || 0) * 100) + '%' })), q: ['CSAT', 'NextUp', 'Extra+', 'PA+HTP', 'Quality'].map((n, i) => ({ n, v: p0(r[6][i]), c: grade(r[6][i]) })), htp: r[7][0], pa4: r[7][1], aia: r[7][2], bonus: bq(r) ? 'Bonus qualifier ✓' : 'Not at 7 voice + 1', bc: bq(r) ? OK : BAD_, cells: [r[2], ...r[3], r[6][4]].map((x) => ({ v: p0(x), c: grade(x) })) }))
     };
   }
-  state = { ccApp: '', ccD: -1, ccFloor: 0, ccDays: 0, ccDayD: 0, ccOpsD: -1, ccCat: '', ccF: {}, ccAll: {}, ccBelt: '', pin: '', gmOpen: false, ccOpen: false, gmMsg: '', gmWait: {}, gmShake: false, opsCat: '', opsAt: -1, tab: 'today', store: -1, dir: 'fwd', belt: -1, tier: 1, range: 7, ceStore: -1, ceSort: 0, ceView: 0 };
+  state = { ccApp: '', ccD: -1, ccFloor: 0, ccDays: 0, ccDayD: 0, ccOpsD: -1, ccCat: '', ccF: {}, ccAll: {}, ccBelt: '', pin: '', gmOpen: false, ccOpen: false, gmMsg: '', gmWait: {}, gmShake: false, opsCat: '', opsAt: -1, mo: -1, tab: 'today', store: -1, dir: 'fwd', belt: -1, tier: 1, range: 7, ceStore: -1, ceSort: 0, ceView: 0 };
   top() { window.scrollTo(0, 0); }
   at(x) { return TABS.findIndex((t) => t[0] === x); }
   go(id) {
     if (id === this.state.tab && this.state.store < 0 && !(id === 'ops' && this.state.opsAt >= 0)) return;
-    this.setState({ tab: id, store: -1, opsAt: -1, pin: '', gmShake: false, dir: this.state.store < 0 && this.at(id) >= this.at(this.state.tab) ? 'fwd' : 'back' }); this.top();
+    this.setState({ tab: id, store: -1, opsAt: -1, mo: -1, pin: '', gmShake: false, dir: this.state.store < 0 && this.at(id) >= this.at(this.state.tab) ? 'fwd' : 'back' }); this.top();
+  }
+  // Month cards on Today: turn the card edge-on, swap its face and size, then turn it the rest of the way while it grows.
+  async flip(k) {
+    const to = this.state.mo === k ? -1 : k, grid = document.getElementById('months'), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (this.turning || !grid) return; if (still || !grid.animate) { this.setState({ mo: to }); return; }
+    this.turning = true;
+    try {
+      const cards = [...grid.children], el = cards[k], was = cards.map((c) => c.getBoundingClientRect()); el.style.zIndex = 2;
+      const a = el.animate([{ transform: 'perspective(1100px) rotateY(0deg)' }, { transform: 'perspective(1100px) rotateY(90deg)' }], { duration: 200, easing: 'cubic-bezier(.45,0,.9,.55)', fill: 'forwards' });
+      await a.finished; this.setState({ mo: to }); a.cancel();
+      const mid = (r) => [r.left + r.width / 2, r.top + r.height / 2];
+      cards.forEach((c, i) => { const n = c.getBoundingClientRect(), [x0, y0] = mid(was[i]), [x1, y1] = mid(n), dx = x0 - x1, dy = y0 - y1;
+        if (c === el) c.animate([{ transform: `perspective(1600px) translate(${dx}px, ${dy}px) scale(${was[i].width / n.width}, ${was[i].height / n.height}) rotateY(-90deg)` }, { transform: 'perspective(1600px) translate(0, 0) scale(1, 1) rotateY(0deg)' }], { duration: 460, easing: 'cubic-bezier(.15,.75,.25,1)' });
+        else if (dx || dy) c.animate([{ transform: `translate(${was[i].left - n.left}px, ${was[i].top - n.top}px)` }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' }); });
+      const b = el.querySelector('button'); if (b) b.focus({ preventScroll: true });
+      setTimeout(() => { el.style.zIndex = ''; const r = el.getBoundingClientRect(), room = innerHeight - 110; if (to >= 0 && (r.bottom > room || r.top < 0)) window.scrollBy({ top: r.height > room ? r.top - 12 : r.top < 0 ? r.top - 12 : r.bottom - room, behavior: 'smooth' }); }, 470);
+    } finally { this.turning = false; }
   }
   openOps(i) { this.setState({ tab: 'ops', store: -1, opsAt: i, opsCat: '', dir: 'fwd' }); this.top(); }
   open(i) { this.setState({ tab: 'stores', store: i, dir: 'fwd', range: 7 }); this.top(); }
@@ -520,7 +545,8 @@ class V3 extends Page {
     const { tab, store, dir, belt, tier, range } = this.state, inStore = store >= 0 && READY, is = (x) => tab === x && !inStore && (READY || x === 'gm' || x === 'cc');
     return {
       pageBg: inStore && themeOf(store) ? themeOf(store).page : PAGE, cls: dir, isToday: is('today'), isStores: is('stores'), isStore: inStore, isRank: is('rank'), isNeeds: is('needs'), isStreaks: is('streaks'), isRisk: is('risk'), isOps: is('ops'), isCoach: is('coach'), isUkg: is('ukg'), isLive: is('live'), isCe: is('ce'), isGm: is('gm'), gm: this.phone('gm'), isCc: is('cc') && !(this.state.ccOpen && this.state.ccApp), isCcApp: is('cc') && this.state.ccOpen && !!this.state.ccApp, cv: is('cc') && this.state.ccOpen ? this.ccViews() : { go: {}, v: {} }, cc: this.phone('cc'), ccGo: () => { if (is('cc')) this.setState({ ccApp: '', ccD: -1, dir: 'back' }); else this.go('cc'); this.top(); }, ccBg: is('cc') ? 'var(--pri)' : 'transparent', ...this.ce(),
-      dist: head(-1), made: S.filter((s, i) => s.d[0] >= needOf(i, 0)[0]).length,
+      mcols: this.state.mo >= 0 && FLIPS() ? 5 : 6,
+      dist: { ...head(-1), month: month(-1).map((m, k) => { const on = FLIPS(), open = on && this.state.mo === k; return { ...m, flat: !on, front: on && !open, back: open, span: open ? '1 / -1' : 'auto', flip: () => this.flip(k) }; }) }, made: S.filter((s, i) => s.d[0] >= needOf(i, 0)[0]).length,
       fleet: ORD.slice().sort((a, b) => S[b].d[0] - S[a].d[0]).map((i) => { const v = S[i].d[0], n = needOf(i, 0), hit = v >= n[1]; return { n: S[i].n, m: S[i].m, v: usd(v), w: (n[2] >= 0 ? n[2] ? Math.min(100, v / n[2] * 100) : 100 : 0) + '%', c: !(n[1] >= 0) ? '#48527A' : hit ? OK : v >= n[0] ? '#8A5A00' : BAD_, txt: !(n[1] >= 0) ? 'No goal loaded yet' : n[1] === 0 ? 'Need already met' : p1(v / n[1]) + (v < n[0] ? ', ' + usd(n[0] - v) + ' short of 90%' : v < n[1] ? ', ' + usd(n[1] - v) + ' to 100%' : ''), open: () => this.open(i) }; }),
       cards: ORD.map((i) => { const s = S[i], r = s.g[0] > 0 ? s.t[0] / s.g[0] : NaN; return { n: s.n, m: s.m, v: usd(s.d[0]), month: isFinite(r) ? Math.round(r < 0.9 && r >= 0.895 ? 89 : r * 100) + '%' : '—', mc: !isFinite(r) ? '#48527A' : r >= 0.9 ? OK : BAD_, chips: [['Voice', 1], ['AIA', 3], ['HTP', 5]].map(([l, k]) => ({ t: l + ' ' + s.d[k], bg: s.d[k] ? '#DDF5EE' : '#FFE1DA', fg: s.d[k] ? '#00574A' : '#99260A' })), open: () => this.open(i) }; }),
       st: this.storePage(inStore ? store : 0, range), ranges: [[7, 'Last 7 days'], [14, 'Last 2 weeks'], [30, 'Last 30 days']].map(([n, name]) => ({ name, on: n === range, bg: n === range ? 'var(--navy)' : 'transparent', fg: n === range ? '#FFFFFF' : '#0A1033', pick: () => this.setState({ range: n }) })),
@@ -528,6 +554,7 @@ class V3 extends Page {
       belt: BELT.map((b, i) => ({ n: b.n, m: b.m, parts: b.parts, place: i + 1, first: i === 0, open: belt === i, bg: i === 0 ? 'var(--pri)' : 'transparent', rc: i === 0 ? '#FFCE4A' : '#C5CEEC', mc: i === 0 ? '#FFFFFF' : '#C5CEEC', c: i === 0 ? '#FFB800' : b.score >= 0.9 ? '#6FE3C1' : '#FF9E8A', w: Math.min(100, b.score / 1.6 * 100) + '%', score: pct(b.score), toggle: () => this.setState({ belt: belt === i ? -1 : i }) })), top3: TOP3,
       tierName: ['90%', '100%', '120%'][tier], tiers: ['90%', '100%', '120%'].map((name, i) => ({ name, on: i === tier, bg: i === tier ? '#FFB800' : 'transparent', fg: i === tier ? '#0A1033' : '#FFFFFF', pick: () => this.setState({ tier: i }) })), needs: [-1, ...ORD].map((i) => this.needCard(i)),
       since: SINCE, streakRows: STREAKROWS, ...riskPage(), ...coachPage(), ...ukgPage(), ...this.opsPage(),
+      mo: monthSides(tab === 'today' && FLIPS() ? this.state.mo : -1, (i) => this.open(i)), flipHint: FLIPS() ? ' Tap a card to see which stores are helping or hurting.' : '',
       when: WHEN, nS: NUM.length, brandA: DC.brand[0], brandB: DC.brand[1], pics: !!DC.pics, fleetT: cin() ? 'The fleet' : 'The stores', topGap: DC.pics ? '-30px' : '16px', pic1: pic(0), pic2: pic(1), cupT: DC.faceoff ? DC.faceoff.cup : '', mon: DAY ? say(DAY, { month: 'long' }) : '', leftText: leftText(DLEFT, DAY ? say(DAY, { month: 'long' }) : ''), leftN: DLEFT + (DLEFT === 1 ? ' day left' : ' days left'), opsThru: OPSLAST ? nice(OPSLAST) : 'the last report',
       notice: READY && NOGOAL ? say(DAY, { month: 'long' }) + " goals aren't loaded yet. Needs and % to goal fill in once they are." : READY && BAD ? "Can't reach the live numbers right now. Showing the last ones loaded (" + WHEN + ').' : '',
       loading: !READY && !/^(gm|cc)$/.test(tab), loadT: BAD ? "The live numbers didn't load." : 'Loading live numbers', loadBad: BAD, retry: () => { BAD = false; this.setState({}); refresh(true); },
@@ -577,6 +604,6 @@ let hid = 0; document.addEventListener('visibilitychange', () => { if (document.
 follow();
 refresh(true);
 // Used by the design preview to move between districts without leaving the page.
-window.V3_GO = (k) => { setDistrict(k); app.state.opsCat = ''; app.state.opsAt = -1; app.state.belt = -1; app.state.ceStore = -1; app.setState({ tab: 'today', store: -1, dir: 'back' }); refresh(true); window.scrollTo(0, 0); };
+window.V3_GO = (k) => { setDistrict(k); app.state.opsCat = ''; app.state.opsAt = -1; app.state.mo = -1; app.state.belt = -1; app.state.ceStore = -1; app.setState({ tab: 'today', store: -1, dir: 'back' }); refresh(true); window.scrollTo(0, 0); };
 ['gm', 'cc'].forEach((w) => { const t = TOKENS.get(w); if (t) app.unlock(w, { token: t }); });
 })();
