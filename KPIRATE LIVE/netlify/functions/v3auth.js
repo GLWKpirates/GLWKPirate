@@ -25,6 +25,6 @@ exports.handler = async function (event) {
 };
 function done(s, door, token) {
   var out = { ok: true, token: token };
-  if (door === 'gm') { try { out.links = JSON.parse(s.gmobile_links || '[]').filter(function (l) { return /^(https:\/\/|\/(?!\/))/.test(l[1]); }); } catch (e) { out.links = []; } }
+  if (door === 'gm') { try { out.links = JSON.parse(s.gmobile_links || '[]').filter(function (l) { return /^(https:\/\/|\/(?!\/))/.test(l[1]); }); } catch (e) { out.links = []; } out.face = V.faceToken(s); }
   return out;
 }

@@ -332,14 +332,14 @@ ol.rules{padding-left:20px;margin:0}ol.rules li{margin:4px 0}
 </style>
 <div id="gate"><form id="gateForm" autocomplete="off"><h1>Face-Off</h1><p>Cincinnati KPIrates · enter the G-Mobile password</p>
 <input id="gatePw" type="password" placeholder="Password" aria-label="Password" autofocus><button type="submit">Unlock</button><div class="err" id="gateErr" role="alert"></div>
-<p><a href="/?d=cincinnati#gmobile" style="color:#8fa5b8">← Back to G-Mobile</a></p></form></div>
+<p><a href="/v3/#gm" style="color:#8fa5b8">← Back to G-Mobile</a></p></form></div>
 <div id="cap" role="dialog" aria-modal="true" aria-label="Results image"><div class="box">
 <div class="row" style="justify-content:space-between"><b style="font:800 26px/1 'Barlow Condensed',sans-serif;color:#e6b450">Results image</b><button id="capClose">Close</button></div>
 <img id="capImg" alt="Results image">
 <div class="row"><button id="capCopy" class="go">📋 Copy image</button><button id="capDl">⬇ Download PNG</button></div>
 <div class="msg" id="capMsg">Copy it, then paste into your Teams chat.</div></div></div>
 <div id="capStage" aria-hidden="true"></div>
-<a class="cinback" href="/?d=cincinnati#gmobile">← G-Mobile</a>
+<a class="cinback" href="/v3/#gm">← G-Mobile</a>
 <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
 <script>
 /* Cincinnati Face-Off on the KPIrates app: stands in for the Claude page's connectors.
@@ -355,7 +355,9 @@ ol.rules{padding-left:20px;margin:0}ol.rules li{margin:4px 0}
     if(!r.ok)throw new Error('The game server did not answer ('+r.status+'). Try again.');
     return r.json()}
   /* the password is traded for G-Mobile's short-lived token (this also unlocks G-Mobile in this tab); only the token is kept */
-  async function tryPw(pw){try{var r=await fetch('/.netlify/functions/gmobile',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pw:pw})});var d=await r.json().catch(function(){return{}});
+  async function tryPw(pw){try{if(/^\d{4}$/.test(pw)){var q=await fetch('/.netlify/functions/v3auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({door:'gm',code:pw})}),f=await q.json().catch(function(){return{}});
+      if(!f.ok||!f.face)return false;TK=f.face;try{sessionStorage.setItem('gm-token',TK)}catch(e){}return await tryTk()}
+    var r=await fetch('/.netlify/functions/gmobile',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pw:pw})});var d=await r.json().catch(function(){return{}});
     if(!d.ok||!d.token)return false;TK=d.token;try{sessionStorage.setItem('gm-token',TK)}catch(e){}return await tryTk()}catch(e){return false}}
   async function tryTk(){try{await api('auth');document.getElementById('gate').style.display='none';unlock();return true}catch(e){return false}}
   document.getElementById('gateForm').addEventListener('submit',async function(ev){ev.preventDefault();var v=document.getElementById('gatePw').value;document.getElementById('gateErr').textContent='Checking…';

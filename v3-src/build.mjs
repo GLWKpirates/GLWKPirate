@@ -27,13 +27,13 @@ fs.mkdirSync(out, { recursive: true });
 fs.writeFileSync(path.join(out, 'tpl.js'), '// Built from v3-src/template.html. Do not edit here.\nwindow.V3_TPL=' + JSON.stringify(root.c) + ';\n');
 fs.writeFileSync(path.join(out, 'index.html'), `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>KPIrates V3</title><meta name="robots" content="noindex"><meta name="theme-color" content="#0A1033">
-<link rel="icon" type="image/png" sizes="32x32" href="/app/icon-32.png"><link rel="apple-touch-icon" href="/app/icon-180.png">
+<title>KPIrates</title><meta name="robots" content="noindex"><meta name="theme-color" content="#0A1033">
+<link rel="manifest" href="/app/manifest.webmanifest"><link rel="icon" type="image/png" sizes="32x32" href="/app/icon-32.png"><link rel="apple-touch-icon" href="/app/icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..900&amp;display=swap">
 <style>
 ${fs.readFileSync(path.join(here, 'style.css'), 'utf8')}</style></head>
 <body><div id="v3"></div><noscript>KPIrates needs JavaScript turned on.</noscript>
-<script src="./tpl.js"></script><script src="./app.js"></script></body></html>
+<script src="./tpl.js"></script><script src="./app.js"></script><script src="/app/app.js"></script></body></html>
 `);
 console.log('built', fs.statSync(path.join(out, 'tpl.js')).size, 'bytes of template');

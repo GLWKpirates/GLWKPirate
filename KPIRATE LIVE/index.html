@@ -2588,7 +2588,16 @@ body.theme-command .ccv-note{font-size:13px;color:var(--muted);margin:10px 0 0}
     var n = NAV.filter(function(x){ return x[0] === r.tab; })[0];
     return n ? n[1] : 'Overview';
   }
+  // KPIrates V3 (/v3/) is the home of Cincinnati and Command Center. Adding ?v=2 to the address still opens the older pages.
+  var V3 = !/[?&]v=2(&|$)/.test(location.search);
+  var V3_PAGE = { gmobile: 'gm', rankings: 'rank', needs: 'needs', atrisk: 'risk', coaching: 'coach', bounty: 'ukg', reps: 'ce', live: 'live', stores: 'stores', streaks: 'streaks', ops: 'ops' };
+  function toV3(key, replace){
+    var h = location.hash.slice(1), p = key === 'control-center' ? 'cc' : /^store-\d+$/.test(h) ? h : V3_PAGE[h.replace(/^ops-\d+$/, 'ops')] || 'today';
+    state.district = null; state.cameFrom = null;
+    if (replace) location.replace('/v3/#' + p); else location.href = '/v3/#' + p;
+  }
   function render(){
+    if (V3 && (state.district === 'cincinnati' || state.district === 'control-center')) { toV3(state.district, true); return; }
     // Cincinnati is drawn by the V2 design (v2/v2.js); every other district and Command Center by this file.
     var v2 = state.district === 'cincinnati' && window.KPV2;
     document.getElementById('v1css').media = v2 ? 'not all' : 'all';
@@ -2803,6 +2812,8 @@ body.theme-command .ccv-note{font-size:13px;color:var(--muted);margin:10px 0 0}
       // If this click came from the Command Center's own district cards, remember that so the
       // district's header can offer a way back there specifically, instead of all the way out
       // to the launch picker.
+      var pick = t.getAttribute('data-district');
+      if (V3 && (pick === 'cincinnati' || pick === 'control-center')) { location.hash = ''; toV3(pick, false); return; }
       state.cameFrom = (state.district === 'control-center') ? 'control-center' : null;
       state.district = t.getAttribute('data-district');
       location.hash = 'overview';

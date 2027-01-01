@@ -21,13 +21,15 @@ var HOURS = 12;
 var secrets = { at: 0, v: null };
 async function getSecrets(key) {
   if (secrets.v && Date.now() - secrets.at < 60000) return secrets.v;
-  var rows = await sb(key, 'app_secrets?select=name,value&name=in.(v3_token_key,v3_gm_code,v3_cc_code,gmobile_links)'), v = {};
+  var rows = await sb(key, 'app_secrets?select=name,value&name=in.(v3_token_key,v3_gm_code,v3_cc_code,gmobile_links,gmobile_password)'), v = {};
   rows.forEach(function (r) { v[r.name] = r.value; });
   if (!v.v3_token_key || v.v3_token_key.length < 32) throw new Error('not configured');
   secrets = { at: Date.now(), v: v };
   return v;
 }
 function sign(s, door, exp) { return crypto.createHmac('sha256', s.v3_token_key).update('v3|' + door + '|' + exp + '|' + s['v3_' + door + '_code']).digest('hex'); }
+// Face-Off runs on its own page with the G-Mobile day token from gmobile.js, so an unlocked G-Mobile hands it one.
+function faceToken(s) { return s.gmobile_password ? crypto.createHmac('sha256', s.gmobile_password).update('kp-gm|' + new Date().toISOString().slice(0, 10)).digest('hex') : ''; }
 function makeToken(s, door) { var exp = Date.now() + HOURS * 36e5; return exp + '.' + sign(s, door, exp); }
 function goodToken(s, door, t) {
   var m = /^(\d{13})\.([0-9a-f]{64})$/.exec(String(t || ''));
@@ -185,7 +187,8 @@ function buildCC(F, accy, atr) {
     KP.forEach(function (k) { out[k[0]] = out[k[0]] || [0, 0, 0]; });
     M.push(out);
   });
-  left = Math.max(1, left || 1);
+  // Days left go by the day the numbers are for: after midnight the sheet counts the new month while sales are still last night's.
+  var q = today.split('-'); dim = new Date(Date.UTC(+q[0], +q[1], 0)).getUTCDate(); left = dim - +q[2] + 1;
   // What each district needed when the day began: goal x tier, less the month before today's sales, over the days left.
   M.forEach(function (m, i) {
     var day = {}, out = {}; KP.forEach(function (k) { day[k[0]] = 0; });
@@ -193,6 +196,8 @@ function buildCC(F, accy, atr) {
     // Counts come from the daily tab, as the sheet's own needs do: its upgrades include watches and tablets, and its accessories are sale price.
     (F[i ? PRE[i] + 'KPIRATE DAILY' : 'KPIRATE Daily'] || []).slice(1, 7).forEach(function (r) { KP.forEach(function (k) { if (String(r[0] || '').toLowerCase().indexOf(k[1]) >= 0) day[k[0]] = num(String(r[1]).split(' / ')[0]); }); });
     KP.forEach(function (k) { var g = m[k[0]]; out[k[0]] = [day[k[0]]].concat([0.9, 1, 1.2].map(function (t) { var x = (g[1] * t - (g[0] - day[k[0]])) / left; return k[0] === 'rev' || k[0] === 'accy' ? Math.round(x * 100) / 100 : Math.ceil(x - 1e-9); })); });
+    // The sheet leaves % to goal blank on the 1st of a month. Work it out the way the sheet does: finished days only, paced to month end.
+    KP.forEach(function (k) { var g = m[k[0]]; if (g[2] > 0 || !(g[1] > 0)) return; var dn = +q[2] - 1; g[2] = Math.round((dn > 0 ? (g[0] - day[k[0]]) / dn : g[0]) * dim / g[1] * 1000) / 10; });
     N.push(out);
   });
   var at = {}; stores.forEach(function (s, i) { at[s.n] = i; });
@@ -202,7 +207,8 @@ function buildCC(F, accy, atr) {
     // What they stand to lose: their trending bonus if they have one, else what unlocks once they qualify (same rule as the current Command Center).
     if (e && e.length > 4) amt = e[1] > 0 ? e[1] : nv >= min && e[2] > 0 ? e[2] : e[4];
     risk.push([name(r[0]), i, nv, net, min, amt]); });
-  return { s: S, m: M, n: N, risk: risk, tot: tot, snap: atr ? atr.snap : '', today: today, left: left, at: stamp || null };
+  // early: no store has a % to goal yet, so there is nothing to rank
+  return { early: !S.some(function (s) { return s[3].some(function (x) { return x > 0; }); }), s: S, m: M, n: N, risk: risk, tot: tot, snap: atr ? atr.snap : '', today: today, left: left, at: stamp || null };
 }
 function json(status, body) { return { statusCode: status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }, body: JSON.stringify(body) }; }
-module.exports = { MAIN: MAIN, PRE: PRE, sb: sb, rpc: rpc, getSecrets: getSecrets, makeToken: makeToken, goodToken: goodToken, gviz: gviz, dorTabs: dorTabs, parseCsv: parseCsv, storeList: storeList, buildOps: buildOps, buildCC: buildCC, namer: namer, json: json };
+module.exports = { MAIN: MAIN, PRE: PRE, sb: sb, rpc: rpc, getSecrets: getSecrets, makeToken: makeToken, faceToken: faceToken, goodToken: goodToken, gviz: gviz, dorTabs: dorTabs, parseCsv: parseCsv, storeList: storeList, buildOps: buildOps, buildCC: buildCC, namer: namer, json: json };
