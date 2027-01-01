@@ -12,8 +12,13 @@ var PRE = ['', 'KPOD GOATS ', 'MICHIANA ', 'SOUTHWEST MICHIGAN ', 'TOLEDO '];
 var STORES = [['1401', 'IN CORYDON #1401', 1], ['1404', 'IN JEFFERSONVILLE #1404', 1], ['1406', 'IN NEW ALBANY #1406', 1], ['1407', 'IN VETERANS PKWY #1407', 1], ['1501', 'KY DIXIE HIGHWAY #1501', 1], ['1502', 'KY FACTORY LANE #1502', 1], ['1504', 'KY HOLIDAY MANOR #1504', 1],
   ['1505', 'KY LA GRANGE #1505', 1], ['1506', 'KY LOUISVILLE #1506', 1], ['1507', 'KY MT WASHINGTON #1507', 1], ['1509', 'KY RADCLIFF #1509', 1], ['1510', 'KY S HURSTBOURNE PKWY #1510', 1], ['1511', 'KY SHELBYVILLE RD #1511', 1], ['1512', 'KY TYLER CENTER #1512', 1],
   ['101', 'MI ADRIAN #101', 2], ['137', 'MI COLDWATER #137', 2], ['303', 'OH DEFIANCE #303', 2], ['1402', 'IN FRANKFORT PLAZA #1402', 2], ['1403', 'IN GLENBROOK SQ MALL #1403', 2], ['106', 'MI HILLSDALE #106', 2],
-  ['1047', 'MI BENTON HARBOR #1047', 3], ['1041', 'MI GRAND HAVEN #1041', 3], ['1069', 'MI HASTINGS #1069', 3], ['1051', 'MI KALAMAZOO #1051', 3], ['1057', 'MI PAW PAW #1057', 3], ['1058', 'MI PLAINWELL #1058', 3], ['1059', 'MI SOUTH HAVEN #1059', 3], ['1060', 'MI STURGIS #1060', 3], ['1061', 'MI THREE RIVERS #1061', 3],
+  ['1041', 'MI GRAND HAVEN #1041', 3], ['1069', 'MI HASTINGS #1069', 3], ['1051', 'MI KALAMAZOO #1051', 3], ['1057', 'MI PAW PAW #1057', 3], ['1058', 'MI PLAINWELL #1058', 3], ['1059', 'MI SOUTH HAVEN #1059', 3], ['1060', 'MI STURGIS #1060', 3], ['1061', 'MI THREE RIVERS #1061', 3],
   ['1121', 'OH FINDLAY - TIFF AVE #1121', 4], ['311', 'OH TOLEDO FRANKLIN PARK MALL #311', 4], ['1123', 'OH FREMONT #1123', 4], ['314', 'OH HOLLAND #314', 4], ['329', 'OH MAUMEE #329', 4], ['108', 'MI MONROE #108', 4], ['305', 'OH OREGON #305', 4], ['1153', 'OH TIFFIN #1153', 4], ['306', 'OH TOLEDO #306', 4]];
+// Stores taken out of the app. The reports still list them, so their rows, staff and share of the district totals are dropped here.
+var GONE = [['1047', 'MI BENTON HARBOR #1047', 3]], GONE_RE = /#1047\b|\bBENTON HARBOR\b/i;
+function gone(x) { return GONE_RE.test(String(x || '')); }
+// A transfer between a removed store and one still here stays: the other store needs to see it.
+function dropGone(t, rows) { return rows.filter(function (r) { return !r.some(gone) || (t === 'S2S Transfer' && !(gone(r[3]) && gone(r[5])) && !(gone(r[3]) ? !r[5] : !r[3])); }); }
 var DISTRICTS = {}; STORES.forEach(function (x) { var k = DK[x[2]]; (DISTRICTS[k] = DISTRICTS[k] || []).push(x[0]); });
 
 /* ---------- Supabase ---------- */
@@ -82,7 +87,7 @@ async function dorTabs() {
   if (dor.v && Date.now() - dor.at < 5 * 6e4) return dor.v;
   var g = await dorGids(), T = {}, old = dor.v || {}, ok = 0;
   await Promise.all(DOR_TABS.map(async function (t) {
-    try { if (!g[t]) return; var s = await text('https://docs.google.com/spreadsheets/d/' + DOR + '/export?format=csv&gid=' + g[t]); if (/^\s*<(!doctype|html)/i.test(s)) throw 0; T[t] = parseCsv(s); ok++; }
+    try { if (!g[t]) return; var s = await text('https://docs.google.com/spreadsheets/d/' + DOR + '/export?format=csv&gid=' + g[t]); if (/^\s*<(!doctype|html)/i.test(s)) throw 0; T[t] = dropGone(t, parseCsv(s)); ok++; }
     catch (e) { if (old[t]) T[t] = old[t]; }
   }));
   if (!ok) { if (dor.v) return dor.v; throw new Error('ops workbook unavailable'); }
@@ -218,7 +223,7 @@ function buildDays(T, stores) {
 }
 
 /* ---------- stores ---------- */
-function storeList(dss) { return (dss || []).slice(1).map(function (r) { var n = /#(\d+)/.exec(r[0] || ''), d = DK.indexOf(String(r[5] || '').trim()); return n && d >= 0 ? { n: n[1], loc: r[0].trim(), d: d, last: [r[1], r[2], r[3]] } : null; }).filter(Boolean); }
+function storeList(dss) { return (dss || []).slice(1).map(function (r) { var n = /#(\d+)/.exec(r[0] || ''), d = DK.indexOf(String(r[5] || '').trim()); return n && d >= 0 && !gone(r[0]) ? { n: n[1], loc: r[0].trim(), d: d, last: [r[1], r[2], r[3]] } : null; }).filter(Boolean); }
 
 /* ---------- Command Center numbers ---------- */
 var KP = [['rev', 'total revenue'], ['voice', 'new voice'], ['ups', 'prepaid'], ['net', 'internet'], ['accy', 'accessory'], ['htp', 'htp']];
@@ -232,7 +237,17 @@ function buildCC(F, accy, atr) {
     return [short(s.loc), name(x[1], s.n) || 'Open', s.d, b, a, Math.round((b[0] * 30 + b[2] * 25 + b[3] * 20 + b[1] * 10 + a / 55 * 1500) / 10) / 10, s.last.map(function (d) { return daysBetween(d, today); }),
       [5, 4, 3, 9, 12, 13, 10, 20, 22].map(function (i) { return num(x[i]); })];
   });
-  var M = [], N = [], left = 0;
+  var M = [], N = [], left = 0, cents = function (v) { return Math.round(v * 100) / 100; };
+  // What a removed store adds to its district's totals, from its own tab. Only while the daily tab still counts it, so
+  // taking it out of the workbook later doesn't take it off twice.
+  var less = function (i) {
+    return GONE.filter(function (g) { return g[2] === i; }).map(function (g) {
+      var t = F[g[1]] || [], d = F[i ? PRE[i] + 'KPIRATE DAILY' : 'KPIRATE Daily'] || [], c = (d[0] || []).map(function (x) { return String(x || '').trim(); }).indexOf(g[1]), o = { m: {}, c: c };
+      if (c < 0 || String((t[0] || [])[0] || '').trim() !== g[1]) return null;
+      for (var j = 1; j < t.length; j++) { var a = String(t[j][0] || '').toLowerCase().trim(); if (a === 'kpi') break; KP.forEach(function (k) { if (a.indexOf(k[1]) >= 0 && !o.m[k[0]]) o.m[k[0]] = [num(t[j][5]), num(t[j][2])]; }); }
+      return o;
+    }).filter(Boolean);
+  };
   PRE.forEach(function (p, i) {
     var out = {}, v = F[i ? p + 'DISTRICT' : 'DISTRICT🏴‍☠️'] || [];
     for (var j = 0; j < v.length; j++) {
@@ -242,6 +257,7 @@ function buildCC(F, accy, atr) {
       KP.forEach(function (k) { if (a.indexOf(k[1]) >= 0 && !out[k[0]]) out[k[0]] = [num(v[j][5]), num(v[j][2]), num(v[j][7])]; });
     }
     KP.forEach(function (k) { out[k[0]] = out[k[0]] || [0, 0, 0]; });
+    less(i).forEach(function (o) { KP.forEach(function (k) { var g = out[k[0]], x = o.m[k[0]]; if (x) out[k[0]] = [cents(g[0] - x[0]), cents(g[1] - x[1]), 0]; }); }); // 0: the % is worked out again below
     M.push(out);
   });
   // Days left go by the day the numbers are for: after midnight the sheet counts the new month while sales are still last night's.
@@ -251,7 +267,7 @@ function buildCC(F, accy, atr) {
     var day = {}, out = {}; KP.forEach(function (k) { day[k[0]] = 0; });
     S.forEach(function (s) { if (s[2] !== i) return; var t = s[7]; day.rev += t[0]; day.voice += t[3]; day.ups += t[6]; day.net += t[4]; day.accy += t[7]; day.htp += t[8]; });
     // Counts come from the daily tab, as the sheet's own needs do: its upgrades include watches and tablets, and its accessories are sale price.
-    (F[i ? PRE[i] + 'KPIRATE DAILY' : 'KPIRATE Daily'] || []).slice(1, 7).forEach(function (r) { KP.forEach(function (k) { if (String(r[0] || '').toLowerCase().indexOf(k[1]) >= 0) day[k[0]] = num(String(r[1]).split(' / ')[0]); }); });
+    (F[i ? PRE[i] + 'KPIRATE DAILY' : 'KPIRATE Daily'] || []).slice(1, 7).forEach(function (r) { KP.forEach(function (k) { if (String(r[0] || '').toLowerCase().indexOf(k[1]) >= 0) day[k[0]] = cents(less(i).reduce(function (v, o) { return v - num(String(r[o.c]).split(' / ')[0]); }, num(String(r[1]).split(' / ')[0]))); }); });
     KP.forEach(function (k) { var g = m[k[0]]; out[k[0]] = [day[k[0]]].concat([0.9, 1, 1.2].map(function (t) { var x = (g[1] * t - (g[0] - day[k[0]])) / left; return k[0] === 'rev' || k[0] === 'accy' ? Math.round(x * 100) / 100 : Math.ceil(x - 1e-9); })); });
     // The sheet leaves % to goal blank on the 1st of a month. Work it out the way the sheet does: finished days only, paced to month end.
     KP.forEach(function (k) { var g = m[k[0]]; if (g[2] > 0 || !(g[1] > 0)) return; var dn = +q[2] - 1; g[2] = Math.round((dn > 0 ? (g[0] - day[k[0]]) / dn : g[0]) * dim / g[1] * 1000) / 10; });
@@ -268,4 +284,4 @@ function buildCC(F, accy, atr) {
   return { early: !S.some(function (s) { return s[3].some(function (x) { return x > 0; }); }), s: S, m: M, n: N, risk: risk, tot: tot, snap: atr ? atr.snap : '', today: today, left: left, at: stamp || null };
 }
 function json(status, body) { return { statusCode: status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }, body: JSON.stringify(body) }; }
-module.exports = { STORES: STORES, DISTRICTS: DISTRICTS, DK: DK, buildDays: buildDays, tagStores: tagStores, MAIN: MAIN, PRE: PRE, sb: sb, rpc: rpc, getSecrets: getSecrets, makeToken: makeToken, faceToken: faceToken, goodToken: goodToken, gviz: gviz, dorTabs: dorTabs, parseCsv: parseCsv, storeList: storeList, buildOps: buildOps, buildCC: buildCC, namer: namer, json: json };
+module.exports = { GONE: GONE, gone: gone, STORES: STORES, DISTRICTS: DISTRICTS, DK: DK, buildDays: buildDays, tagStores: tagStores, MAIN: MAIN, PRE: PRE, sb: sb, rpc: rpc, getSecrets: getSecrets, makeToken: makeToken, faceToken: faceToken, goodToken: goodToken, gviz: gviz, dorTabs: dorTabs, parseCsv: parseCsv, storeList: storeList, buildOps: buildOps, buildCC: buildCC, namer: namer, json: json };

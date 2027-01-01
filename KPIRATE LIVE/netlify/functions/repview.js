@@ -3,6 +3,7 @@
 // all 5 districts) into rep_view (district 'all', column raw). This parses it for one district.
 // Store managers are tagged from the latest real-time rows (rt_daily.manager_name); display-name fixes
 // come from app_secrets 'repview_aliases'. No names or numbers live in this file.
+var gone = require('../lib/v3.js').gone;
 var SB_URL = 'https://gpejqdfogcwbbztrmonk.supabase.co';
 var DIST = { 'cincinnati': 'Cincinnati', 'kpod-goats': 'Kentucky POD', 'michiana': 'Michiana', 'sw-michigan': 'Southwest Michigan', 'toledo': 'Toledo' };
 var SHORT = { 'CINCINNATI 2 SYCAMORE': 'Sycamore', 'HAMILTON MAIN': 'Hamilton', 'FORT WRIGHT': 'Ft. Wright', 'FINDLAY - TIFF AVE': 'Findlay', 'TOLEDO FRANKLIN PARK MALL': 'Franklin Park Mall' };
@@ -60,7 +61,7 @@ function parse(raw) {
     line = line.trim(); if (!line) return;
     if (line.charAt(0) === '#') { cur = line.slice(1).trim(); out[cur] = out[cur] || []; return; }
     var p = line.split('|'), i = p.indexOf('S');
-    if (!cur || i < 0 || p.length < i + 33) return;
+    if (!cur || i < 0 || p.length < i + 33 || gone(p[1])) return;
     var s = p.slice(i + 1, i + 9).map(num), a = p.slice(i + 10, i + 20).map(num), q = p.slice(i + 21, i + 26).map(num), g = p.slice(i + 27, i + 33).map(num);
     var m = /#(\d+)/.exec(p[1] || '');
     out[cur].push({ name: p[0].trim(), role: '', store: m ? m[1] : '', storeName: storeName(p[1] || ''),
