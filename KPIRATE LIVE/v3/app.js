@@ -237,6 +237,8 @@ function settle() {
 const K = [['Revenue', '#1F3BFF', 1], ['Voice', '#C2127A', 0], ['Upgrades', '#6A2BD9', 0], ['Internet', '#00705F', 0], ['Accessories', '#B84300', 1]];
 const CD = [['Cincinnati KPIrates', 'Captain Gil D.'], ['KPOD Goats', 'Brad D.'], ['Michiana', 'Tami H.'], ['Southwest Michigan', 'Justin F.'], ['Toledo', 'Olyvia W.']];
 const CAPPS = [['overview', 'Overview'], ['risk', '$ At Risk'], ['rank', 'Rankings'], ['needs', 'Daily needs'], ['aia', 'Missed AIA'], ['htp', 'HTP this week'], ['ops', 'Daily Ops Review'], ['since', 'Days Since'], ['crash', 'Crash Cart'], ['motus', 'Motus'], ['bi', 'BI']];
+// Command Center's own bottom bar: the app screen first, then every app.
+const CTABS = [['', 'Apps', 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z'], ['overview', 'Overview', 'M4 18a8.5 8.5 0 1 1 16 0M12 15l4-5M12 15v.1'], ['risk', 'At Risk', 'M12 3.5L2.5 20h19zM12 10v4.5M12 17.2v.1'], ['rank', 'Rankings', 'M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 5.5H4v1.5a3 3 0 0 0 3 3M17 5.5h3v1.5a3 3 0 0 1-3 3'], ['needs', 'Needs', 'M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8M12 12v.1'], ['aia', 'Missed AIA', 'M2.5 9.2a13.6 13.6 0 0 1 19 0M5.7 12.6a9 9 0 0 1 12.6 0M9 16a4.3 4.3 0 0 1 6 0M12 19.3v.1'], ['htp', 'HTP week', 'M12 2.8l7.5 2.8v5.8c0 4.7-3.2 8.1-7.5 9.8-4.3-1.7-7.5-5.1-7.5-9.8V5.6zM8.6 12l2.4 2.4 4.5-4.6'], ['ops', 'Daily ops', 'M6 4.5h12a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V5.5a1 1 0 0 1 1-1M9 3h6v3H9zM8.5 13.5l2.5 2.5 4.5-5'], ['since', 'Days since', 'M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17M12 7.5V12l3.2 2'], ['crash', 'Crash Cart', 'M4 8h16v11H4zM9 8V5h6v3M12 10.5v6M9 13.5h6'], ['motus', 'Motus', 'M4 15l1.8-5.5A2 2 0 0 1 7.7 8h8.6a2 2 0 0 1 1.9 1.5L20 15v4h-3v-2H7v2H4zM4 15h16'], ['bi', 'BI', 'M4 20.5h16M6.5 20V12M12 20V5M17.5 20v-5']];
 const CK = ['rev', 'voice', 'ups', 'net', 'accy', 'htp'], AMB = '#8A5A00';
 const cnum = (v) => Math.round(v).toLocaleString('en-US'), cval = (k, v) => isUsd(k) ? usd(v) : cnum(v), csum = (a, f) => a.reduce((t, x) => t + f(x), 0), cpc = (x) => { if (x == null || !isFinite(x)) return '—'; let q = x.toFixed(1); if (x < 90 && q === '90.0') q = '89.9'; return q + '%'; };
 const ccol = (p) => p >= 90 ? OK : BAD_, cst = (d) => CC.s.filter((x) => d < 0 || x[2] === d), cds = (d) => d < 0 ? [0, 1, 2, 3, 4] : [d];
@@ -495,6 +497,14 @@ class V3 extends Page {
       openOps: () => this.openOps(i), opsLine: COPS.length ? this.opsPage(i, '').opsLine : '', close: closeOf(i), scan: scanOf(i), risk: RISK.filter((r) => r.at === i), riskText: riskLine(RISK.filter((r) => r.at === i)),
       people: cin() ? [coachCard(i), ukgCard(i)] : [] };
   }
+  // The bottom bar. Inside Command Center it holds Command Center's screens only; while that's locked there is nothing to show.
+  bar(tab) {
+    if (tab === 'cc') {
+      const on = this.state.ccOpen, nav = this.ccNav(), L = on ? CTABS : [];
+      return { hasBar: on, barName: 'Command Center', tn: 6, tw: CTABS.length, tabs: L.map(([id, name, icon]) => ({ name, ws: / /.test(name) ? 'normal' : 'nowrap', icon, bg: id === this.state.ccApp ? 'var(--pri)' : 'transparent', cur: id === this.state.ccApp ? 'page' : 'false', go: id ? nav.go[id] : nav.home })) };
+    }
+    return { hasBar: true, barName: 'Main', tn: Math.ceil(TABS.length / 2), tw: TABS.length, tabs: TABS.map(([id, name, icon, page], i) => ({ name, ws: / /.test(name) ? 'normal' : 'nowrap', icon: id === 'stores' && !cin() ? SHOP : icon, bg: i === this.at(tab) ? 'var(--pri)' : 'transparent', cur: i === this.at(tab) ? 'page' : 'false', go: () => /^https:/.test(page) ? window.open(page, '_blank', 'noopener') : page ? (window.V3_LEAVE || ((u) => { location.href = u; }))(page) : this.go(id) })) };
+  }
   seg(names, cur, k) { return names.map((name, i) => ({ name, on: i === cur, bg: i === cur ? '#FFB800' : 'transparent', fg: i === cur ? '#0A1033' : '#FFFFFF', pick: () => this.setState({ [k]: i }) })); }
   chips(names, cur, k) { return names.map((name, i) => ({ name, on: i === cur, bg: i === cur ? 'var(--navy)' : 'transparent', fg: i === cur ? '#FFFFFF' : '#0A1033', pick: () => this.setState({ [k]: i }) })); }
   // Missed AIA and weekly HTP, for a district's stores or the market's districts. An item is {n, m, q: team size, h: [[day, AIA, green, HTP]], open}.
@@ -568,7 +578,7 @@ class V3 extends Page {
       date: d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }), time: d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).replace(/ ?[AP]M/, ''),
       dots: [0, 1, 2, 3].map((i) => ({ bg: i < pin.length ? '#FFFFFF' : 'transparent' })), keys: ['', 'ABC', 'DEF', 'GHI', 'JKL', 'MNO', 'PQRS', 'TUV', 'WXYZ'].map((l, i) => ({ n: String(i + 1), l, tap: () => this.tap(String(i + 1)) })),
       zero: () => this.tap('0'), del, clear: () => this.setState({ pin: '', gmShake: false }), lock: () => this.shut(w, ''),
-      note: gmOpen ? w === 'cc' ? 'Tap an app to open it. Tap All apps to come back here.' : 'Tap an app to open it. It stays unlocked in this tab for up to 12 hours.' : 'Tap the numbers, or type them on a keyboard.' };
+      note: gmOpen ? w === 'cc' ? 'Tap an app to open it. Tap Apps at the bottom to come back here.' : 'Tap an app to open it. It stays unlocked in this tab for up to 12 hours.' : 'Tap the numbers, or type them on a keyboard.' };
   }
   ccOpen1(id) { this.setState({ ccApp: id, ccD: -1, ccFD: -1, ccMo: -1, ccBelt: '', dir: 'fwd' }); this.top(); if (id === 'aia' || id === 'htp') loadField(); }
   ccTable(o, d, full) {
@@ -578,8 +588,8 @@ class V3 extends Page {
       hasSub: sub.length > 0, sub: o.sub ? { h: hd(o.sub.h), r: sub.map(row) } : { h: [], r: [] }, sel: String(d), opts: [{ v: '-1', n: 'All districts' }, ...CD.map((x, i) => ({ v: String(i), n: x[0] }))], filter: (e) => this.setState({ ccF: { ...this.state.ccF, [o.k]: +e.target.value } }) };
   }
   ccNav() {
-    const { ccApp } = this.state, go = {}; CAPPS.forEach((a) => { go[a[0]] = () => this.ccOpen1(a[0]); });
-    return { go, home: () => { this.setState({ ccApp: '', ccD: -1, ccMo: -1, dir: 'back' }); this.top(); }, nav: CAPPS.map(([id, name]) => ({ name, on: id === ccApp, bg: id === ccApp ? 'var(--navy)' : 'transparent', fg: id === ccApp ? '#FFFFFF' : '#0A1033', pick: go[id] })) };
+    const go = {}; CAPPS.forEach((a) => { go[a[0]] = () => this.ccOpen1(a[0]); });
+    return { go, home: () => { this.setState({ ccApp: '', ccD: -1, ccMo: -1, dir: 'back' }); this.top(); } };
   }
   ccViews() {
     if (!CC.s.length) { const view = { wait: true }; return { ...this.ccNav(), v: view, waitT: CCBAD ? "The market numbers can't be reached right now. This page keeps trying." : 'Loading the market numbers' }; }
@@ -593,9 +603,9 @@ class V3 extends Page {
       return { n: D ? 'Market total' : CD[i][0], m: D ? 'All 5 districts' : CD[i][1], k, met: k.filter((x) => x.met).length, all: k.every((x) => x.m90), bg: D ? 'var(--navy)' : '#FFFFFF', fg: D ? '#FFFFFF' : '#0A1033', sub: D ? '#C5CEEC' : '#48527A', track: D ? TRACK : '#E3E8F5' }; };
     const dd = (x, i) => x[6][i] < 0 ? 999 : x[6][i], pill = (n) => n > 900 ? ['No sale', '#FFE1DA', '#99260A'] : n === 0 ? ['Today', '#DDF5EE', '#00574A'] : [n + (n === 1 ? ' day' : ' days'), n >= 3 ? '#FFE1DA' : '#FFF0C7', n >= 3 ? '#99260A' : '#6B4700'];
     const dayL = ccDays ? cst(ccDayD) : CC.s, view = {}; CAPPS.forEach((a) => { view[a[0]] = a[0] === ccApp; }); view.soon = ccApp === 'motus' || ccApp === 'bi';
-    const { go, home, nav } = this.ccNav();
+    const { go, home } = this.ccNav();
     const risk = CC.risk.map(([n, q, v, i, min, amt]) => ({ n, s: CC.s[q], v, i, min, amt })), ccMon = CC.today ? say(CC.today, { month: 'long' }) : '', full = ccCat === 'all', cat = OPS.find((o) => o.k === ccCat), cnt = (o) => o.r.filter((q) => ccOpsD < 0 || (q[0] >> ccOpsD) & 1).length;
-    return { ...this.ccFloorViews(), go, v: view, soonN: (CAPPS.find((a) => a[0] === ccApp) || ['', ''])[1], home, nav,
+    return { ...this.ccFloorViews(), go, v: view, soonN: (CAPPS.find((a) => a[0] === ccApp) || ['', ''])[1], home,
       isD, isM: !isD, allD: () => { this.setState({ ccD: -1, dir: 'back' }); this.top(); }, h1: isD ? CD[d][0] : "Today against the market's needs", p1: isD ? CD[d][1] + ', ' + L.length + ' stores. Today against its needs.' : 'Market Director, all 5 districts and ' + CC.s.length + ' stores. ' + leftText(CC.left, ccMon) + '.', early: CC.noGoal ? /^(overview|rank|crash|needs)$/.test(ccApp) : early && (ccApp === 'rank' || ccApp === 'crash' || (ccApp === 'overview' && isD)), earlyT: CC.noGoal ? ccMon + " goals aren't loaded yet. Needs, % to goal and rankings fill in once they are." : 'Store % to goal and rankings start once the first day of the month has posted.', nS: CC.s.length, at: CC.at ? say(CC.today, { month: 'short', day: 'numeric' }) + ', ' + clock(CC.at) : 'just now', riskP: 'Sellers below a bonus qualifier for the month.' + (CC.snap ? ' Snapshot from ' + CC.snap + '.' : ''), opsP: opsFrom(OPS), also: isD ? "The need is where the day started, before today's sales." : "The need is the whole market's goal against its sales, so a district that's ahead helps cover one that's behind.",
       top: [{ v: usd(t(0)), l: isD ? 'revenue today' : 'market revenue today' }, { v: cnum(g), l: 'guests' }, { v: p1(t(2) / g), l: 'total close rate' }, { v: t(8), l: 'HTP sold' }],
       cr: [{ v: p1(ppv / g), l: 'PPV CR (' + ppv + ' of ' + cnum(g) + ' guests)', c: c(ppv / g >= 0.04) }, { v: !g ? '—' : gp ? '+' + gp + ' PPV' : 'Hit', l: 'gap to 4% PPV CR', c: c(!gp) }, { v: p1(aia / gr), l: 'AIA CR (' + aia + ' of ' + gr + ' AIA green)', c: c(aia / gr >= 0.1) }, { v: !gr ? '—' : ga ? '+' + ga + ' AIA' : 'Hit', l: 'gap to 10% AIA CR', c: c(!ga) }],
@@ -657,9 +667,9 @@ class V3 extends Page {
       mo: tab === 'cc' ? marketSides(this.state.ccOpen && this.state.ccApp === 'overview' && this.state.ccD < 0 && CC.m.length ? this.state.ccMo : -1, (i) => { this.setState({ ccD: i, ccMo: -1, dir: 'fwd' }); this.top(); }) : monthSides(tab === 'today' ? this.state.mo : -1, (i) => this.open(i)), hasColors: !cin(), colorsOn: !cin() && this.state.colors, colorsGo: () => { this.setState({ colors: !this.state.colors }); this.top(); }, colorsOff: () => this.setState({ colors: false }), colorNow: cin() ? '#1F3BFF' : MYCOLOR.get(KEY) || DC.own, colorAny: (e) => recolor(e.target.value),
       swatches: cin() ? [] : [[DC.name + "'s own color", ''], ...COLORS.filter((c) => c[1] !== DC.own)].map(([n, c]) => { const on = (MYCOLOR.get(KEY) || '') === c; return { n, c: c || DC.own, on, tick: on ? 1 : 0, ring: on ? 'var(--navy)' : 'transparent', pick: () => recolor(c) }; }),
       when: WHEN, nS: NUM.length, brandA: DC.brand[0], brandB: DC.brand[1], pics: !!DC.pics, fleetT: cin() ? 'The fleet' : 'The stores', topGap: DC.pics ? '-30px' : '16px', pic1: pic(0), pic2: pic(1), cupT: DC.faceoff ? DC.faceoff.cup : '', mon: DAY ? say(DAY, { month: 'long' }) : '', leftText: leftText(DLEFT, DAY ? say(DAY, { month: 'long' }) : ''), leftN: DLEFT + (DLEFT === 1 ? ' day left' : ' days left'), opsThru: OPSLAST ? nice(OPSLAST) : 'the last report',
-      notice: READY && NOGOAL ? say(DAY, { month: 'long' }) + " goals aren't loaded yet. Needs and % to goal fill in once they are." : READY && BAD ? "Can't reach the live numbers right now. Showing the last ones loaded (" + WHEN + ').' : '',
+      notice: tab === 'cc' ? '' : READY && NOGOAL ? say(DAY, { month: 'long' }) + " goals aren't loaded yet. Needs and % to goal fill in once they are." : READY && BAD ? "Can't reach the live numbers right now. Showing the last ones loaded (" + WHEN + ').' : '',
       loading: !READY && !/^(gm|cc)$/.test(tab), loadT: BAD ? "The live numbers didn't load." : 'Loading live numbers', loadBad: BAD, retry: () => { BAD = false; this.setState({}); refresh(true); },
-      tn: Math.ceil(TABS.length / 2), tw: TABS.length, tabs: TABS.map(([id, name, icon, page], i) => ({ name, ws: / /.test(name) ? 'normal' : 'nowrap', icon: id === 'stores' && !cin() ? SHOP : icon, bg: i === this.at(tab) ? 'var(--pri)' : 'transparent', cur: i === this.at(tab) ? 'page' : 'false', go: () => /^https:/.test(page) ? window.open(page, '_blank', 'noopener') : page ? (window.V3_LEAVE || ((u) => { location.href = u; }))(page) : this.go(id) }))
+      ...this.bar(tab),
     };
   }
 }
