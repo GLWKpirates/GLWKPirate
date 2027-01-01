@@ -83,6 +83,16 @@ function marketSides(k, open) { // the market's districts, for Command Center
     noneT: "The month's % to goal hasn't posted yet, so there is nothing to compare.", sub: 'market, on track for the month (' + of(sum) + ')' });
 }
 const NOCC = { s: [], m: [], n: [], risk: [], tot: [0, 0, 0, 0, 0], snap: '', today: '', left: 1, at: null };
+// Command Center's missed AIA and weekly HTP: the district pages' own feeds side by side, so the two always agree.
+let FIELD = null, FIELDBAD = false;
+function takeField(main, reps, ops) {
+  const show = (ops && ops.show) || {}, nm = (n) => show[key(n)] || n, coach = ops && ops.coach, D = [CIN.ORD.map((i) => [CIN.NUM[i], CIN.NAMES[i]]), ...['kpod-goats', 'michiana', 'sw-michigan', 'toledo'].map((k) => window.V3_D[k].stores)];
+  const L = D.flatMap((l, d) => l.map(([num, name]) => {
+    const boss = ((CC.s.find((x) => x[2] === d && x[0].toLowerCase().replace(/[^a-z]/g, '') === name.toLowerCase().replace(/[^a-z]/g, '')) || [])[1] || '').replace(/^Open$/, ''), R = ((reps[d] || {}).reps || []).filter((r) => String(r.store) === num), c = d === 0 && coach && D[0].every((x) => coach[x[0]]) ? coach[num] : null;
+    return { d, n: name, m: boss, q: c ? c[1] + 1 : R.length ? R.length + (boss && !R.some((r) => key(nm(r.name)) === key(boss)) ? 1 : 0) : 0, h: main[d].rows.filter((r) => String(r[1]) === num && !CLOSED[r[0]]).map((r) => [r[0], r[9], r[10], r[13] + (r[15] || 0)]) };
+  }));
+  FIELD = { day: main.reduce((m, v) => v.today > m ? v.today : m, ''), s: L };
+}
 let CC = NOCC, OPS = [], OPSWAIT = true, CCBAD = false, GMLINKS = [];
 const FAIL = {};
 
@@ -226,7 +236,7 @@ function settle() {
 /* ==================== page logic ==================== */
 const K = [['Revenue', '#1F3BFF', 1], ['Voice', '#C2127A', 0], ['Upgrades', '#6A2BD9', 0], ['Internet', '#00705F', 0], ['Accessories', '#B84300', 1]];
 const CD = [['Cincinnati KPIrates', 'Captain Gil D.'], ['KPOD Goats', 'Brad D.'], ['Michiana', 'Tami H.'], ['Southwest Michigan', 'Justin F.'], ['Toledo', 'Olyvia W.']];
-const CAPPS = [['overview', 'Overview'], ['risk', '$ At Risk'], ['rank', 'Rankings'], ['needs', 'Daily needs'], ['ops', 'Daily Ops Review'], ['since', 'Days Since'], ['crash', 'Crash Cart'], ['motus', 'Motus'], ['bi', 'BI']];
+const CAPPS = [['overview', 'Overview'], ['risk', '$ At Risk'], ['rank', 'Rankings'], ['needs', 'Daily needs'], ['aia', 'Missed AIA'], ['htp', 'HTP this week'], ['ops', 'Daily Ops Review'], ['since', 'Days Since'], ['crash', 'Crash Cart'], ['motus', 'Motus'], ['bi', 'BI']];
 const CK = ['rev', 'voice', 'ups', 'net', 'accy', 'htp'], AMB = '#8A5A00';
 const cnum = (v) => Math.round(v).toLocaleString('en-US'), cval = (k, v) => isUsd(k) ? usd(v) : cnum(v), csum = (a, f) => a.reduce((t, x) => t + f(x), 0), cpc = (x) => { if (x == null || !isFinite(x)) return '—'; let q = x.toFixed(1); if (x < 90 && q === '90.0') q = '89.9'; return q + '%'; };
 const ccol = (p) => p >= 90 ? OK : BAD_, cst = (d) => CC.s.filter((x) => d < 0 || x[2] === d), cds = (d) => d < 0 ? [0, 1, 2, 3, 4] : [d];
@@ -440,7 +450,7 @@ class V3 extends Page {
       reps: list.map((r) => ({ n: r[0], s: S[r[1]].n + (S[r[1]].m === r[0] ? ', SM' : ''), sum: p0(r[2]), c: grade(r[2]), w: r[2] >= 0.9 ? 'On track' : r[2] >= 0.7 ? 'Above 70%' : 'PIP risk', k: ['New voice', 'Internet', 'Upgr & data', 'Accessories', 'Revenue', 'CRU/FN'].map((n, i) => ({ n, of: (i === 3 || i === 4 ? usd : String)(r[4][i]) + ' of ' + (i === 3 || i === 4 ? usd : String)(r[5][i]), p: p0(r[3][i]), c: grade(r[3][i]), b: r[3][i] >= 0.9 ? '#00856F' : r[3][i] >= 0.7 ? '#FFB800' : '#D93A1A', w: Math.min(100, (r[3][i] || 0) * 100) + '%' })), q: ['CSAT', 'NextUp', 'Extra+', 'PA+HTP', 'Quality'].map((n, i) => ({ n, v: p0(r[6][i]), c: grade(r[6][i]) })), htp: r[7][0], pa4: r[7][1], aia: r[7][2], bonus: bq(r) ? 'Bonus qualifier ✓' : 'Not at 7 voice + 1', bc: bq(r) ? OK : BAD_, cells: [r[2], ...r[3], r[6][4]].map((x) => ({ v: p0(x), c: grade(x) })) }))
     };
   }
-  state = { ccApp: '', ccD: -1, ccFloor: 0, ccDays: 0, ccDayD: 0, ccOpsD: -1, ccCat: '', ccF: {}, ccAll: {}, ccBelt: '', pin: '', gmOpen: false, ccOpen: false, gmMsg: '', gmWait: {}, gmShake: false, opsCat: '', opsAt: -1, mo: -1, ccMo: -1, colors: false, tab: 'today', store: -1, dir: 'fwd', belt: -1, tier: 1, range: 7, needV: 0, aiaR: 1, rankV: 0, revM: 0, revK: 0, ceStore: -1, ceSort: 0, ceView: 0 };
+  state = { ccApp: '', ccD: -1, ccFloor: 0, ccFD: -1, ccDays: 0, ccDayD: 0, ccOpsD: -1, ccCat: '', ccF: {}, ccAll: {}, ccBelt: '', pin: '', gmOpen: false, ccOpen: false, gmMsg: '', gmWait: {}, gmShake: false, opsCat: '', opsAt: -1, mo: -1, ccMo: -1, colors: false, tab: 'today', store: -1, dir: 'fwd', belt: -1, tier: 1, range: 7, needV: 0, aiaR: 1, rankV: 0, revM: 0, revK: 0, ceStore: -1, ceSort: 0, ceView: 0 };
   top() { window.scrollTo(0, 0); }
   at(x) { return TABS.findIndex((t) => t[0] === x); }
   go(id) {
@@ -487,26 +497,41 @@ class V3 extends Page {
   }
   seg(names, cur, k) { return names.map((name, i) => ({ name, on: i === cur, bg: i === cur ? '#FFB800' : 'transparent', fg: i === cur ? '#0A1033' : '#FFFFFF', pick: () => this.setState({ [k]: i }) })); }
   chips(names, cur, k) { return names.map((name, i) => ({ name, on: i === cur, bg: i === cur ? 'var(--navy)' : 'transparent', fg: i === cur ? '#FFFFFF' : '#0A1033', pick: () => this.setState({ [k]: i }) })); }
+  // Missed AIA and weekly HTP, for a district's stores or the market's districts. An item is {n, m, q: team size, h: [[day, AIA, green, HTP]], open}.
+  aiaBoard(items, day, range) {
+    const mon = (d) => say(d, { month: 'short', day: 'numeric' }), span = [1, 7, 30][range], from = addDay(day, 1 - span);
+    const rows = items.map((o) => { const h = o.h.filter((r) => r[0] >= from), g = h.reduce((a, r) => a + r[2], 0), s = h.reduce((a, r) => a + r[1], 0); return { o, g, s, miss: Math.max(0, g - s) }; }).sort((a, b) => b.miss - a.miss || b.g - a.g);
+    const top = Math.max(1, ...rows.map((r) => r.g)), G = rows.reduce((a, r) => a + r.g, 0), T = rows.reduce((a, r) => a + r.s, 0), more = (g, s) => Math.max(0, Math.ceil(0.1 * g - 1e-9) - s), need = (g, s) => !g ? 'No green checks' : more(g, s) ? more(g, s) + ' more AIA = 10%' : 'At 10% or better';
+    return [{ ranges: this.chips(['Today', 'Last 7 days', 'Last 30 days'], range, 'aiaR'), big: [{ v: cnum(Math.max(0, G - T)), l: 'missed opportunities', c: '#FFCE4A' }, { v: cnum(G), l: 'green checks', c: '#FFFFFF' }, { v: cnum(T), l: 'AIA submits', c: '#FFFFFF' }, { v: p1(T / G), l: 'AIA CR, ' + (!G ? 'no green checks yet' : need(G, T)), c: !G ? '#FFFFFF' : more(G, T) ? '#FFC0B0' : '#8FF0D2' }],
+      rows: rows.map((r) => ({ n: r.o.n, m: r.o.m, miss: cnum(r.miss), of: cnum(r.g) + ' green, ' + r.s + (r.s === 1 ? ' submit' : ' submits'), cr: p1(r.s / r.g), c: !r.g ? '#48527A' : more(r.g, r.s) ? BAD_ : OK, need: need(r.g, r.s), w: r.g / top * 100 + '%', sw: (r.g ? Math.min(100, r.s / r.g * 100) : 0) + '%', bc: cin() ? '#00856F' : 'var(--pri)', open: r.o.open })) },
+      "Green checks that didn't turn into an AIA, " + (span === 1 ? 'today' : mon(from) + ' to ' + mon(day)) + '.'];
+  }
+  htpBoard(items, day, stores) {
+    const mon = (d) => say(d, { month: 'short', day: 'numeric' }), wd = utc(day).getUTCDay(), w0 = addDay(day, -wd), left = 7 - wd, sold = (o, a) => { const b = addDay(a, 6); return o.h.reduce((t, r) => r[0] >= a && r[0] <= b ? t + r[3] : t, 0); };
+    const rows = items.map((o) => { const n = sold(o, w0); return { o, n, q: o.q, r: o.q ? n / o.q : -1 }; }).sort((a, b) => b.r - a.r || b.n - a.n), N = rows.reduce((a, r) => a + r.n, 0), Q = rows.reduce((a, r) => a + r.q, 0), can = stores.every((o) => o.q), met = stores.filter((o) => o.q && sold(o, w0) >= o.q).length;
+    return [{ big: [{ v: String(N), l: 'HTP sold this week', c: '#FFFFFF' }, { v: can ? String(Q) : '—', l: 'weekly minimum', c: '#FFFFFF' }, { v: can ? met + ' of ' + stores.length : '—', l: 'stores at the minimum', c: can && met === stores.length ? '#8FF0D2' : '#FFCE4A' }, { v: String(left), l: left === 1 ? 'day left, counting today' : 'days left, counting today', c: '#FFFFFF' }],
+      rows: rows.map((r) => { const ok = r.q && r.n >= r.q; return { n: r.o.n, m: r.o.m, v: r.q ? r.n + ' of ' + r.q : String(r.n), c: !r.q ? '#48527A' : ok ? OK : BAD_, t: !r.q ? 'Employee count not loaded' : ok ? 'Minimum met' : r.q - r.n + ' to go', w: (r.q ? Math.max(2, Math.min(100, r.n / r.q * 100)) : 0) + '%', bc: ok ? '#00856F' : r.q && r.n / r.q >= 0.5 ? '#FFB800' : '#D93A1A', open: r.o.open,
+        past: [1, 2, 3].map((k) => { const a = addDay(w0, -7 * k), x = sold(r.o, a), good = r.q && x >= r.q; return { l: mon(a), v: x, bg: good ? '#DDF5EE' : '#F2F5FC', fg: good ? '#00574A' : '#0A1033' }; }) }; }) },
+      mon(w0) + ' to ' + mon(addDay(w0, 6)) + '. The minimum is 1 HTP per employee each week, store manager included.'];
+  }
+  // The same two boards for the market: every district, or one district's stores.
+  ccFloorViews() {
+    const { ccApp, ccFD, aiaR } = this.state, aia = ccApp === 'aia', out = { fH: aia ? 'Missed AIA opportunities' : 'HTP this week', fAia: false, fHtp: false, fa: { rows: [], big: [], ranges: [] }, fh: { rows: [], big: [] }, fP: '', fWait: '', fPick: [] };
+    if (!aia && ccApp !== 'htp') return out;
+    if (!FIELD) { out.fWait = FIELDBAD ? "The district numbers can't be reached right now. This page keeps trying." : 'Loading every district'; return out; }
+    const go = (i) => () => { this.setState({ ccFD: i, dir: 'fwd' }); this.top(); }, all = FIELD.s, L = ccFD < 0 ? CD.map((c, i) => { const q = all.filter((o) => o.d === i); return { n: c[0].replace('Cincinnati KPIrates', 'Cincinnati'), m: c[1] + ', ' + q.length + ' stores', q: q.every((o) => o.q) ? q.reduce((a, o) => a + o.q, 0) : 0, h: q.flatMap((o) => o.h), open: go(i) }; }) : all.filter((o) => o.d === ccFD).map((o) => ({ ...o, open: () => {} }));
+    out.fPick = [[-1, 'All districts'], ...CD.map((c, i) => [i, c[0].replace('Cincinnati KPIrates', 'Cincinnati')])].map(([i, name]) => ({ name, on: i === ccFD, bg: i === ccFD ? 'var(--navy)' : 'transparent', fg: i === ccFD ? '#FFFFFF' : '#0A1033', pick: go(i) }));
+    if (aia) { [out.fa, out.fP] = this.aiaBoard(L, FIELD.day, aiaR); out.fAia = true; } else { [out.fh, out.fP] = this.htpBoard(L, FIELD.day, ccFD < 0 ? all : L); out.fHtp = true; }
+    if (ccFD < 0) out.fP += ' Tap a district to see its stores.';
+    return out;
+  }
   needViews() {
-    const { needV, aiaR } = this.state, mon = (d) => say(d, { month: 'short', day: 'numeric' });
+    const { needV, aiaR } = this.state;
     const out = { needSeg: this.seg(['Daily needs', 'Missed AIA', 'HTP this week'], needV, 'needV'), nvDay: !needV, nvAia: needV === 1, nvHtp: needV === 2, needH: ['Daily needs by store', 'Missed AIA opportunities', 'HTP this week'][needV], aia: { rows: [], big: [], ranges: [] }, htp: { rows: [], big: [] }, needP: needV ? '' : "Today against today's need at " + ['90%', '100%', '120%'][this.state.tier] };
     if (!DAY) return out;
-    if (needV === 1) {
-      const span = [1, 7, 30][aiaR], from = addDay(DAY, 1 - span);
-      const rows = ORD.map((i) => { const h = HIST[i].filter((r) => r[0] >= from), g = h.reduce((a, r) => a + r[7], 0), s = h.reduce((a, r) => a + r[6], 0); return { i, g, s, miss: Math.max(0, g - s) }; }).sort((a, b) => b.miss - a.miss || b.g - a.g);
-      const top = Math.max(1, ...rows.map((r) => r.g)), G = rows.reduce((a, r) => a + r.g, 0), T = rows.reduce((a, r) => a + r.s, 0), more = (g, s) => Math.max(0, Math.ceil(0.1 * g - 1e-9) - s), need = (g, s) => !g ? 'No green checks' : more(g, s) ? more(g, s) + ' more AIA = 10%' : 'At 10% or better';
-      out.needP = 'Green checks that didn\'t turn into an AIA, ' + (span === 1 ? 'today' : mon(from) + ' to ' + mon(DAY)) + '.';
-      out.aia = { ranges: this.chips(['Today', 'Last 7 days', 'Last 30 days'], aiaR, 'aiaR'), big: [{ v: Math.max(0, G - T).toLocaleString('en-US'), l: 'missed opportunities', c: '#FFCE4A' }, { v: G.toLocaleString('en-US'), l: 'green checks', c: '#FFFFFF' }, { v: T.toLocaleString('en-US'), l: 'AIA submits', c: '#FFFFFF' }, { v: p1(T / G), l: 'AIA CR, ' + (!G ? 'no green checks yet' : need(G, T)), c: !G ? '#FFFFFF' : more(G, T) ? '#FFC0B0' : '#8FF0D2' }],
-        rows: rows.map((r) => ({ n: S[r.i].n, m: S[r.i].m, miss: r.miss, of: r.g + ' green, ' + r.s + (r.s === 1 ? ' submit' : ' submits'), cr: p1(r.s / r.g), c: !r.g ? '#48527A' : more(r.g, r.s) ? BAD_ : OK, need: need(r.g, r.s), w: r.g / top * 100 + '%', sw: (r.g ? Math.min(100, r.s / r.g * 100) : 0) + '%', bc: cin() ? '#00856F' : 'var(--pri)', open: () => this.open(r.i) })) };
-    }
-    if (needV === 2) {
-      const wd = utc(DAY).getUTCDay(), w0 = addDay(DAY, -wd), left = 7 - wd, heads = ORD.reduce((o, i) => { o[i] = staff(i); return o; }, {}), sold = (i, a) => { const b = addDay(a, 6); return HIST[i].reduce((t, r) => r[0] >= a && r[0] <= b ? t + r[9] + r[11] : t, 0); };
-      const rows = ORD.map((i) => { const n = sold(i, w0), q = heads[i]; return { i, n, q, r: q ? n / q : -1 }; }).sort((a, b) => b.r - a.r || b.n - a.n), N = rows.reduce((a, r) => a + r.n, 0), Q = rows.reduce((a, r) => a + r.q, 0), met = rows.filter((r) => r.q && r.n >= r.q).length, can = rows.every((r) => r.q);
-      out.needP = mon(w0) + ' to ' + mon(addDay(w0, 6)) + '. The minimum is 1 HTP per employee each week, store manager included.';
-      out.htp = { big: [{ v: String(N), l: 'HTP sold this week', c: '#FFFFFF' }, { v: can ? String(Q) : '—', l: 'weekly minimum', c: '#FFFFFF' }, { v: can ? met + ' of ' + rows.length : '—', l: 'stores at the minimum', c: can && met === rows.length ? '#8FF0D2' : '#FFCE4A' }, { v: String(left), l: left === 1 ? 'day left, counting today' : 'days left, counting today', c: '#FFFFFF' }],
-        rows: rows.map((r) => { const ok = r.q && r.n >= r.q; return { n: S[r.i].n, m: S[r.i].m, v: r.q ? r.n + ' of ' + r.q : String(r.n), c: !r.q ? '#48527A' : ok ? OK : BAD_, t: !r.q ? 'Employee count not loaded' : ok ? 'Minimum met' : r.q - r.n + ' to go', w: (r.q ? Math.max(2, Math.min(100, r.n / r.q * 100)) : 0) + '%', bc: ok ? '#00856F' : r.q && r.n / r.q >= 0.5 ? '#FFB800' : '#D93A1A', open: () => this.open(r.i),
-          past: [1, 2, 3].map((k) => { const a = addDay(w0, -7 * k), x = sold(r.i, a), good = r.q && x >= r.q; return { l: mon(a), v: x, bg: good ? '#DDF5EE' : '#F2F5FC', fg: good ? '#00574A' : '#0A1033' }; }) }; }) };
-    }
+    const items = ORD.map((i) => ({ n: S[i].n, m: S[i].m, q: needV === 2 ? staff(i) : 0, h: HIST[i].map((r) => [r[0], r[6], r[7], r[9] + r[11]]), open: () => this.open(i) }));
+    if (needV === 1) [out.aia, out.needP] = this.aiaBoard(items, DAY, aiaR);
+    if (needV === 2) [out.htp, out.needP] = this.htpBoard(items, DAY, items);
     return out;
   }
   // Finished months: totals, goals and rankings, with the move since the month before.
@@ -545,7 +570,7 @@ class V3 extends Page {
       zero: () => this.tap('0'), del, clear: () => this.setState({ pin: '', gmShake: false }), lock: () => this.shut(w, ''),
       note: gmOpen ? w === 'cc' ? 'Tap an app to open it. Tap All apps to come back here.' : 'Tap an app to open it. It stays unlocked in this tab for up to 12 hours.' : 'Tap the numbers, or type them on a keyboard.' };
   }
-  ccOpen1(id) { this.setState({ ccApp: id, ccD: -1, ccMo: -1, ccBelt: '', dir: 'fwd' }); this.top(); }
+  ccOpen1(id) { this.setState({ ccApp: id, ccD: -1, ccFD: -1, ccMo: -1, ccBelt: '', dir: 'fwd' }); this.top(); if (id === 'aia' || id === 'htp') loadField(); }
   ccTable(o, d, full) {
     const key = o.k + (full ? 'f' : ''), all = this.state.ccAll[key], cap = full ? 15 : 60, hit = (q) => d < 0 || (q[0] >> d) & 1, rows = o.r.filter(hit), K = [null, OK, AMB, BAD_];
     const row = (q) => ({ bg: 'transparent', c: q.slice(1).map((c, i) => Array.isArray(c) ? ctd(c[0], K[c[1]], 'left', c[1] ? 700 : 500) : ctd(c, null, 'left', i ? 500 : 600, c.length > 40 ? 'pre-line' : 'nowrap')) }), hd = (h) => h.map((v) => ({ v, a: 'left' })), sub = o.sub ? o.sub.r.filter(hit) : [];
@@ -570,7 +595,7 @@ class V3 extends Page {
     const dayL = ccDays ? cst(ccDayD) : CC.s, view = {}; CAPPS.forEach((a) => { view[a[0]] = a[0] === ccApp; }); view.soon = ccApp === 'motus' || ccApp === 'bi';
     const { go, home, nav } = this.ccNav();
     const risk = CC.risk.map(([n, q, v, i, min, amt]) => ({ n, s: CC.s[q], v, i, min, amt })), ccMon = CC.today ? say(CC.today, { month: 'long' }) : '', full = ccCat === 'all', cat = OPS.find((o) => o.k === ccCat), cnt = (o) => o.r.filter((q) => ccOpsD < 0 || (q[0] >> ccOpsD) & 1).length;
-    return { go, v: view, soonN: (CAPPS.find((a) => a[0] === ccApp) || ['', ''])[1], home, nav,
+    return { ...this.ccFloorViews(), go, v: view, soonN: (CAPPS.find((a) => a[0] === ccApp) || ['', ''])[1], home, nav,
       isD, isM: !isD, allD: () => { this.setState({ ccD: -1, dir: 'back' }); this.top(); }, h1: isD ? CD[d][0] : "Today against the market's needs", p1: isD ? CD[d][1] + ', ' + L.length + ' stores. Today against its needs.' : 'Market Director, all 5 districts and ' + CC.s.length + ' stores. ' + leftText(CC.left, ccMon) + '.', early: CC.noGoal ? /^(overview|rank|crash|needs)$/.test(ccApp) : early && (ccApp === 'rank' || ccApp === 'crash' || (ccApp === 'overview' && isD)), earlyT: CC.noGoal ? ccMon + " goals aren't loaded yet. Needs, % to goal and rankings fill in once they are." : 'Store % to goal and rankings start once the first day of the month has posted.', nS: CC.s.length, at: CC.at ? say(CC.today, { month: 'short', day: 'numeric' }) + ', ' + clock(CC.at) : 'just now', riskP: 'Sellers below a bonus qualifier for the month.' + (CC.snap ? ' Snapshot from ' + CC.snap + '.' : ''), opsP: opsFrom(OPS), also: isD ? "The need is where the day started, before today's sales." : "The need is the whole market's goal against its sales, so a district that's ahead helps cover one that's behind.",
       top: [{ v: usd(t(0)), l: isD ? 'revenue today' : 'market revenue today' }, { v: cnum(g), l: 'guests' }, { v: p1(t(2) / g), l: 'total close rate' }, { v: t(8), l: 'HTP sold' }],
       cr: [{ v: p1(ppv / g), l: 'PPV CR (' + ppv + ' of ' + cnum(g) + ' guests)', c: c(ppv / g >= 0.04) }, { v: !g ? '—' : gp ? '+' + gp + ' PPV' : 'Hit', l: 'gap to 4% PPV CR', c: c(!gp) }, { v: p1(aia / gr), l: 'AIA CR (' + aia + ' of ' + gr + ' AIA green)', c: c(aia / gr >= 0.1) }, { v: !gr ? '—' : ga ? '+' + ga + ' AIA' : 'Hit', l: 'gap to 10% AIA CR', c: c(!ga) }],
@@ -601,7 +626,7 @@ class V3 extends Page {
     if (wait) { const until = Date.now() + wait * 1000, tick = () => { const s = Math.ceil((until - Date.now()) / 1000), g = { ...this.state.gmWait }; if (s <= 0) delete g[w]; else g[w] = s > 90 ? 'in ' + Math.ceil(s / 60) + ' minutes' : 'in ' + s + (s === 1 ? ' second' : ' seconds'); this.setState({ gmWait: g, gmShake: false }); if (s > 0) setTimeout(tick, s > 90 ? 15000 : 1000); }; tick(); }
   }
   // Locking also throws away everything that door had loaded.
-  shut(w, msg) { TOKENS.set(w, ''); if (w === 'gm') { GMLINKS = []; try { sessionStorage.removeItem('gm-token'); } catch (e) {} } else { CC = NOCC; OPS = []; OPSWAIT = true; } this.setState({ [w + 'Open']: false, pin: '', gmMsg: msg, ...(w === 'cc' ? { ccApp: '', ccD: -1, ccCat: '', ccBelt: '' } : {}) }); }
+  shut(w, msg) { TOKENS.set(w, ''); if (w === 'gm') { GMLINKS = []; try { sessionStorage.removeItem('gm-token'); } catch (e) {} } else { CC = NOCC; OPS = []; OPSWAIT = true; FIELD = null; } this.setState({ [w + 'Open']: false, pin: '', gmMsg: msg, ...(w === 'cc' ? { ccApp: '', ccD: -1, ccCat: '', ccBelt: '' } : {}) }); }
   // at = one store's place in the district, or -1 for every store
   opsPage(at = this.state.opsAt, opsCat = this.state.opsCat) {
     const one1 = at >= 0, LIST = one1 ? COPS.map((o) => onlyStore(o, NUM[at])) : COPS, CLS = one1 ? [CLOSE[at]] : CLOSE, SCN = one1 ? [SCAN[at]] : SCAN, MER = one1 ? MERCH.filter((m) => m.n === S[at].n) : MERCH, TIC = one1 ? TICKETS.filter((t) => t.n === NAMES[at]) : TICKETS, ROWS = one1 ? [at] : ORD;
@@ -673,7 +698,15 @@ async function loadCC(now) {
   if (now || t - last.ops > 290000) { last.ops = t; jobs.push(ask('ops', (b) => { OPSWAIT = false; if (b && b.ops) OPS = b.ops; else last.ops = t - 260000; })); }
   await Promise.all(jobs);
 }
-const tick = () => { if (document.hidden) return; refresh(); loadCC(); if (/^(gm|cc)$/.test(app.state.tab)) app.paint(); };
+let fieldAt = 0;
+async function loadField() {
+  if (!app.state.ccOpen || !/^(aia|htp)$/.test(app.state.ccApp) || Date.now() - fieldAt < 110000) return; fieldAt = Date.now();
+  const k = ['kpod-goats', 'michiana', 'sw-michigan', 'toledo'], [main, reps, ops] = await Promise.all([Promise.all([get('v2data'), ...k.map((d) => get('v3data?d=' + d))]), Promise.all(['cincinnati', ...k].map((d) => get('repview?d=' + d))), get('v3ops?d=cincinnati')]);
+  if (!app.state.ccOpen) return;
+  if (main.every((v) => v && v.rows) && CC.s.length) { takeField(main, reps, ops); FIELDBAD = false; } else { FIELDBAD = true; fieldAt -= 80000; }
+  app.paint();
+}
+const tick = () => { if (document.hidden) return; refresh(); loadCC(); loadField(); if (/^(gm|cc)$/.test(app.state.tab)) app.paint(); };
 setInterval(tick, 20000);
 // Left open for hours: pick up the latest version on return.
 let hid = 0; document.addEventListener('visibilitychange', () => { if (document.hidden) { hid = Date.now(); return; } if (hid && navigator.onLine !== false && Date.now() - hid > 4 * 36e5) return location.reload(); tick(); });
