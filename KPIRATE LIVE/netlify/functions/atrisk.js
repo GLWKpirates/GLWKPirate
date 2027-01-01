@@ -3,7 +3,7 @@
 //   GET  -> names, stores, new voice / internet counts and each seller's voice minimum (no dollars)
 //   POST {token} -> the same plus Cincinnati bonus-estimator dollars, only with a valid Command
 //                   Center token from ccauth.js (derived from the CC password, good for today and yesterday)
-var crypto = require('crypto');
+var crypto = require('crypto'), gone = require('../lib/v3.js').gone;
 var SB_URL = 'https://gpejqdfogcwbbztrmonk.supabase.co';
 var EXCLUDE = /eugene\s+seitz/i;
 
@@ -17,7 +17,7 @@ exports.handler = async function (event) {
     var rows = await sb(key, '/rest/v1/atr_snapshot?select=snap,act,est,updated_at&id=eq.current');
     var r = rows && rows[0];
     if (!r) return json(404, { error: 'no snapshot' });
-    var act = (r.act || []).filter(function (x) { return x && !EXCLUDE.test(x[0]); });
+    var act = (r.act || []).filter(function (x) { return x && !EXCLUDE.test(x[0]) && !gone(x[1]); });
     var est = r.est || {}, vmin = {};
     Object.keys(est).forEach(function (n) { if (!EXCLUDE.test(n)) vmin[n] = est[n][0]; });
     var out = { snap: r.snap, act: act, vmin: vmin, dollars: false };

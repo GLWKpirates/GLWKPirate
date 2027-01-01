@@ -3,6 +3,7 @@ var V = require('../lib/v3.js'), accyopp = require('./accyopp.js'), atrisk = req
 var TABS = ['RealTime_Data', 'Days_Since_Sold', 'Manager_Overrides', 'DISTRICT🏴‍☠️', 'KPIRATE Daily', 'TOP STORE BELT'];
 V.PRE.slice(1).forEach(function (p) { TABS.push(p + 'DISTRICT', p + 'KPIRATE DAILY', p + 'TOP STORE BELT'); });
 var NEED = TABS.filter(function (t) { return t !== 'Manager_Overrides'; });
+V.GONE.forEach(function (g) { TABS.push(g[1]); }); // their own tabs, to take them out of the district totals
 var last = {}, cache = {};
 
 exports.handler = async function (event) {
