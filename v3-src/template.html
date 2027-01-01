@@ -330,7 +330,7 @@
 <p style="margin: 14px auto 0; max-width: 62ch; text-align: center; font-size: 13px; color: #48527A">{{ cc.note }}</p></div></div>
 </sc-if>
 
-<sc-if value="{{ isCcApp }}"><div class="{{ cls }}"><div style="max-width: 1160px; margin: 0 auto; padding: 14px 16px 0; display: flex; flex-direction: column; gap: 16px"><div style="display: flex; align-items: center; gap: 8px; overflow-x: auto; padding-bottom: 4px"><button onClick="{{ cv.home }}" style="min-height: 42px; flex: none; border: 0; border-radius: 21px; padding: 0 15px; font-size: 14px; font-weight: 800; background: var(--pri); color: #FFFFFF; display: inline-flex; align-items: center; gap: 7px"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"></path></svg>All apps</button><sc-for list="{{ cv.nav }}" as="t"><button onClick="{{ t.pick }}" aria-pressed="{{ t.on }}" style="min-height: 42px; flex: none; border: 2px solid var(--navy); border-radius: 21px; padding: 0 13px; font-size: 14px; font-weight: 700; white-space: nowrap; background: {{ t.bg }}; color: {{ t.fg }}">{{ t.name }}</button></sc-for></div>
+<sc-if value="{{ isCcApp }}"><div class="{{ cls }}"><div style="max-width: 1160px; margin: 0 auto; padding: 14px 16px 0; display: flex; flex-direction: column; gap: 16px">
 <sc-if value="{{ cv.v.wait }}"><div style="background: #FFFFFF; border-radius: 20px; padding: 22px; font-weight: 700; color: #48527A">{{ cv.waitT }}</div></sc-if>
 <sc-if value="{{ cv.early }}"><div style="background: #FFF0C7; color: #6B4600; border-radius: 14px; padding: 10px 14px; font-weight: 700">{{ cv.earlyT }}</div></sc-if><sc-if value="{{ cv.v.overview }}"><div style="display: flex; flex-direction: column; gap: 24px"><sc-if value="{{ cv.isD }}"><button onClick="{{ cv.allD }}" style="align-self: flex-start; min-height: 42px; border: 2px solid var(--navy); border-radius: 21px; padding: 0 16px; font-weight: 700; background: transparent; color: #0A1033">All districts</button></sc-if><section><div style="margin-bottom: 10px"><div><h1 style="margin: 0; font-size: clamp(23px, 3vw, 29px); font-weight: 800; font-stretch: 112%; letter-spacing: -0.03em; line-height: 1.05">{{ cv.h1 }}</h1><p style="margin: 3px 0 0; color: #48527A; max-width: 85ch">{{ cv.p1 }}</p></div></div><div style="display: flex; flex-direction: column; gap: 12px"><div style="background: var(--navy); color: #FFFFFF; border-radius: 20px; padding: 16px 18px"><div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 16px">
 <sc-for list="{{ cv.top }}" as="f"><div><div style="font-size: clamp(22px, 3.4vw, 32px); font-weight: 800; font-stretch: 108%; letter-spacing: -0.03em; line-height: 1.05">{{ f.v }}</div><div style="font-size: 13px; color: #D5DCF5">{{ f.l }}</div></div></sc-for>
@@ -461,13 +461,13 @@
 </main>
 
 <div style="position: sticky; bottom: 0; z-index: 5; padding: 18px 6px 8px; pointer-events: none">
-<nav aria-label="Main" style="pointer-events: auto; position: relative; max-width: 1080px; margin: 0 auto; background: var(--navy); border-radius: 22px; padding: 4px; border: 1px solid var(--edge); box-shadow: 0 12px 34px rgba(10,16,51,.35)">
+<sc-if value="{{ hasBar }}"><nav aria-label="{{ barName }}" style="pointer-events: auto; position: relative; max-width: 1080px; margin: 0 auto; background: var(--navy); border-radius: 22px; padding: 4px; border: 1px solid var(--edge); box-shadow: 0 12px 34px rgba(10,16,51,.35)">
 <div class="tabs" style="--tn: {{ tn }}; --tw: {{ tw }}">
 <sc-for list="{{ tabs }}" as="t">
 <button onClick="{{ t.go }}" aria-current="{{ t.cur }}" style="border: 0; border-radius: 16px; background: {{ t.bg }}; transition: background-color .3s; color: #FFFFFF; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 0; white-space: {{ t.ws }}; line-height: 1.15; letter-spacing: -0.02em; font-size: clamp(10.5px, 1.1vw, 13px); font-weight: 700">
 <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{ t.icon }}"></path></svg>{{ t.name }}</button>
 </sc-for>
 </div>
-</nav>
+</nav></sc-if>
 </div>
 </div>
