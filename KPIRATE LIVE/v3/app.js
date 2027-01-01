@@ -59,6 +59,7 @@ function setDistrict(k) {
   NUM = DC.NUM; NAMES = DC.NAMES; ORD = DC.ORD; ABC = DC.ABC; blank();
   TABS = ALLTABS.filter((t) => cin() || !(/^(coach|ukg|gm)$/.test(t[0]) || (t[0] === 'live' && !DC.faceoff)));
   if (DC.faceoff && DC.faceoff.page) TABS = [...TABS, ['faceoff', 'Face-Off', 'M4 4l12 12M4 4v3l9.5 9.5M4 4h3l9.5 9.5M13 19l6-6M16 16l4 4M20 4L8 16M20 4v3l-4 4M20 4h-3l-4 4M11 19l-6-6M8 16l-4 4', DC.faceoff.page]]; // its own password page
+  TABS = [...TABS, GIFT];
   try { document.title = cin() ? 'KPIrates' : DC.name + ' | KPIrates'; } catch (e) {}
 }
 // The back of a month card: who pulls that KPI up and who pulls it down. At 100% or better always counts as helping,
@@ -235,6 +236,8 @@ const ctd = (v, k, a, f, w) => ({ v, k: k || '#0A1033', a: a || 'right', f: f ||
 const cseg = (l, cur, f) => l.map(([v, name]) => ({ name, on: v === cur, bg: v === cur ? '#FFB800' : 'transparent', fg: v === cur ? '#0A1033' : '#FFFFFF', pick: () => f(v) }));
 const ALLTABS = [['today', 'Today', 'M3 17h18M5 17a7 7 0 0 1 14 0M12 4v3M4.5 8.5l2 2M19.5 8.5l-2 2M7 21h10'], ['stores', 'Stores', 'M4 16h16l-2.5 4h-11zM12 16V3M12 4l7 9h-7M10 7l-5 6h5'], ['rank', 'Rankings', 'M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 5H4v2a3 3 0 0 0 3 3M17 5h3v2a3 3 0 0 1-3 3'], ['needs', 'Needs', 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M15.5 8.5l-2 5-5 2 2-5z'], ['risk', 'At Risk', 'M12 4l9 16H3zM12 10v4M12 17v.1'], ['streaks', 'Streaks', 'M12 3c1 4 6 5.5 6 11a6 6 0 0 1-12 0c0-2.5 1.2-4 2.5-5.2.3 2 1.2 2.7 2 2.9C11 9 10.5 6 12 3z'], ['ops', 'Daily ops', 'M7 5H5v16h14V5h-2M9 3h6v4H9zM8.5 14l2.5 2.5 4.5-5'], ['coach', 'Coachings', 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 6M18 14.5a6.5 6.5 0 0 1 3.5 5.5'], ['ukg', 'UKG', 'M2 9l10-5 10 5-10 5zM6 11.5V17c3.5 2.700 8.5 2.700 12 0v-5.5M22 9v6'], ['live', 'Live Scores', 'M5 3v18M5 4h13l-3 4 3 4H5'], ['ce', 'CE Results', 'M4 20V10M10 20V4M16 20v-7M21 20H3'], ['gm', 'G-Mobile', 'M6 11h12v9H6zM8.5 11V7.5a3.5 3.5 0 0 1 7 0V11']];
 const SHOP = 'M4 10v10h16V10M3 10l2-6h14l2 6M3 10a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0M10 20v-5h4v5'; // the Stores tab outside Cincinnati, whose own is a ship
+// In every district's nav: AT&T's gift card entry site. It opens in a new tab, so the app stays where it was.
+const GIFT = ['gift', 'Gift Card Entry', 'M4 11h16v10H4zM3 7h18v4H3zM12 7v14M12 7C8 7 6.5 5.5 7 4s4-1 5 3c1-4 4.5-4.5 5-3s-1 3-5 3', 'https://www.attagententry.com/Mobility/?ReturnUrl=%2fMobility%2fEntry%2fExclusiveRewards'];
 let TABS = ALLTABS;
 const sum = (f) => S.reduce((a, s) => a + f(s), 0);
 const usd = (v) => '$' + Math.round(v).toLocaleString('en-US');
@@ -586,7 +589,7 @@ class V3 extends Page {
       when: WHEN, nS: NUM.length, brandA: DC.brand[0], brandB: DC.brand[1], pics: !!DC.pics, fleetT: cin() ? 'The fleet' : 'The stores', topGap: DC.pics ? '-30px' : '16px', pic1: pic(0), pic2: pic(1), cupT: DC.faceoff ? DC.faceoff.cup : '', mon: DAY ? say(DAY, { month: 'long' }) : '', leftText: leftText(DLEFT, DAY ? say(DAY, { month: 'long' }) : ''), leftN: DLEFT + (DLEFT === 1 ? ' day left' : ' days left'), opsThru: OPSLAST ? nice(OPSLAST) : 'the last report',
       notice: READY && NOGOAL ? say(DAY, { month: 'long' }) + " goals aren't loaded yet. Needs and % to goal fill in once they are." : READY && BAD ? "Can't reach the live numbers right now. Showing the last ones loaded (" + WHEN + ').' : '',
       loading: !READY && !/^(gm|cc)$/.test(tab), loadT: BAD ? "The live numbers didn't load." : 'Loading live numbers', loadBad: BAD, retry: () => { BAD = false; this.setState({}); refresh(true); },
-      tn: Math.ceil(TABS.length / 2), tw: TABS.length, tabs: TABS.map(([id, name, icon, page], i) => ({ name, icon: id === 'stores' && !cin() ? SHOP : icon, bg: i === this.at(tab) ? 'var(--pri)' : 'transparent', cur: i === this.at(tab) ? 'page' : 'false', go: () => page ? (window.V3_LEAVE || ((u) => { location.href = u; }))(page) : this.go(id) }))
+      tn: Math.ceil(TABS.length / 2), tw: TABS.length, tabs: TABS.map(([id, name, icon, page], i) => ({ name, ws: / /.test(name) ? 'normal' : 'nowrap', icon: id === 'stores' && !cin() ? SHOP : icon, bg: i === this.at(tab) ? 'var(--pri)' : 'transparent', cur: i === this.at(tab) ? 'page' : 'false', go: () => /^https:/.test(page) ? window.open(page, '_blank', 'noopener') : page ? (window.V3_LEAVE || ((u) => { location.href = u; }))(page) : this.go(id) }))
     };
   }
 }
