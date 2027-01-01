@@ -19,7 +19,7 @@ async function build(key, STORES) {
   list = list.slice(-KEEP);
   var goals = await V.sb(key, 'store_goals?select=store_num,goal_month,voice_goal,internet_goal,ups_data_goal,accy_goal,revenue_goal&' + inS);
   var raw = await Promise.all(list.map(function (m) { var nx = nextMonth(m); return Promise.all([
-    V.sb(key, 'rt_daily?select=business_date,store_num,manager_name,guests,total_rev,total_opps,ppv,ups,data,aia_submits,aia_green,acc_sale_price,htp&' + inS + '&business_date=gte.' + m + '-01&business_date=lt.' + nx + '-01&order=business_date.asc&limit=1000'),
+    V.sb(key, 'rt_daily?select=business_date,store_num,manager_name,guests,total_rev,total_opps,ppv,ups,data,aia_submits,fiber_submits,video,aia_green,acc_sale_price,htp&' + inS + '&business_date=gte.' + m + '-01&business_date=lt.' + nx + '-01&order=business_date.asc&limit=1000'),
     V.sb(key, 'store_actuals?select=store_num,as_of_date,new_voice,data_upgrades,internet_tv,acc_sale_price,total_revenue,htp,pulled_at&' + inS + '&pulled_at=gte.' + m + '-20&pulled_at=lt.' + nx + '-03&order=pulled_at.desc&limit=1000')]); }));
   var prevRev = 0;
   return list.map(function (m, i) {
@@ -31,7 +31,7 @@ async function build(key, STORES) {
       var mine = rt.filter(function (r) { return String(r.store_num) === s; }), sum = function (f) { return mine.reduce(function (t, r) { return t + f(r); }, 0); }, a = act.filter(function (x) { return String(x.store_num) === s; })[0], G = g[s], w = mine.filter(function (r) { return r.manager_name; }).pop();
       // Official totals, plus any days after them; daily numbers alone if there are no official ones.
       var after = a ? M.through(a) : '', add = function (f) { return mine.reduce(function (t, r) { return r.business_date > after ? t + f(r) : t; }, 0); };
-      var v = [n(a && a.total_revenue) + add(function (r) { return n(r.total_rev); }), n(a && a.new_voice) + add(function (r) { return n(r.ppv); }), n(a && a.data_upgrades) + add(function (r) { return n(r.ups) + n(r.data); }), n(a && a.internet_tv) + add(function (r) { return n(r.aia_submits); }), n(a && a.acc_sale_price) + add(function (r) { return n(r.acc_sale_price); }), n(a && a.htp) + add(function (r) { return n(r.htp); })];
+      var v = [n(a && a.total_revenue) + add(function (r) { return n(r.total_rev); }), n(a && a.new_voice) + add(function (r) { return n(r.ppv); }), n(a && a.data_upgrades) + add(function (r) { return n(r.ups) + n(r.data); }), n(a && a.internet_tv) + add(function (r) { return n(r.aia_submits) + (STORES === CIN ? 0 : n(r.fiber_submits) + n(r.video)); }), n(a && a.acc_sale_price) + add(function (r) { return n(r.acc_sale_price); }), n(a && a.htp) + add(function (r) { return n(r.htp); })];
       rev += v[0]; if (!mine.length && !a) return;
       stores[s] = { v: v.map(function (x) { return Math.round(x * 100) / 100; }), g: G ? [n(G.revenue_goal), n(G.voice_goal), n(G.ups_data_goal), n(G.internet_goal), n(G.accy_goal)] : null, guests: sum(function (r) { return n(r.guests); }), opps: sum(function (r) { return n(r.total_opps); }), accy: Math.round(sum(function (r) { return n(r.acc_sale_price); }) * 100) / 100, aia: sum(function (r) { return n(r.aia_submits); }), green: sum(function (r) { return n(r.aia_green); }), sm: w ? w.manager_name : '' };
     });

@@ -25,7 +25,7 @@ exports.handler = async function (event) {
         .then(function (r) { if (!r.ok) throw new Error('supabase ' + r.status); return r.json(); });
     };
     var res = await Promise.all([
-      get('rt_daily?select=business_date,store_num,guests,total_rev,total_close_rate,total_opps,ppv,ppv_cr,ups,data,aia_submits,aia_green,aia_close_rate,acc_sale_price,htp,pulled_at&store_num=' + inS + '&business_date=gte.' + since + '&order=business_date.asc&limit=2000'),
+      get('rt_daily?select=business_date,store_num,guests,total_rev,total_close_rate,total_opps,ppv,ppv_cr,ups,data,aia_submits,fiber_submits,video,aia_green,aia_close_rate,acc_sale_price,htp,pulled_at&store_num=' + inS + '&business_date=gte.' + since + '&order=business_date.asc&limit=2000'),
       get('store_actuals?select=store_num,as_of_date,new_voice,data_upgrades,internet_tv,acc_sale_price,total_revenue,htp,pulled_at&store_num=' + inS + '&pulled_at=gte.' + since + '&order=pulled_at.desc'),
       get('store_goals?select=store_num,goal_month,voice_goal,internet_goal,ups_data_goal,accy_goal,revenue_goal&store_num=' + inS)
     ]);
@@ -89,7 +89,7 @@ function build(rt, actuals, goals, sold, htpGoals, STORES) {
     var after = base ? through : month + '-00';
     mine.forEach(function (r) {
       if (r.business_date.slice(0, 7) === month && r.business_date > after && r.business_date < today) {
-        mtd[0] += n(r.ppv); mtd[1] += n(r.ups) + n(r.data); mtd[2] += n(r.aia_submits); mtd[3] += n(r.acc_sale_price); mtd[4] += n(r.total_rev); mtd[5] += n(r.htp);
+        mtd[0] += n(r.ppv); mtd[1] += n(r.ups) + n(r.data); mtd[2] += n(r.aia_submits) + n(r.fiber_submits) + n(r.video); mtd[3] += n(r.acc_sale_price); mtd[4] += n(r.total_rev); mtd[5] += n(r.htp);
       }
     });
     // Late postings: a PPV or HTP that missed the end-of-day report shows up in the next morning's actuals.
@@ -103,8 +103,10 @@ function build(rt, actuals, goals, sold, htpGoals, STORES) {
       last: [lastSale('ppv', 'p'), lastSale('aia_submits'), lastSale('htp', 'h')].map(function (d, i) { var x = (sold[s] || [])[i]; return x && x > d ? x : d; })
     };
   });
-  // Each row gets two more fields: late-posted PPV (1 = at least one) and late-posted HTP (count).
-  rows.forEach(function (r) { var l = (lateBy[r[1]] || {})[r[0]] || {}; r.push(l.p || 0, l.h || 0); });
+  // Each row gets three more fields: late-posted PPV (1 = at least one), late-posted HTP (count), and fiber + TV sales.
+  // Fiber and TV count toward the Internet goal; AIA close rate stays AIA submits over AIA green checks.
+  var wired = {}; rt.forEach(function (r) { wired[r.business_date + '|' + r.store_num] = n(r.fiber_submits) + n(r.video); });
+  rows.forEach(function (r) { var l = (lateBy[r[1]] || {})[r[0]] || {}; r.push(l.p || 0, l.h || 0, wired[r[0] + '|' + r[1]] || 0); });
   return { today: today, daysLeft: last - +p[2] + 1, pulledAt: pulled, rows: rows, stores: stores };
   function since() { return rt[0].business_date; }
 }

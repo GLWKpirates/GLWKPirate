@@ -19,13 +19,13 @@ const etNow = () => new Date(new Date().toLocaleString('en-US', { timeZone: 'Ame
 const isoOf = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 
 // Everything the pages read. Each load*() below refills its own part, so one feed failing leaves the rest alone.
-let S, DAY, DLEFT, WHEN, READY, BAD, NOGOAL, APO, OPPS, GREEN, HG, HIST, STREAK, BELT, TOP3, SINCE, STREAKROWS, RISK, SNAP, REPS, CESUB, ROSTER, SHOW;
+let S, DAY, DLEFT, WHEN, READY, BAD, NOGOAL, APO, OPPS, GREEN, AIAS, HG, HIST, STREAK, BELT, TOP3, SINCE, STREAKROWS, RISK, SNAP, REPS, CESUB, ROSTER, SHOW;
 let COACH, COACHAT, BOUNTY, UKG, DAYS, CLOSE, SCAN, MERCH, TICKETS, COPS, OPSLAST, LIVE, PAST;
 function blank() {
   const each = (f) => NUM.map(f);
   S = NAMES.map((n) => ({ n, m: '', g: [0, 0, 0, 0, 0], t: [0, 0, 0, 0, 0, 0], d: [0, 0, 0, 0, 0, 0], guests: 0, last: [0, 0, 0] }));
   DAY = ''; DLEFT = 1; WHEN = 'Loading live numbers'; READY = BAD = NOGOAL = false;
-  [APO, OPPS, GREEN, HG] = [0, 1, 2, 3].map(() => each(() => 0)); HIST = each(() => []); STREAK = each(() => [[0, '', 0], [0, '', 0], [0, '', 0], '', '']);
+  [APO, OPPS, GREEN, HG, AIAS] = [0, 1, 2, 3, 4].map(() => each(() => 0)); HIST = each(() => []); STREAK = each(() => [[0, '', 0], [0, '', 0], [0, '', 0], '', '']);
   BELT = []; TOP3 = []; SINCE = []; STREAKROWS = []; RISK = []; SNAP = ''; REPS = []; CESUB = ''; ROSTER = {}; SHOW = {};
   COACH = null; COACHAT = ''; BOUNTY = []; UKG = null; DAYS = []; CLOSE = each(() => ''); SCAN = each(() => ''); MERCH = []; TICKETS = []; COPS = []; OPSLAST = ''; LIVE = null; PAST = null;
 }
@@ -107,10 +107,10 @@ function takeMain(v) {
   NUM.forEach((n, i) => {
     const q = v.stores[n] || {}, g = q.goals, m = q.mtd || [0, 0, 0, 0, 0, 0], r = (by[n] || {})[DAY], s = S[i];
     s.g = g ? [g[4], g[0], g[2], g[1], g[3]] : [0, 0, 0, 0, 0];
-    s.d = r ? [r[3], r[6], r[8], r[9], r[12], r[13]] : [0, 0, 0, 0, 0, 0];
+    s.d = r ? [r[3], r[6], r[8], r[9] + (r[16] || 0), r[12], r[13]] : [0, 0, 0, 0, 0, 0];
     s.t = [m[4], m[0], m[1], m[2], m[3], m[5]].map((x, k) => Math.round((x + s.d[k]) * 100) / 100);
     if (!cin()) HG[i] = g && g[5] > 0 ? g[5] : 0;
-    s.guests = r ? r[2] : 0; OPPS[i] = r ? r[5] : 0; GREEN[i] = r ? r[10] : 0;
+    s.guests = r ? r[2] : 0; OPPS[i] = r ? r[5] : 0; GREEN[i] = r ? r[10] : 0; AIAS[i] = r ? r[9] : 0; // close rate is AIA only; s.d[3] also has fiber and TV
     s.last = (q.last || [DAY, DAY, DAY]).map((d) => Math.max(0, gap(d, DAY)));
     // [day, guests, revenue, opps, PPV, upgrades, AIA, AIA green, accessories, HTP, late PPV, late HTP]
     HIST[i] = Object.keys(by[n] || {}).sort().filter((d) => !CLOSED[d]).map((d) => { const x = by[n][d]; return [d, x[2], x[3], x[5], x[6], x[8], x[9], x[10], x[12], x[13], x[14] || 0, x[15] || 0]; });
@@ -264,7 +264,7 @@ const makeBelt = () => S.map((s, i) => {
   const parts = [['Voice 30%', r(1), 30], ['Internet/AIA 25%', r(3), 25], ['Revenue 20%', r(0), 20], ['Upgrade/Data 10%', r(2), 10], ['Accy/opp 15%', APO[i] / 55, 15]].map(([l, x, w], j) => ({ l, x, v: j === 4 ? '$' + APO[i].toFixed(2) : pct(x), pts: (x * w).toFixed(1), raw: x * w, c: x >= 0.9 ? '#6FE3C1' : '#FF9E8A' }));
   return { n: s.n, m: s.m, parts, score: parts.reduce((a, p) => a + p.raw, 0) / 100 };
 }).sort((a, b) => b.score - a.score);
-const makeTop3 = () => [['New lines', '#C2127A', (s) => s.d[1], String], ['Upgrades', '#6A2BD9', (s) => s.d[2], String], ['Total close rate', '#0A1033', (s, i) => OPPS[i] / s.guests, 'p'], ['PPV close rate', '#C2127A', (s) => s.d[1] / s.guests, 'p'], ['Revenue', '#1F3BFF', (s) => s.d[0], 'd'], ['AIA close rate', '#00705F', (s, i) => s.d[3] / GREEN[i], 'p'], ['Internet', '#00705F', (s) => s.d[3], String], ['Accessories', '#B84300', (s) => s.d[4], 'd'], ['Protection', '#0A1033', (s) => s.d[5], String]].map(([name, c, f, t]) => {
+const makeTop3 = () => [['New lines', '#C2127A', (s) => s.d[1], String], ['Upgrades', '#6A2BD9', (s) => s.d[2], String], ['Total close rate', '#0A1033', (s, i) => OPPS[i] / s.guests, 'p'], ['PPV close rate', '#C2127A', (s) => s.d[1] / s.guests, 'p'], ['Revenue', '#1F3BFF', (s) => s.d[0], 'd'], ['AIA close rate', '#00705F', (s, i) => AIAS[i] / GREEN[i], 'p'], ['Internet', '#00705F', (s) => s.d[3], String], ['Accessories', '#B84300', (s) => s.d[4], 'd'], ['Protection', '#0A1033', (s) => s.d[5], String]].map(([name, c, f, t]) => {
   const list = S.map((s, i) => ({ n: s.n, m: s.m, x: f(s, i) })).filter((r) => r.x > 0).sort((a, b) => b.x - a.x);
   const rows = list.map((r) => ({ n: r.n, m: r.m, place: 1 + list.filter((q) => q.x > r.x + 1e-9).length, v: t === 'p' ? (r.x * 100).toFixed(1) + '%' : t === 'd' ? '$' + Math.round(r.x).toLocaleString('en-US') : String(r.x) })).filter((r) => r.place <= 3);
   return { name, c: cin() ? c : COL[0], rows: rows.map((r) => ({ ...r, bg: ['#FFB800', '#C9D2EA', '#F0A97E'][r.place - 1] })) };
@@ -300,7 +300,7 @@ function dial(k, v, n, val = globalVal) {
 const month = (i) => NAME.map((name, k) => { const t = Math.round(monthOf(i, k) * 100) / 100, r = goalOf(i, k) > 0 ? t / goalOf(i, k) : NaN; return { name, c: COL[k], pct: pct(r), pc: r >= 0.9 ? OK : BAD_, w: (isFinite(r) ? Math.min(100, r / 1.2 * 100) : 0) + '%', of: k === 5 && (cin() || !isFinite(r)) ? t + ' sold' : !isFinite(r) ? val(k, t) + ' so far' : val(k, Math.round(t)) + ' of ' + val(k, Math.round(goalOf(i, k))) }; });
 const p1 = (x) => isFinite(x) ? (x * 100).toFixed(1) + '%' : '—';
 function head(i) {
-  const g = all((s) => s.guests)(i), o = all((s, j) => OPPS[j])(i), gr = all((s, j) => GREEN[j])(i), v = dayOf(i, 1), a = dayOf(i, 3);
+  const g = all((s) => s.guests)(i), o = all((s, j) => OPPS[j])(i), gr = all((s, j) => GREEN[j])(i), v = dayOf(i, 1), a = all((s, j) => AIAS[j])(i);
   const pn = Math.max(0, Math.ceil(0.04 * g - 1e-9) - v), an = Math.max(0, Math.ceil(0.1 * gr - 1e-9) - a), c = (ok) => ok ? '#8FF0D2' : '#FFC0B0';
   return { top: [{ v: usd(dayOf(i, 0)), l: i < 0 ? 'district revenue today' : 'revenue today' }, { v: g, l: 'guests' }, { v: p1(o / g), l: 'total close rate' }],
     cr: [{ v: p1(v / g), l: 'PPV CR (' + v + ' of ' + g + ' guests)', c: g ? c(v / g >= 0.04) : '#FFFFFF' }, { v: !g ? '—' : pn ? '+' + pn + ' PPV' : 'Hit', l: 'gap to 4% PPV CR', c: g ? c(!pn) : '#FFFFFF' }, { v: p1(a / gr), l: 'AIA CR (' + a + ' of ' + gr + ' AIA green)', c: gr ? c(a / gr >= 0.1) : '#FFFFFF' }, { v: !gr ? '—' : an ? '+' + an + ' AIA' : 'Hit', l: gr ? 'gap to 10% AIA CR' : 'no AIA green yet today', c: gr ? c(!an) : '#FFFFFF' }],
@@ -657,7 +657,7 @@ class V3 extends Page {
       mcols: (tab === 'cc' ? this.state.ccMo : this.state.mo) >= 0 ? 5 : 6,
       dist: { ...head(-1), month: month(-1).map((m, k) => { const open = this.state.mo === k; return { ...m, front: !open, back: open, span: open ? '1 / -1' : 'auto', flip: () => this.flip(k) }; }) }, made: S.filter((s, i) => s.d[0] >= needOf(i, 0)[0]).length,
       fleet: ORD.slice().sort((a, b) => S[b].d[0] - S[a].d[0]).map((i) => { const v = S[i].d[0], n = needOf(i, 0), hit = v >= n[1]; return { n: S[i].n, m: S[i].m, v: usd(v), w: (n[2] >= 0 ? n[2] ? Math.min(100, v / n[2] * 100) : 100 : 0) + '%', c: !(n[1] >= 0) ? '#48527A' : hit ? OK : v >= n[0] ? '#8A5A00' : BAD_, txt: !(n[1] >= 0) ? 'No goal loaded yet' : n[1] === 0 ? 'Need already met' : p1(v / n[1]) + (v < n[0] ? ', ' + usd(n[0] - v) + ' short of 90%' : v < n[1] ? ', ' + usd(n[1] - v) + ' to 100%' : ''), open: () => this.open(i) }; }),
-      cards: ORD.map((i) => { const s = S[i], r = s.g[0] > 0 ? s.t[0] / s.g[0] : NaN; return { n: s.n, m: s.m, v: usd(s.d[0]), month: isFinite(r) ? Math.round(r < 0.9 && r >= 0.895 ? 89 : r * 100) + '%' : '—', mc: !isFinite(r) ? '#48527A' : r >= 0.9 ? OK : BAD_, chips: [['Voice', 1], ['AIA', 3], ['HTP', 5]].map(([l, k]) => ({ t: l + ' ' + s.d[k], bg: s.d[k] ? '#DDF5EE' : '#FFE1DA', fg: s.d[k] ? '#00574A' : '#99260A' })), open: () => this.open(i) }; }),
+      cards: ORD.map((i) => { const s = S[i], r = s.g[0] > 0 ? s.t[0] / s.g[0] : NaN; return { n: s.n, m: s.m, v: usd(s.d[0]), month: isFinite(r) ? Math.round(r < 0.9 && r >= 0.895 ? 89 : r * 100) + '%' : '—', mc: !isFinite(r) ? '#48527A' : r >= 0.9 ? OK : BAD_, chips: [['Voice', 1], [cin() ? 'AIA' : 'Internet', 3], ['HTP', 5]].map(([l, k]) => ({ t: l + ' ' + s.d[k], bg: s.d[k] ? '#DDF5EE' : '#FFE1DA', fg: s.d[k] ? '#00574A' : '#99260A' })), open: () => this.open(i) }; }),
       st: this.storePage(inStore ? store : 0, range), ranges: [[7, 'Last 7 days'], [14, 'Last 2 weeks'], [30, 'Last 30 days']].map(([n, name]) => ({ name, on: n === range, bg: n === range ? 'var(--navy)' : 'transparent', fg: n === range ? '#FFFFFF' : '#0A1033', pick: () => this.setState({ range: n }) })),
       goBack: () => { this.setState({ store: -1, tab: 'stores', dir: 'back' }); this.top(); },
       belt: BELT.map((b, i) => ({ n: b.n, m: b.m, parts: b.parts, place: i + 1, first: i === 0, open: belt === i, bg: i === 0 ? 'var(--pri)' : 'transparent', rc: i === 0 ? '#FFCE4A' : '#C5CEEC', mc: i === 0 ? '#FFFFFF' : '#C5CEEC', c: i === 0 ? '#FFB800' : b.score >= 0.9 ? '#6FE3C1' : '#FF9E8A', w: Math.min(100, b.score / 1.6 * 100) + '%', score: pct(b.score), toggle: () => this.setState({ belt: belt === i ? -1 : i }) })), top3: TOP3,
