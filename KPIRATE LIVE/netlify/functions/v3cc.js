@@ -1,4 +1,4 @@
-// KPIrates V3 Command Center data. POST {token, part: 'main' | 'ops'}; nothing comes back without a valid unlock from v3auth.js.
+// KPIrates V3 Command Center data. POST {part: 'main' | 'ops'}. Open to everyone: Gil had the Command Center passcode removed on Jan 1, 2027.
 var V = require('../lib/v3.js'), M = require('../lib/month.js'), accyopp = require('./accyopp.js'), atrisk = require('./atrisk.js');
 var TABS = ['RealTime_Data', 'Days_Since_Sold', 'Manager_Overrides', 'DISTRICT🏴‍☠️', 'KPIRATE Daily', 'TOP STORE BELT'];
 V.PRE.slice(1).forEach(function (p) { TABS.push(p + 'DISTRICT', p + 'KPIRATE DAILY', p + 'TOP STORE BELT'); });
@@ -11,7 +11,6 @@ exports.handler = async function (event) {
   var key = process.env.SUPABASE_SECRET_KEY, b;
   if (!key) return V.json(503, { error: 'not configured' });
   try { b = JSON.parse(event.body || '{}'); } catch (e) { return V.json(400, { error: 'bad request' }); }
-  try { if (!V.goodToken(await V.getSecrets(key), 'cc', b.token)) return V.json(401, { ok: false }); } catch (e) { return V.json(502, { error: 'unavailable' }); }
   var part = b.part === 'ops' ? 'ops' : 'main', hit = cache[part];
   if (hit && Date.now() - hit.at < (part === 'ops' ? 3e5 : 9e4)) return V.json(200, hit.body);
   try { var body = part === 'ops' ? await ops() : await main(key); cache[part] = { at: Date.now(), body: body }; return V.json(200, body); }

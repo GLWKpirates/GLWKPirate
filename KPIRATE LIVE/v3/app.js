@@ -454,7 +454,7 @@ class V3 extends Page {
       reps: list.map((r) => ({ n: r[0], s: S[r[1]].n + (S[r[1]].m === r[0] ? ', SM' : ''), sum: p0(r[2]), c: grade(r[2]), w: r[2] >= 0.9 ? 'On track' : r[2] >= 0.7 ? 'Above 70%' : 'PIP risk', k: ['New voice', 'Internet', 'Upgr & data', 'Accessories', 'Revenue', 'CRU/FN'].map((n, i) => ({ n, of: (i === 3 || i === 4 ? usd : String)(r[4][i]) + ' of ' + (i === 3 || i === 4 ? usd : String)(r[5][i]), p: p0(r[3][i]), c: grade(r[3][i]), b: r[3][i] >= 0.9 ? '#00856F' : r[3][i] >= 0.7 ? '#FFB800' : '#D93A1A', w: Math.min(100, (r[3][i] || 0) * 100) + '%' })), q: ['CSAT', 'NextUp', 'Extra+', 'PA+HTP', 'Quality'].map((n, i) => ({ n, v: p0(r[6][i]), c: grade(r[6][i]) })), htp: r[7][0], pa4: r[7][1], aia: r[7][2], bonus: bq(r) ? 'Bonus qualifier ✓' : 'Not at 7 voice + 1', bc: bq(r) ? OK : BAD_, cells: [r[2], ...r[3], r[6][4]].map((x) => ({ v: p0(x), c: grade(x) })) }))
     };
   }
-  state = { ccApp: '', ccD: -1, ccFloor: 0, ccFD: -1, ccDays: 0, ccDayD: 0, ccOpsD: -1, ccCat: '', ccF: {}, ccAll: {}, ccBelt: '', pin: '', gmOpen: false, ccOpen: false, gmMsg: '', gmWait: {}, gmShake: false, opsCat: '', opsAt: -1, mo: -1, ccMo: -1, colors: false, tab: 'today', store: -1, dir: 'fwd', belt: -1, tier: 1, range: 7, needV: 0, aiaR: 1, rankV: 0, revM: 0, revK: 0, ceStore: -1, ceSort: 0, ceView: 0 };
+  state = { ccApp: '', ccD: -1, ccFloor: 0, ccFD: -1, ccDays: 0, ccDayD: 0, ccOpsD: -1, ccCat: '', ccF: {}, ccAll: {}, ccBelt: '', pin: '', gmOpen: false, ccOpen: true, gmMsg: '', gmWait: {}, gmShake: false, opsCat: '', opsAt: -1, mo: -1, ccMo: -1, colors: false, tab: 'today', store: -1, dir: 'fwd', belt: -1, tier: 1, range: 7, needV: 0, aiaR: 1, rankV: 0, revM: 0, revK: 0, ceStore: -1, ceSort: 0, ceView: 0 };
   top() { window.scrollTo(0, 0); }
   at(x) { return TABS.findIndex((t) => t[0] === x); }
   go(id) {
@@ -581,7 +581,7 @@ class V3 extends Page {
     this.unlock(w, { code: p }); }
   phone(w) {
     const { pin, gmMsg, gmWait, gmShake } = this.state, gmOpen = this.state[w + 'Open'], d = new Date(), del = () => this.setState({ pin: this.state.pin.slice(0, -1) });
-    return { locked: !gmOpen, open: gmOpen, count: pin.length, sub: gmOpen ? 'Unlocked' : 'Locked. Enter your passcode to open it.', msg: gmWait[w] ? 'Try again ' + gmWait[w] : pin.length > 3 ? 'Checking' : gmMsg && !pin ? gmMsg : 'Enter Passcode', apps: w === 'gm' && gmOpen ? apps() : [], dotCls: gmShake ? 'duoshake' : '',
+    return { locked: !gmOpen, open: gmOpen, count: pin.length, sub: gmOpen ? w === 'cc' ? 'Every district on one screen' : 'Unlocked' : 'Locked. Enter your passcode to open it.', msg: gmWait[w] ? 'Try again ' + gmWait[w] : pin.length > 3 ? 'Checking' : gmMsg && !pin ? gmMsg : 'Enter Passcode', apps: w === 'gm' && gmOpen ? apps() : [], dotCls: gmShake ? 'duoshake' : '',
       date: d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }), time: d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).replace(/ ?[AP]M/, ''),
       dots: [0, 1, 2, 3].map((i) => ({ bg: i < pin.length ? '#FFFFFF' : 'transparent' })), keys: ['', 'ABC', 'DEF', 'GHI', 'JKL', 'MNO', 'PQRS', 'TUV', 'WXYZ'].map((l, i) => ({ n: String(i + 1), l, tap: () => this.tap(String(i + 1)) })),
       zero: () => this.tap('0'), del, clear: () => this.setState({ pin: '', gmShake: false }), lock: () => this.shut(w, ''),
@@ -709,8 +709,9 @@ async function refresh(now) {
   } finally { busy = false; }
 }
 async function loadCC(now) {
-  const token = TOKENS.now('cc'); if (!token || !app.state.ccOpen) return;
-  const t = Date.now(), ask = async (part, f) => { const r = await post('v3cc', { token, part }); if (TOKENS.now('cc') !== token) return; if (r.s === 401) return app.shut('cc', 'Locked. Enter the passcode again'); f(r.s === 200 ? r.b : null); app.paint(); }, jobs = [];
+  // Command Center is open to everyone: no passcode, nothing to unlock.
+  if (!app.state.ccOpen) return;
+  const t = Date.now(), ask = async (part, f) => { const r = await post('v3cc', { part }); f(r.s === 200 ? r.b : null); app.paint(); }, jobs = [];
   if (now || t - last.cc > 110000) { last.cc = t; jobs.push(ask('main', (b) => { if (b && b.s && b.s.length) { CC = b; CCBAD = false; } else { CCBAD = true; last.cc = t - 80000; } })); }
   if (now || t - last.ops > 290000) { last.ops = t; jobs.push(ask('ops', (b) => { OPSWAIT = false; if (b && b.ops) OPS = b.ops; else last.ops = t - 260000; })); }
   await Promise.all(jobs);
@@ -731,5 +732,6 @@ follow();
 refresh(true);
 // Used by the design preview to move between districts without leaving the page.
 window.V3_GO = (k) => { setDistrict(k); app.state.opsCat = ''; app.state.opsAt = -1; app.state.mo = -1; app.state.ccMo = -1; app.state.colors = false; app.state.belt = -1; app.state.ceStore = -1; app.setState({ tab: 'today', store: -1, dir: 'back' }); refresh(true); window.scrollTo(0, 0); };
-['gm', 'cc'].forEach((w) => { const t = TOKENS.get(w); if (t) app.unlock(w, { token: t }); });
+['gm'].forEach((w) => { const t = TOKENS.get(w); if (t) app.unlock(w, { token: t }); });
+loadCC(true);
 })();
