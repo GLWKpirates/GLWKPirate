@@ -30,7 +30,7 @@ for (const d of D) if (d.st) { const v = LIVE[d.id], ok = !!(v && v.stores && v.
   for (const s of d.st) { const n = nums[s[0]], q = (ok && v.stores[n]) || {}, g = q.goals || [0, 0, 0, 0, 0], m = q.mtd || [0, 0, 0, 0, 0], r = by[n], P = x => Math.max(0, +x || 0); NUMOF[d.id + '/' + s[0]] = n;
     s[3] = P(m[0] + (r ? r[6] : 0)); s[4] = P(g[0]); s[5] = P(m[2] + (r ? r[9] + (r[16] || 0) : 0)); s[6] = P(g[1]); s[7] = P(m[3] + (r ? r[12] : 0)); s[8] = P(g[3]); s[9] = P(m[4] + (r ? r[3] : 0)); s[10] = P(g[4]); } }
 // the app's rule: a number under 90% never rounds up to 90. No goal, no percent.
-const pc = (a, g) => g > 0 ? Math.round(a / g < .9 && a / g >= .895 ? 89 : 100 * a / g) : NaN, show = p => isFinite(p) ? p + '%' : '—';
+const pc = (a, g) => g > 0 ? Math.round(a / g < .9 && a / g >= .895 ? 89 : 100 * a / g) : NaN, pctText = p => isFinite(p) ? p + '%' : '—';
 const sum = (st, i) => st.reduce((a, s) => a + s[i], 0);
 const stat = s => [['Voice', 3], ['Internet', 5], ['Accessories', 7], ['Revenue', 9]].map(([n, i]) => [n, pc(s[i], s[i + 1])]);
 for (const d of D) if (d.st) { d.tot = [d.name, sum(d.st, 1) / d.st.length, sum(d.st, 2) / d.st.length, ...[3, 4, 5, 6, 7, 8, 9, 10].map(i => sum(d.st, i))]; }
@@ -47,9 +47,9 @@ function words() {
   root.style.setProperty('--c', d.ui);
   $('name').textContent = s[0]; $('name').classList.toggle('long', s[0].length > 12);
   $('sub').textContent = store >= 0 ? d.name : isCC ? `${stores} stores in five districts` : `${d.st.length} stores. ${d.where}.`;
-  $('kpi').innerHTML = stat(s).map(([n, p]) => `<li class="${p < 90 ? 'low' : ''}"><strong>${show(p)}</strong><span>${n}</span><i style="--w:${Math.min(p || 0, 140) / 1.4}%"></i></li>`).join('');
+  $('kpi').innerHTML = stat(s).map(([n, p]) => `<li class="${p < 90 ? 'low' : ''}"><strong>${pctText(p)}</strong><span>${n}</span><i style="--w:${Math.min(p || 0, 140) / 1.4}%"></i></li>`).join('');
   $('open').textContent = 'Open ' + s[0];
-  $('note').textContent = NODATA ? 'Numbers are not loading right now. You can still open any district.' : 'This month so far, percent to goal. White line: 90%.';
+  $('note').textContent = NODATA ? 'Numbers are not loading right now. You can still open any district.' : (D[cur].tot[10] > 0 ? 'This month so far, percent to goal. White line: 90%.' : 'This month\'s goals are not loaded yet, so there are no percents. Stores show revenue so far.');
   $('chart').textContent = view === 'chart' ? (isCC ? 'Hide districts' : 'Hide stores') : (isCC ? 'Show districts' : 'Show stores'); $('chart').setAttribute('aria-pressed', view === 'chart');
   tabs.forEach((b, i) => b.setAttribute('aria-current', i === cur ? 'true' : 'false'));
   const t = $('info'); if (!calm) { t.classList.remove('in'); void t.offsetWidth; t.classList.add('in'); }
@@ -145,7 +145,7 @@ function start() {
   }
   // ── store labels ride on their columns of light ──
   let tg = [];
-  function tags() { labels.textContent = ''; tg = []; if (!shown || shown.v !== 'chart') return; const d = D[shown.i], P = layout(d); d.st.forEach((s, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'tag'; const q = document.createElement('span'), e = document.createElement('em'); q.textContent = s[0]; e.textContent = show(pc(s[9], s[10])); b.append(q, e); b.addEventListener('click', () => { if (shown.i === 5) return pick(i); store = store === i ? -1 : i; words(); [...labels.children].forEach((c, j) => c.setAttribute('aria-pressed', j === store)); ripple(P[i].p[0], P[i].p[1], 1.1); }); labels.append(b); tg.push({ b, i, p: P[i], w: 0, h: 0 }); }); tg.forEach(t => { t.w = t.b.offsetWidth; t.h = t.b.offsetHeight; }); }
+  function tags() { labels.textContent = ''; tg = []; if (!shown || shown.v !== 'chart') return; const d = D[shown.i], P = layout(d); d.st.forEach((s, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'tag'; const q = document.createElement('span'), e = document.createElement('em'); q.textContent = s[0]; e.textContent = s[10] > 0 ? pctText(pc(s[9], s[10])) : '$' + Math.round(s[9]).toLocaleString('en-US'); b.append(q, e); b.addEventListener('click', () => { if (shown.i === 5) return pick(i); store = store === i ? -1 : i; words(); [...labels.children].forEach((c, j) => c.setAttribute('aria-pressed', j === store)); ripple(P[i].p[0], P[i].p[1], 1.1); }); labels.append(b); tg.push({ b, i, p: P[i], w: 0, h: 0 }); }); tg.forEach(t => { t.w = t.b.offsetWidth; t.h = t.b.offsetHeight; }); }
   const tv = V3(); function placeTags() { if (!tg.length) return; const on = morph > .72 && !open; labels.classList.toggle('on', on); const B_ = [], maxY = tall ? $('info').getBoundingClientRect().top - 36 : H0; for (const t of tg) { tv.set(t.p.p[0], t.p.h + .5, t.p.p[1]).applyMatrix4(U.uVP.value); t.x = (tv.x * .5 + .5) * W0; t.y = (.5 - tv.y * .5) * H0 - t.h; } for (const t of tg.slice().sort((a, b) => tall ? a.y - b.y : b.y - a.y)) { let x = Math.max(t.w / 2 + 8, Math.min(W0 - t.w / 2 - 8, t.x)), y = Math.max(t.y, 58); for (let k = 0; k < 30; k++) { const h = B_.find(q => Math.abs(q.x - x) < (q.w + t.w) / 2 + 4 && Math.abs(q.y - y) < t.h + 1); if (!h) break; y = tall ? h.y + t.h + 2 : h.y - t.h - 2; } B_.push({ x, y, w: t.w }); y = Math.min(y, maxY); t.b.style.transform = `translate(${(x - t.w / 2).toFixed(1)}px,${Math.max(y, 54).toFixed(1)}px)`; } }
   // ── size ──
   const caps = small ? [1.5, 1.2, 1, .8, .6] : [1.6, 1.25, 1, .8, .62]; let q = 0, main, mir, mips = [];
