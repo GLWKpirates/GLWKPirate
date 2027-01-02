@@ -27,17 +27,18 @@ const S = { name: 'Ft. Wright', sub: 'Store 502, Cincinnati. Stephen Cardwell, s
 const $ = id => document.getElementById(id), root = document.documentElement, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 // the app's rule: a number under 90% never rounds up to 90
 const pct = r => Math.round(r < .9 && r >= .895 ? 89 : r * 100), usd = x => '$' + Math.round(x).toLocaleString('en-US');
-if (EV.length === 8 && EV.every(isFinite)) S.k.forEach((k, i) => { k[1] = EV[i * 2]; k[2] = EV[i * 2 + 1] || 1; });
-const K = S.k.map(([n, a, g, m]) => { const r = a / g, f = m ? usd : String, need = m ? g * .9 - a : Math.ceil(g * .9 - 1e-9) - a, over = a - g;
-  return { n, r, p: pct(r), ok: r >= .9, line: `${f(a)} against a goal of ${f(g)}.`, gap: over >= 0 ? `${m ? usd(over) : over} over goal.` : need <= 0 ? `${m ? usd(-over) : -over} short of goal.` : `${m ? (need < 1 ? '$' + need.toFixed(2) : usd(need)) : need} short of 90%.` }; });
+if (EV.length === 8 && EV.every(isFinite)) S.k.forEach((k, i) => { k[1] = EV[i * 2]; k[4] = !(EV[i * 2 + 1] > 0); k[2] = EV[i * 2 + 1] || 1; });
+// A number whose goal is not loaded yet shows what has been sold so far, with no percent and no warning color.
+const K = S.k.map(([n, a, g, m, ng]) => { const r = ng ? 0 : a / g, f = m ? usd : String, need = m ? g * .9 - a : Math.ceil(g * .9 - 1e-9) - a, over = a - g;
+  return { n, r, p: pct(r), t: ng ? (m ? usd(a) : String(a)) : pct(r) + '%', ng, ok: r >= .9, low: !ng && r < .9, line: `${f(a)} against a goal of ${f(g)}.`, gap: over >= 0 ? `${m ? usd(over) : over} over goal.` : need <= 0 ? `${m ? usd(-over) : -over} short of goal.` : `${m ? (need < 1 ? '$' + need.toFixed(2) : usd(need)) : need} short of 90%.` }; });
 const V = ['fort', ...K.map(k => k.n.toLowerCase())]; let view = 0, world = null;
-const dock = $('dock'); dock.innerHTML = `<button type="button"><b>Fort</b><span>4 towers</span></button>` + K.map(k => `<button type="button" class="${k.ok ? '' : 'low'}"><b>${k.n}</b><span>${k.p}%</span></button>`).join(''); const tabs = [...dock.children];
+const dock = $('dock'); dock.innerHTML = `<button type="button"><b>Fort</b><span>4 towers</span></button>` + K.map(k => `<button type="button" class="${k.low ? 'low' : ''}"><b>${k.n}</b><span>${k.t}</span></button>`).join(''); const tabs = [...dock.children];
 function words() {
-  const k = K[view - 1]; $('name').textContent = k ? k.n : S.name; $('big').textContent = k ? k.p + '%' : ''; $('big').className = k && !k.ok ? 'low' : ''; $('sub').textContent = k ? `${k.line} ${k.gap}` : S.sub;
+  const k = K[view - 1]; $('name').textContent = k ? k.n : S.name; $('big').textContent = k ? k.t : ''; $('big').className = k && !k.ok ? 'low' : ''; $('sub').textContent = k ? `${k.line} ${k.gap}` : S.sub;
   $('kpi').hidden = $('more').hidden = !!k; $('note').textContent = k ? (k.ok ? 'Beacon lit: 90% or better. The gold ring on the pole is 100%.' : 'Beacon dark: under 90%. The white ring on the pole is 90%.') : 'Final December 2026, percent to goal. A tower lights its beacon at 90%.';
   $('next').textContent = view === 0 ? 'Tour the towers' : view === 4 ? 'Back to the whole fort' : 'Next: ' + K[view].n; tabs.forEach((b, i) => b.setAttribute('aria-current', i === view ? 'true' : 'false'));
   const t = $('info'); if (!calm) { t.classList.remove('in'); void t.offsetWidth; t.classList.add('in'); } }
-$('kpi').innerHTML = K.map(k => `<li class="${k.ok ? '' : 'low'}"><strong>${k.p}%</strong><span>${k.n}</span><i style="--w:${Math.min(k.r * 100, 140) / 1.4}%"></i></li>`).join(''); $('more').textContent = S.more;
+$('kpi').innerHTML = K.map(k => `<li class="${k.low ? 'low' : ''}"><strong>${k.t}</strong><span>${k.n}</span><i style="--w:${Math.min(k.r * 100, 140) / 1.4}%"></i></li>`).join(''); $('more').textContent = S.more;
 function go(i, quiet) { i = (i + 5) % 5; quiet = quiet || EMBED; const same = i === view; view = i; words(); if (world) world.cams(); if (!quiet && location.hash.slice(1) !== V[i]) history.replaceState(null, '', '#' + V[i]); if (!same && snd.on) snd.chime(i); tabs[i].scrollIntoView({ block: 'nearest', inline: 'center', behavior: calm ? 'auto' : 'smooth' }); }
 tabs.forEach((b, i) => b.addEventListener('click', () => go(i))); $('next').addEventListener('click', () => go(view + 1));
 addEventListener('keydown', e => { if (e.metaKey || e.ctrlKey || e.altKey) return; if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); go(view + (e.key === 'ArrowRight' ? 1 : -1)); } });
@@ -91,7 +92,7 @@ function start() {
     G.sx = box.x - .5; G.sy = box.y - .5; if (boot) { Object.assign(C, G); if (!calm) { C.r *= 1.45; C.el = .2; C.az = G.az - .35; } boot = false; } if (calm) Object.assign(C, G); frame.force = 1;
   }
   // ── banner labels ──
-  const labels = $('labels'), tg = K.map((k, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'tag' + (k.ok ? '' : ' low'); const q = document.createElement('span'), e = document.createElement('em'); q.textContent = k.n; e.textContent = k.p + '%'; b.append(q, e); b.addEventListener('click', () => go(view === i + 1 ? 0 : i + 1)); labels.append(b); return { b, i, w: 0, h: 0 }; });
+  const labels = $('labels'), tg = K.map((k, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'tag' + (k.low ? ' low' : ''); const q = document.createElement('span'), e = document.createElement('em'); q.textContent = k.n; e.textContent = k.t; b.append(q, e); b.addEventListener('click', () => go(view === i + 1 ? 0 : i + 1)); labels.append(b); return { b, i, w: 0, h: 0 }; });
   const tv = V3(); function placeTags() { if (!anchors.length) return; labels.classList.toggle('on', morph > .8); const put = []; for (const t of tg) { if (!t.w) { t.w = t.b.offsetWidth; t.h = t.b.offsetHeight; } const a = anchors[t.i]; tv.set(a[0], a[1], a[2]).applyMatrix4(U.uVP.value); const x = (tv.x * .5 + .5) * W0; let y = Math.max((.5 - tv.y * .5) * H0 - t.h, EMBED ? (tall || W0 < 700 ? 62 : 8) : 60); for (let k = 0; k < 6; k++) { const h = put.find(p => Math.abs(p[0] - x) < (p[2] + t.w) / 2 + 4 && Math.abs(p[1] - y) < t.h + 1); if (!h) break; y = h[1] + t.h + 3; } put.push([x, y, t.w]); const on = (view === 0 || (EMBED && view === t.i + 1)) && tv.z < 1 && x > 0 && x < W0 && y > 4 && y < H0 * (tall ? .5 : .95); t.b.style.opacity = on ? 1 : 0; t.b.style.pointerEvents = on ? '' : 'none'; t.b.setAttribute('aria-pressed', view === t.i + 1); t.b.style.transform = `translate(${Math.max(6, Math.min(W0 - t.w - 6, x - t.w / 2)).toFixed(1)}px,${y.toFixed(1)}px)`; } }
   // ── size ──
   const caps = small ? [1.5, 1.2, 1, .8, .6] : [1.6, 1.25, 1, .8, .62]; let q = 0, main, mir, mips = [];
